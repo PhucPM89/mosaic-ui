@@ -42,7 +42,7 @@ function filterTree(
       if (filteredChildren.length > 0) expandedOut.add(node.id);
       out.push({
         ...node,
-        children: filteredChildren.length > 0 ? filteredChildren : node.children,
+        children: filteredChildren.length > 0 ? filteredChildren : undefined,
       });
     }
   }

@@ -82,11 +82,12 @@ export {
   type ToastAction,
   type ToastItem,
 } from './Feedback';
-export { DataTable, type DataTableProps, type TableColumn } from './DataTable';
+export { DataTable, sanitizeCsvCell, type DataTableProps, type TableColumn } from './DataTable';
 export {
   HoverCard,
   Popover,
   Tooltip,
+  TooltipProvider,
   type HoverCardProps,
   type PopoverProps,
   type TooltipProps,
@@ -148,7 +149,16 @@ export {
   type FilterRule,
   type PromptComposerProps,
 } from './Productivity';
+export {
+  StreamingMessage,
+  ToolCallCard,
+  type CitationItem,
+  type StreamingMessageProps,
+  type ToolCallCardProps,
+  type ToolCallStatus,
+} from './AgentUI';
 export { Portal, type PortalProps } from './core/Portal';
+export { Slot, type SlotProps } from './core/Slot';
 export { useControllableState } from './core/useControllableState';
 export { isComposingEvent, useOverlayEscape } from './core/overlayStack';
 export {

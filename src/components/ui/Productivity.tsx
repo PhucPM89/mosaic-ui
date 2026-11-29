@@ -1,5 +1,5 @@
 import { useState, type KeyboardEvent } from 'react';
-import { ArrowUp, Plus, Square, X } from 'lucide-react';
+import { ArrowUp, Check, Plus, Square, X } from 'lucide-react';
 import { Button, IconButton } from './Button';
 import { isComposingEvent } from './core/overlayStack';
 
@@ -110,24 +110,76 @@ export interface DiffLine {
 export function DiffViewer({
   filename,
   lines,
+  viewMode = 'unified',
+  onAcceptHunk,
+  onRejectHunk,
 }: {
   filename: string;
   lines: readonly DiffLine[];
+  viewMode?: 'unified' | 'split';
+  onAcceptHunk?: () => void;
+  onRejectHunk?: () => void;
 }) {
+  const leftLines = lines.filter((l) => l.type !== 'add');
+  const rightLines = lines.filter((l) => l.type !== 'remove');
+
   return (
     <div className="ui-diff">
-      <div className="ui-diff__header">{filename}</div>
-      <div className="ui-diff__body">
-        {lines.map((line, idx) => (
-          <div key={idx} className={`ui-diff__line ui-diff__line--${line.type}`}>
-            <span className="ui-diff__num tabular-nums">{line.lineNumber}</span>
-            <span className="ui-diff__sign" aria-hidden="true">
-              {line.type === 'add' ? '+' : line.type === 'remove' ? '-' : ' '}
-            </span>
-            <code className="ui-diff__code">{line.content}</code>
+      <div className="ui-diff__header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span>{filename}</span>
+        {(onAcceptHunk || onRejectHunk) && (
+          <div style={{ display: 'inline-flex', gap: 6 }}>
+            {onRejectHunk && (
+              <Button size="sm" variant="ghost" onClick={onRejectHunk}>
+                Reject
+              </Button>
+            )}
+            {onAcceptHunk && (
+              <Button size="sm" variant="soft" leftIcon={<Check size={13} />} onClick={onAcceptHunk}>
+                Accept
+              </Button>
+            )}
           </div>
-        ))}
+        )}
       </div>
+      {viewMode === 'split' ? (
+        <div className="ui-diff__split">
+          <div className="ui-diff__split-col">
+            {leftLines.map((line, idx) => (
+              <div key={idx} className={`ui-diff__line ui-diff__line--${line.type}`}>
+                <span className="ui-diff__num tabular-nums">{line.lineNumber}</span>
+                <span className="ui-diff__sign" aria-hidden="true">
+                  {line.type === 'remove' ? '-' : ' '}
+                </span>
+                <code className="ui-diff__code">{line.content}</code>
+              </div>
+            ))}
+          </div>
+          <div className="ui-diff__split-col">
+            {rightLines.map((line, idx) => (
+              <div key={idx} className={`ui-diff__line ui-diff__line--${line.type}`}>
+                <span className="ui-diff__num tabular-nums">{line.lineNumber}</span>
+                <span className="ui-diff__sign" aria-hidden="true">
+                  {line.type === 'add' ? '+' : ' '}
+                </span>
+                <code className="ui-diff__code">{line.content}</code>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="ui-diff__body">
+          {lines.map((line, idx) => (
+            <div key={idx} className={`ui-diff__line ui-diff__line--${line.type}`}>
+              <span className="ui-diff__num tabular-nums">{line.lineNumber}</span>
+              <span className="ui-diff__sign" aria-hidden="true">
+                {line.type === 'add' ? '+' : line.type === 'remove' ? '-' : ' '}
+              </span>
+              <code className="ui-diff__code">{line.content}</code>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -138,6 +190,7 @@ export interface PromptComposerProps {
   onSubmit: (value: string) => void;
   onStop?: () => void;
   streaming?: boolean;
+  disabled?: boolean;
   placeholder?: string;
 }
 
@@ -147,13 +200,14 @@ export function PromptComposer({
   onSubmit,
   onStop,
   streaming = false,
+  disabled = false,
   placeholder = 'Ask or instruct (Enter to send, Shift+Enter for newline)...',
 }: PromptComposerProps) {
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (isComposingEvent(e)) return;
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
-      if (!streaming && value.trim()) {
+      if (!streaming && !disabled && value.trim()) {
         onSubmit(value.trim());
       }
     }
@@ -164,6 +218,7 @@ export function PromptComposer({
       <textarea
         rows={2}
         value={value}
+        disabled={disabled}
         placeholder={placeholder}
         aria-label="Prompt input"
         className="ui-composer__textarea"
@@ -183,7 +238,7 @@ export function PromptComposer({
             aria-label="Send prompt"
             variant="primary"
             size="sm"
-            disabled={!value.trim()}
+            disabled={disabled || !value.trim()}
             icon={<ArrowUp size={15} />}
             onClick={() => value.trim() && onSubmit(value.trim())}
           />

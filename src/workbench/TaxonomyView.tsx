@@ -136,11 +136,12 @@ const TAXONOMY_GROUPS: readonly TaxonomyRow[] = [
       { name: 'Heading, Text, Kbd, Blockquote', catalogId: 'layout-typography' },
       { name: 'CodeBlock', catalogId: 'data-viz' },
       { name: 'FilterBuilder', catalogId: 'productivity-ai' },
-      { name: 'DiffViewer', catalogId: 'productivity-ai' },
+      { name: 'DiffViewer (Unified & Split)', catalogId: 'productivity-ai' },
       { name: 'PromptComposer', catalogId: 'productivity-ai' },
-      { name: 'OverlayStack & Hooks', catalogId: 'context-confirm' },
+      { name: 'StreamingMessage & ToolCallCard', catalogId: 'productivity-ai' },
+      { name: 'OverlayStack, Slot & Hooks', catalogId: 'context-confirm' },
     ],
-    plannedPatterns: ['StreamingMessage', 'NotificationInbox'],
+    plannedPatterns: ['NotificationInbox'],
   },
 ];
 

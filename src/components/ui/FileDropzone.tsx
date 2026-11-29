@@ -12,6 +12,7 @@ export interface FileDropzoneProps {
   label: string;
   accept?: string;
   maxSizeBytes?: number;
+  maxFiles?: number;
   multiple?: boolean;
   files: readonly UploadedFileItem[];
   onFilesAdded: (files: File[]) => void;
@@ -24,10 +25,29 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+function matchesAccept(file: File, accept?: string): boolean {
+  if (!accept || !accept.trim()) return true;
+  const rules = accept
+    .split(',')
+    .map((r) => r.trim().toLowerCase())
+    .filter(Boolean);
+  if (rules.length === 0) return true;
+
+  const fileName = file.name.toLowerCase();
+  const mime = file.type.toLowerCase();
+
+  return rules.some((rule) => {
+    if (rule.startsWith('.')) return fileName.endsWith(rule);
+    if (rule.endsWith('/*')) return mime.startsWith(rule.slice(0, -1));
+    return mime === rule;
+  });
+}
+
 export function FileDropzone({
   label,
   accept,
   maxSizeBytes = 10 * 1024 * 1024,
+  maxFiles,
   multiple = true,
   files,
   onFilesAdded,
@@ -42,12 +62,26 @@ export function FileDropzone({
     if (!list || list.length === 0) return;
     const accepted: File[] = [];
     let rejectedMsg: string | null = null;
+    const existingKeys = new Set(files.map((f) => `${f.file.name}:${f.file.size}`));
 
     for (const file of Array.from(list)) {
+      if (!matchesAccept(file, accept)) {
+        rejectedMsg = `${file.name} does not match accepted types (${accept}).`;
+        continue;
+      }
       if (file.size > maxSizeBytes) {
         rejectedMsg = `${file.name} exceeds the ${formatBytes(maxSizeBytes)} size limit.`;
         continue;
       }
+      if (existingKeys.has(`${file.name}:${file.size}`)) {
+        rejectedMsg = `${file.name} has already been added.`;
+        continue;
+      }
+      if (maxFiles !== undefined && files.length + accepted.length >= maxFiles) {
+        rejectedMsg = `Maximum of ${maxFiles} files allowed.`;
+        break;
+      }
+      existingKeys.add(`${file.name}:${file.size}`);
       accepted.push(file);
     }
 
@@ -107,7 +141,11 @@ export function FileDropzone({
         </div>
       </div>
 
-      {rejection && <span className="ui-field__error">{rejection}</span>}
+      {rejection && (
+        <span role="alert" className="ui-field__error">
+          {rejection}
+        </span>
+      )}
 
       {files.length > 0 && (
         <div className="ui-file-list">

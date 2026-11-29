@@ -377,18 +377,22 @@ export const COMPONENT_GUIDES: Record<string, ComponentGuideEntry> = {
     },
   },
   'productivity-ai': {
-    sourcePath: 'src/components/ui/Productivity.tsx',
+    sourcePath: 'src/components/ui/Productivity.tsx, AgentUI.tsx',
     en: {
-      summary: 'Structured FilterBuilder query chips, DiffViewer code lines, and IME-safe AI PromptComposer.',
-      whenToUse: 'Use FilterBuilder for SaaS multi-condition table queries, DiffViewer for token/config changes, and PromptComposer for AI chat.',
+      summary:
+        'Agentic and workspace primitives: StreamingMessage (reasoning trace + citations), ToolCallCard (human-in-the-loop approval), split/unified DiffViewer with hunk accept/reject, FilterBuilder, and IME-safe PromptComposer.',
+      whenToUse:
+        'Use StreamingMessage and ToolCallCard for coding/agentic interfaces, DiffViewer for patch review, FilterBuilder for structured queries, and PromptComposer for AI chat.',
       whenNotToUse: 'For simple single-keyword filtering, use SearchInput.',
-      a11y: 'PromptComposer respects Shift+Enter newlines, Enter submit, and ignores Enter during IME composition.',
+      a11y: 'StreamingMessage marks live updates with aria-live="polite", ToolCallCard buttons use explicit aria-labels, and PromptComposer ignores Enter during IME composition.',
     },
     vi: {
-      summary: 'Bộ lọc cấu trúc FilterBuilder, hiển thị thay đổi DiffViewer và khung nhập lệnh AI PromptComposer.',
-      whenToUse: 'Dùng FilterBuilder cho lọc nhiều điều kiện, DiffViewer cho so sánh cấu hình và PromptComposer cho giao diện AI.',
+      summary:
+        'Thành phần không gian làm việc và AI Agent: StreamingMessage (dòng suy nghĩ + trích dẫn), ToolCallCard (phê duyệt chạy tool), DiffViewer chế độ chia cột/gộp kèm chấp nhận hoặc từ chối hunk, FilterBuilder và PromptComposer.',
+      whenToUse:
+        'Dùng StreamingMessage và ToolCallCard cho giao diện AI Agent, DiffViewer cho duyệt mã, FilterBuilder cho truy vấn nhiều điều kiện và PromptComposer cho nhập lệnh AI.',
       whenNotToUse: 'Nếu chỉ lọc một từ khóa đơn giản, dùng SearchInput là đủ.',
-      a11y: 'PromptComposer hỗ trợ Enter gửi, Shift+Enter xuống dòng và không gửi nhầm khi đang gõ dấu tiếng Việt.',
+      a11y: 'StreamingMessage dùng aria-live="polite" khi đang stream, ToolCallCard gắn nhãn rõ ràng và PromptComposer không gửi nhầm khi đang gõ dấu tiếng Việt.',
     },
   },
 };

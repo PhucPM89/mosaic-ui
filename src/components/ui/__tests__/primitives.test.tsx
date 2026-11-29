@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {
   Accordion,
@@ -91,7 +91,8 @@ describe('Mosaic UI primitives', () => {
 
     const inc = screen.getByRole('button', { name: 'Increase Retries' });
     await user.click(inc);
-    expect(screen.getByLabelText('Retries')).toHaveValue(2);
+    expect(screen.getByLabelText('Retries')).toHaveValue('2');
+    expect(screen.getByLabelText('Retries')).toHaveAttribute('aria-valuenow', '2');
     expect(inc).toBeDisabled();
   });
 
@@ -603,7 +604,6 @@ describe('Workbench App integration', () => {
   });
 });
 
-import { fireEvent } from '@testing-library/react';
 import { CopyButton, ToastProvider, useToast } from '..';
 
 describe('Deep engineering guarantees (OverlayStack, IME, CopyButton, toast.promise)', () => {
@@ -771,5 +771,156 @@ describe('Extended Gallery & Productivity patterns', () => {
     await user.click(screen.getByRole('button', { name: /Deploy time/i }));
     await user.click(screen.getByRole('option', { name: '30' }));
     expect(onTime).toHaveBeenCalledWith('09:30');
+  });
+});
+
+import { createRef } from 'react';
+import axe from 'axe-core';
+import {
+  DiffViewer,
+  FileDropzone,
+  StreamingMessage,
+  ToolCallCard,
+  TooltipProvider,
+  sanitizeCsvCell,
+} from '..';
+
+describe('v1.0 Core parity, Agentic UI & Axe accessibility', () => {
+  it('supports Button asChild via Slot and forwardRef without nested buttons', () => {
+    const linkRef = createRef<HTMLAnchorElement>();
+    render(
+      <Button ref={linkRef as never} asChild variant="primary">
+        <a href="https://example.com">Docs</a>
+      </Button>
+    );
+    const link = screen.getByRole('link', { name: 'Docs' });
+    expect(link).toHaveClass('ui-btn', 'ui-btn--primary');
+    expect(linkRef.current).toBe(link);
+  });
+
+  it('renders DatePicker Clear button as sibling and navigates calendar days with ArrowRight', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <DatePicker
+        label="Release date"
+        defaultValue={new Date(2026, 4, 10)}
+        onChange={onChange}
+      />
+    );
+
+    const trigger = screen.getByRole('button', { name: /^Release date$/i });
+    const clearBtn = screen.getByRole('button', { name: 'Clear Release date' });
+    expect(trigger).not.toContainElement(clearBtn);
+
+    await user.click(trigger);
+    expect(screen.getByLabelText('Month')).toBeInTheDocument();
+    expect(screen.getByLabelText('Year')).toBeInTheDocument();
+
+    const day10 = screen.getAllByRole('button').find((b) => b.textContent === '10');
+    expect(day10).toBeDefined();
+    day10!.focus();
+    await user.keyboard('{ArrowRight}{Enter}');
+    expect(onChange).toHaveBeenCalled();
+    const chosen = onChange.mock.calls.at(-1)?.[0] as Date;
+    expect(chosen.getDate()).toBe(11);
+
+    await user.click(clearBtn);
+    expect(onChange).toHaveBeenCalledWith(null);
+  });
+
+  it('rejects unsupported file extensions in FileDropzone with an alert', () => {
+    const onFilesAdded = vi.fn();
+    const { container } = render(
+      <FileDropzone
+        label="Assets"
+        accept=".png"
+        files={[]}
+        onFilesAdded={onFilesAdded}
+        onRemoveFile={vi.fn()}
+      />
+    );
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const badFile = new File(['abc'], 'payload.exe', { type: 'application/octet-stream' });
+
+    fireEvent.change(input, { target: { files: [badFile] } });
+
+    expect(onFilesAdded).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+  });
+
+  it('sanitizes CSV formula prefixes cleanly via sanitizeCsvCell', () => {
+    expect(sanitizeCsvCell('=SUM(A1:A2)')).toBe('"\'=SUM(A1:A2)"');
+    expect(sanitizeCsvCell('+1+1')).toBe('"\'+1+1"');
+    expect(sanitizeCsvCell('@evil')).toBe('"\'@evil"');
+    expect(sanitizeCsvCell('plain, value')).toBe('"plain, value"');
+  });
+
+  it('renders StreamingMessage reasoning toggle, ToolCallCard approval actions, and split DiffViewer', async () => {
+    const user = userEvent.setup();
+    const onApprove = vi.fn();
+    const onAcceptHunk = vi.fn();
+
+    render(
+      <>
+        <StreamingMessage
+          role="assistant"
+          reasoning="Inspecting @layer cascade rules"
+          content="Added @layer mosaic.tokens cleanly."
+          citations={[{ label: 'tokens.css', href: '#tokens' }]}
+        />
+        <ToolCallCard
+          toolName="generate_docs"
+          status="queued"
+          requiresApproval
+          argsJson='{"target":"llms.txt"}'
+          onApprove={onApprove}
+          onReject={vi.fn()}
+        />
+        <DiffViewer
+          filename="tokens.css"
+          viewMode="split"
+          onAcceptHunk={onAcceptHunk}
+          lines={[
+            { type: 'remove', lineNumber: 1, content: '--radius: 4px;' },
+            { type: 'add', lineNumber: 1, content: '--radius: 8px;' },
+          ]}
+        />
+      </>
+    );
+
+    await user.click(screen.getByRole('button', { name: /Reasoning trace/i }));
+    expect(screen.getByText('Inspecting @layer cascade rules')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Approve' }));
+    expect(onApprove).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: 'Accept' }));
+    expect(onAcceptHunk).toHaveBeenCalledTimes(1);
+  });
+
+  it('passes axe-core WCAG structural checks across core & agent primitives', async () => {
+    const { container } = render(
+      <TooltipProvider>
+        <main>
+          <Button variant="primary">Deploy</Button>
+          <TextField label="Project name" defaultValue="mosaic-ui" />
+          <DataTable
+            rows={[{ id: '1', name: 'Button' }]}
+            columns={[{ key: 'name', header: 'Name', render: (r) => r.name }]}
+            getRowKey={(r) => r.id}
+          />
+          <StreamingMessage role="assistant" content="Ready to ship." />
+          <ToolCallCard toolName="run_tests" status="completed" durationMs={120} />
+        </main>
+      </TooltipProvider>
+    );
+
+    const results = await axe.run(container, {
+      rules: {
+        'color-contrast': { enabled: false },
+      },
+    });
+    expect(results.violations).toEqual([]);
   });
 });

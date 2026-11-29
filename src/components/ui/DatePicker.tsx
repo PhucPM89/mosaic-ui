@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { Portal } from './core/Portal';
 import { useOverlayEscape } from './core/overlayStack';
@@ -9,8 +9,6 @@ export interface DateRange {
   start: Date | null;
   end: Date | null;
 }
-
-const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'] as const;
 
 function startOfDay(d: Date): Date {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -29,16 +27,25 @@ function isSameDay(a: Date | null, b: Date | null): boolean {
   );
 }
 
-function formatDate(d: Date): string {
-  return d.toLocaleDateString('en-US', {
+function formatDate(d: Date, locale = 'en-US'): string {
+  return d.toLocaleDateString(locale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
   });
 }
 
+function getWeekdayLabels(locale: string): string[] {
+  // Monday-first labels localized via Intl
+  const baseMonday = new Date(2024, 0, 1); // Jan 1, 2024 is Monday
+  return Array.from({ length: 7 }, (_, i) =>
+    addDays(baseMonday, i).toLocaleDateString(locale, { weekday: 'short' }).slice(0, 2)
+  );
+}
+
 export interface CalendarProps {
   mode?: 'single' | 'range';
+  locale?: string;
   value?: Date | null;
   defaultValue?: Date | null;
   onChange?: (date: Date | null) => void;
@@ -51,6 +58,7 @@ export interface CalendarProps {
 
 export function Calendar({
   mode = 'single',
+  locale = 'en-US',
   value,
   defaultValue = null,
   onChange,
@@ -76,6 +84,21 @@ export function Calendar({
   const [viewMonth, setViewMonth] = useState(
     () => new Date(initialAnchor.getFullYear(), initialAnchor.getMonth(), 1)
   );
+  const [focusedDate, setFocusedDate] = useState<Date>(() => startOfDay(initialAnchor));
+  const dayRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  const weekdays = useMemo(() => getWeekdayLabels(locale), [locale]);
+  const monthNames = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, m) =>
+        new Date(2024, m, 1).toLocaleDateString(locale, { month: 'short' })
+      ),
+    [locale]
+  );
+  const yearOptions = useMemo(() => {
+    const cur = new Date().getFullYear();
+    return Array.from({ length: 81 }, (_, i) => cur - 50 + i);
+  }, []);
 
   const days = useMemo(() => {
     const year = viewMonth.getFullYear();
@@ -95,7 +118,42 @@ export function Calendar({
     });
   }, [maxDate, minDate, viewMonth]);
 
+  const moveFocusToDate = (next: Date) => {
+    setFocusedDate(next);
+    if (next.getMonth() !== viewMonth.getMonth() || next.getFullYear() !== viewMonth.getFullYear()) {
+      setViewMonth(new Date(next.getFullYear(), next.getMonth(), 1));
+    }
+    requestAnimationFrame(() => {
+      dayRefs.current[next.toISOString()]?.focus();
+    });
+  };
+
+  const handleDayKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, date: Date) => {
+    let deltaDays: number | null = null;
+    if (event.key === 'ArrowLeft') deltaDays = -1;
+    else if (event.key === 'ArrowRight') deltaDays = 1;
+    else if (event.key === 'ArrowUp') deltaDays = -7;
+    else if (event.key === 'ArrowDown') deltaDays = 7;
+    else if (event.key === 'Home') deltaDays = -((date.getDay() + 6) % 7);
+    else if (event.key === 'End') deltaDays = 6 - ((date.getDay() + 6) % 7);
+
+    if (deltaDays !== null) {
+      event.preventDefault();
+      moveFocusToDate(addDays(date, deltaDays));
+      return;
+    }
+
+    if (event.key === 'PageUp') {
+      event.preventDefault();
+      moveFocusToDate(new Date(date.getFullYear(), date.getMonth() - 1, Math.min(28, date.getDate())));
+    } else if (event.key === 'PageDown') {
+      event.preventDefault();
+      moveFocusToDate(new Date(date.getFullYear(), date.getMonth() + 1, Math.min(28, date.getDate())));
+    }
+  };
+
   const handleDayClick = (day: Date) => {
+    setFocusedDate(day);
     if (mode === 'single') {
       setSelected(day);
       return;
@@ -110,16 +168,11 @@ export function Calendar({
     }
   };
 
-  const monthLabel = viewMonth.toLocaleDateString('en-US', {
-    month: 'long',
-    year: 'numeric',
-  });
-
   const today = startOfDay(new Date());
 
   return (
     <div className="ui-calendar-wrap">
-      <div className="ui-calendar" role="application" aria-label={monthLabel}>
+      <div className="ui-calendar" role="grid" aria-label="Calendar">
         <div className="ui-calendar__header">
           <button
             type="button"
@@ -131,7 +184,38 @@ export function Calendar({
           >
             <ChevronLeft size={15} />
           </button>
-          <span className="ui-calendar__title">{monthLabel}</span>
+
+          <div className="ui-calendar__selects">
+            <select
+              aria-label="Month"
+              className="ui-calendar__select"
+              value={viewMonth.getMonth()}
+              onChange={(e) =>
+                setViewMonth(new Date(viewMonth.getFullYear(), Number(e.target.value), 1))
+              }
+            >
+              {monthNames.map((mName, idx) => (
+                <option key={mName} value={idx}>
+                  {mName}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Year"
+              className="ui-calendar__select tabular-nums"
+              value={viewMonth.getFullYear()}
+              onChange={(e) =>
+                setViewMonth(new Date(Number(e.target.value), viewMonth.getMonth(), 1))
+              }
+            >
+              {yearOptions.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </div>
+
           <button
             type="button"
             className="ui-calendar__nav"
@@ -144,9 +228,9 @@ export function Calendar({
           </button>
         </div>
 
-        <div className="ui-calendar__weekdays">
-          {WEEKDAYS.map((d) => (
-            <span key={d} className="ui-calendar__weekday">
+        <div className="ui-calendar__weekdays" role="row">
+          {weekdays.map((d, i) => (
+            <span key={`${d}-${i}`} role="columnheader" className="ui-calendar__weekday">
               {d}
             </span>
           ))}
@@ -154,6 +238,7 @@ export function Calendar({
 
         <div className="ui-calendar__grid">
           {days.map(({ date, inMonth, disabled }) => {
+            const iso = date.toISOString();
             const isSingleSelected = mode === 'single' && isSameDay(date, selected);
             const isRangeEdge =
               mode === 'range' &&
@@ -170,13 +255,18 @@ export function Calendar({
               date < effectiveEnd;
 
             const isToday = isSameDay(date, today);
+            const isFocused = isSameDay(date, focusedDate);
 
             return (
               <button
-                key={date.toISOString()}
+                key={iso}
+                ref={(el) => {
+                  dayRefs.current[iso] = el;
+                }}
                 type="button"
                 disabled={disabled}
-                aria-label={formatDate(date)}
+                tabIndex={isFocused ? 0 : -1}
+                aria-label={formatDate(date, locale)}
                 aria-pressed={isSingleSelected || isRangeEdge}
                 className={`ui-calendar__day tabular-nums ${
                   !inMonth ? 'ui-calendar__day--outside' : ''
@@ -185,6 +275,7 @@ export function Calendar({
                 } ${isToday ? 'ui-calendar__day--today' : ''}`.trim()}
                 onMouseEnter={() => mode === 'range' && setHoverDate(date)}
                 onClick={() => handleDayClick(date)}
+                onKeyDown={(e) => handleDayKeyDown(e, date)}
               >
                 {date.getDate()}
               </button>
@@ -236,7 +327,9 @@ export function Calendar({
 
 export interface DatePickerProps {
   label: string;
+  name?: string;
   mode?: 'single' | 'range';
+  locale?: string;
   value?: Date | null;
   defaultValue?: Date | null;
   onChange?: (date: Date | null) => void;
@@ -249,7 +342,9 @@ export interface DatePickerProps {
 
 export function DatePicker({
   label,
+  name,
   mode = 'single',
+  locale = 'en-US',
   value,
   defaultValue = null,
   onChange,
@@ -271,10 +366,11 @@ export function DatePicker({
     onChange: onRangeChange,
   });
 
+  const wrapRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
   const triggerId = useId();
-  const coords = useFloatingPosition(triggerRef, popRef, open, 'bottom-start', 6);
+  const coords = useFloatingPosition(wrapRef, popRef, open, 'bottom-start', 6);
 
   useOverlayEscape(open, () => {
     setOpen(false);
@@ -286,8 +382,8 @@ export function DatePicker({
     const onOutside = (e: MouseEvent) => {
       const target = e.target as Node;
       if (
-        triggerRef.current &&
-        !triggerRef.current.contains(target) &&
+        wrapRef.current &&
+        !wrapRef.current.contains(target) &&
         popRef.current &&
         !popRef.current.contains(target)
       ) {
@@ -303,22 +399,34 @@ export function DatePicker({
   const displayValue =
     mode === 'single'
       ? single
-        ? formatDate(single)
+        ? formatDate(single, locale)
         : ''
       : range.start && range.end
-      ? `${formatDate(range.start)} to ${formatDate(range.end)}`
+      ? `${formatDate(range.start, locale)} - ${formatDate(range.end, locale)}`
       : range.start
-      ? `${formatDate(range.start)} to ...`
+      ? `${formatDate(range.start, locale)} - ...`
       : '';
 
   const hasValue = mode === 'single' ? single !== null : range.start !== null;
+  const serializedValue =
+    mode === 'single'
+      ? single
+        ? single.toISOString()
+        : ''
+      : range.start && range.end
+      ? `${range.start.toISOString()}..${range.end.toISOString()}`
+      : '';
 
   return (
     <div className="ui-field">
       <label htmlFor={triggerId} className="ui-field__label">
         {label}
       </label>
-      <div className="ui-datepicker-wrap">
+      {name && <input type="hidden" name={name} value={serializedValue} />}
+      <div
+        ref={wrapRef}
+        className={`ui-datepicker-field ${disabled ? 'ui-field__control--disabled' : ''}`.trim()}
+      >
         <button
           ref={triggerRef}
           id={triggerId}
@@ -326,7 +434,7 @@ export function DatePicker({
           disabled={disabled}
           aria-expanded={open}
           aria-haspopup="dialog"
-          className="ui-select__trigger"
+          className="ui-datepicker-trigger"
           onClick={() => setOpen((p) => !p)}
         >
           <span
@@ -336,61 +444,54 @@ export function DatePicker({
             <CalendarIcon size={15} aria-hidden="true" />
             {displayValue || placeholder}
           </span>
-          {hasValue && !disabled && (
-            <span
-              role="button"
-              tabIndex={0}
-              aria-label={`Clear ${label}`}
-              className="ui-field__clear"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (mode === 'single') setSingle(null);
-                else setRange({ start: null, end: null });
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  if (mode === 'single') setSingle(null);
-                  else setRange({ start: null, end: null });
-                }
-              }}
-            >
-              <X size={13} />
-            </span>
-          )}
         </button>
 
-        {open && (
-          <Portal>
-            <div
-              ref={popRef}
-              role="dialog"
-              aria-label={label}
-              className="ui-floating-menu ui-datepicker-pop"
-              style={{ top: coords.top, left: coords.left }}
-            >
-              <Calendar
-                mode={mode}
-                value={single}
-                onChange={(d) => {
-                  setSingle(d);
-                  setOpen(false);
-                  triggerRef.current?.focus();
-                }}
-                rangeValue={range}
-                onRangeChange={(next) => {
-                  setRange(next);
-                  if (next.start && next.end) {
-                    setOpen(false);
-                    triggerRef.current?.focus();
-                  }
-                }}
-              />
-            </div>
-          </Portal>
+        {hasValue && !disabled && (
+          <button
+            type="button"
+            aria-label={`Clear ${label}`}
+            className="ui-field__clear"
+            onClick={() => {
+              if (mode === 'single') setSingle(null);
+              else setRange({ start: null, end: null });
+              triggerRef.current?.focus();
+            }}
+          >
+            <X size={13} />
+          </button>
         )}
       </div>
+
+      {open && (
+        <Portal>
+          <div
+            ref={popRef}
+            role="dialog"
+            aria-label={label}
+            className="ui-floating-menu ui-datepicker-pop"
+            style={{ top: coords.top, left: coords.left }}
+          >
+            <Calendar
+              mode={mode}
+              locale={locale}
+              value={single}
+              onChange={(d) => {
+                setSingle(d);
+                setOpen(false);
+                triggerRef.current?.focus();
+              }}
+              rangeValue={range}
+              onRangeChange={(next) => {
+                setRange(next);
+                if (next.start && next.end) {
+                  setOpen(false);
+                  triggerRef.current?.focus();
+                }
+              }}
+            />
+          </div>
+        </Portal>
+      )}
     </div>
   );
 }

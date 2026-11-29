@@ -10,6 +10,7 @@ import {
   SegmentedControl,
   Select,
   ToastProvider,
+  TooltipProvider,
   useHotkeys,
   useToast,
   type CommandEntry,
@@ -767,11 +768,13 @@ function WorkbenchShell() {
 
 export function App() {
   return (
-    <ToastProvider>
-      <ConfirmProvider>
-        <WorkbenchShell />
-      </ConfirmProvider>
-    </ToastProvider>
+    <TooltipProvider>
+      <ToastProvider>
+        <ConfirmProvider>
+          <WorkbenchShell />
+        </ConfirmProvider>
+      </ToastProvider>
+    </TooltipProvider>
   );
 }
 

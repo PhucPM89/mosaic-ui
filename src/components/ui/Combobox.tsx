@@ -21,6 +21,7 @@ export interface ComboboxOption {
 
 export interface ComboboxProps {
   label: string;
+  name?: string;
   options: readonly ComboboxOption[];
   value?: string[];
   defaultValue?: string[];
@@ -32,6 +33,7 @@ export interface ComboboxProps {
 
 export function Combobox({
   label,
+  name,
   options,
   value,
   defaultValue = [],
@@ -67,6 +69,11 @@ export function Combobox({
     (o) => o.label.toLowerCase() === query.trim().toLowerCase()
   );
   const canCreate = Boolean(onCreateOption && query.trim().length > 0 && !exactMatch);
+  const totalCount = filtered.length + (canCreate ? 1 : 0);
+  const activeOptionId =
+    open && activeIndex >= 0 && activeIndex < totalCount
+      ? `${listboxId}-opt-${activeIndex}`
+      : undefined;
 
   useOverlayEscape(open && !disabled, () => setOpen(false));
 
@@ -145,21 +152,20 @@ export function Combobox({
       return;
     }
 
-    const totalItems = filtered.length + (canCreate ? 1 : 0);
     if (!open && (event.key === 'ArrowDown' || event.key === 'Enter')) {
       event.preventDefault();
       setOpen(true);
       return;
     }
 
-    if (totalItems === 0) return;
+    if (totalCount === 0) return;
 
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      setActiveIndex((p) => (p + 1) % totalItems);
+      setActiveIndex((p) => (p + 1) % totalCount);
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
-      setActiveIndex((p) => (p - 1 + totalItems) % totalItems);
+      setActiveIndex((p) => (p - 1 + totalCount) % totalCount);
     } else if (event.key === 'Enter' && open) {
       event.preventDefault();
       if (activeIndex < filtered.length) {
@@ -188,6 +194,7 @@ export function Combobox({
           </button>
         )}
       </div>
+      {name && <input type="hidden" name={name} value={selected.join(',')} />}
       <div
         ref={wrapRef}
         className={`ui-combobox ${disabled ? 'ui-field__control--disabled' : ''}`.trim()}
@@ -227,6 +234,7 @@ export function Combobox({
             role="combobox"
             aria-expanded={open}
             aria-controls={listboxId}
+            aria-activedescendant={activeOptionId}
             disabled={disabled}
             value={query}
             placeholder={selected.length === 0 ? placeholder : ''}
@@ -273,6 +281,7 @@ export function Combobox({
                   return (
                     <button
                       key={opt.value}
+                      id={`${listboxId}-opt-${idx}`}
                       ref={(el) => {
                         optionRefs.current[idx] = el;
                       }}
@@ -293,6 +302,7 @@ export function Combobox({
                 })}
                 {canCreate && (
                   <button
+                    id={`${listboxId}-opt-${filtered.length}`}
                     ref={(el) => {
                       optionRefs.current[filtered.length] = el;
                     }}

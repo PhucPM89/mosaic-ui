@@ -6,12 +6,18 @@ export default defineConfig({
   plugins: [react()],
   build: {
     outDir: 'dist-lib',
-    emptyOutDir: false,
+    emptyOutDir: true,
+    cssCodeSplit: false,
     lib: {
-      entry: resolve(__dirname, 'src/lib.ts'),
+      entry: {
+        'mosaic-ui': resolve(__dirname, 'src/lib.ts'),
+        button: resolve(__dirname, 'src/subpaths/button.ts'),
+        'data-table': resolve(__dirname, 'src/subpaths/data-table.ts'),
+        agent: resolve(__dirname, 'src/subpaths/agent.ts'),
+      },
       name: 'MosaicUI',
       formats: ['es'],
-      fileName: 'mosaic-ui',
+      fileName: (_format, entryName) => `${entryName}.js`,
     },
     rollupOptions: {
       external: ['react', 'react-dom', 'react/jsx-runtime', 'lucide-react'],

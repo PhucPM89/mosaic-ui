@@ -7,6 +7,8 @@ import { useFloatingPosition } from './core/useFloatingPosition';
 
 export interface TimePickerProps {
   label: string;
+  name?: string;
+  format?: '24h' | '12h';
   value?: string;
   defaultValue?: string;
   onChange?: (time: string) => void;
@@ -16,8 +18,20 @@ export interface TimePickerProps {
 
 const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
 
+function formatTimeDisplay(hhmm: string, format: '24h' | '12h'): string {
+  if (format === '24h') return hhmm;
+  const [hStr, mStr] = hhmm.split(':');
+  const h = Number(hStr);
+  if (Number.isNaN(h)) return hhmm;
+  const period = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${String(h12).padStart(2, '0')}:${mStr ?? '00'} ${period}`;
+}
+
 export function TimePicker({
   label,
+  name,
+  format = '24h',
   value,
   defaultValue = '09:30',
   onChange,
@@ -32,6 +46,8 @@ export function TimePicker({
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
+  const activeHourRef = useRef<HTMLButtonElement | null>(null);
+  const activeMinRef = useRef<HTMLButtonElement | null>(null);
   const id = useId();
   const coords = useFloatingPosition(triggerRef, popRef, open, 'bottom-start', 6);
 
@@ -48,6 +64,11 @@ export function TimePicker({
 
   useEffect(() => {
     if (!open) return;
+    requestAnimationFrame(() => {
+      activeHourRef.current?.scrollIntoView?.({ block: 'nearest' });
+      activeMinRef.current?.scrollIntoView?.({ block: 'nearest' });
+    });
+
     const onOutside = (e: MouseEvent) => {
       const target = e.target as Node;
       if (
@@ -68,6 +89,7 @@ export function TimePicker({
       <label htmlFor={id} className="ui-field__label">
         {label}
       </label>
+      {name && <input type="hidden" name={name} value={current} />}
       <div className="ui-datepicker-wrap">
         <button
           ref={triggerRef}
@@ -81,7 +103,7 @@ export function TimePicker({
         >
           <span className="tabular-nums" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
             <Clock size={15} aria-hidden="true" />
-            {current}
+            {formatTimeDisplay(current, format)}
           </span>
         </button>
 
@@ -99,6 +121,7 @@ export function TimePicker({
                   {HOURS.map((h) => (
                     <button
                       key={h}
+                      ref={h === selHour ? activeHourRef : undefined}
                       type="button"
                       role="option"
                       aria-selected={h === selHour}
@@ -107,7 +130,9 @@ export function TimePicker({
                       }`.trim()}
                       onClick={() => setCurrent(`${h}:${selMin ?? '00'}`)}
                     >
-                      {h}
+                      {format === '12h'
+                        ? `${String(Number(h) % 12 === 0 ? 12 : Number(h) % 12).padStart(2, '0')} ${Number(h) >= 12 ? 'PM' : 'AM'}`
+                        : h}
                     </button>
                   ))}
                 </div>
@@ -115,6 +140,7 @@ export function TimePicker({
                   {minutes.map((m) => (
                     <button
                       key={m}
+                      ref={m === selMin ? activeMinRef : undefined}
                       type="button"
                       role="option"
                       aria-selected={m === selMin}

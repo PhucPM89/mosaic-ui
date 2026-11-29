@@ -7,6 +7,11 @@
     "outDir": "dist-lib/types",
     "rootDir": "src"
   },
-  "include": ["src/lib.ts", "src/components/ui/**/*.ts", "src/components/ui/**/*.tsx"],
+  "include": [
+    "src/lib.ts",
+    "src/subpaths/**/*.ts",
+    "src/components/ui/**/*.ts",
+    "src/components/ui/**/*.tsx"
+  ],
   "exclude": ["src/components/ui/__tests__/**"]
 }

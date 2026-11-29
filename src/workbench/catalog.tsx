@@ -64,6 +64,7 @@ import {
   Stack,
   StatCard,
   Stepper,
+  StreamingMessage,
   Switch,
   Tabs,
   Tag,
@@ -75,6 +76,7 @@ import {
   Timeline,
   ToggleButton,
   ToggleGroup,
+  ToolCallCard,
   Tooltip,
   TreeView,
   useConfirm,
@@ -1586,6 +1588,7 @@ function ProductivityPlayground() {
   ]);
   const [prompt, setPrompt] = useState('');
   const [submitted, setSubmitted] = useState<string | null>(null);
+  const [toolStatus, setToolStatus] = useState<'queued' | 'completed' | 'failed'>('queued');
 
   return {
     stage: (
@@ -1595,8 +1598,25 @@ function ProductivityPlayground() {
           rules={rules}
           onChange={setRules}
         />
+        <ToolCallCard
+          toolName="run_a11y_audit"
+          status={toolStatus}
+          durationMs={toolStatus === 'completed' ? 412 : undefined}
+          argsJson={`{ "target": "Button, DatePicker, DataTable" }`}
+          outputText={toolStatus === 'completed' ? '0 WCAG AA violations found' : undefined}
+          requiresApproval
+          onApprove={() => setToolStatus('completed')}
+          onReject={() => setToolStatus('failed')}
+        />
+        <StreamingMessage
+          role="assistant"
+          reasoning="Checked WAI-ARIA combobox activedescendant and CSV BOM escaping."
+          content="All P0 accessibility and security gates passed across the updated primitives."
+          citations={[{ label: 'DatePicker.tsx' }, { label: 'DataTable.tsx' }]}
+        />
         <DiffViewer
           filename="src/styles/tokens.css"
+          viewMode="split"
           lines={[
             { type: 'context', lineNumber: 18, content: '  --border-hairline: #dce1ea;' },
             { type: 'remove', lineNumber: 19, content: '  --accent: #2563eb;' },
@@ -1620,13 +1640,13 @@ function ProductivityPlayground() {
     ),
     controls: (
       <span style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }}>
-        Structured query rules, unified diff view, and IME-safe AI prompt composer.
+        Includes FilterBuilder, ToolCallCard (Approve/Reject), StreamingMessage, Split DiffViewer, and PromptComposer.
       </span>
     ),
-    code: `import { FilterBuilder, DiffViewer, PromptComposer } from '@mosaic/ui';
+    code: `import { FilterBuilder, ToolCallCard, StreamingMessage, DiffViewer, PromptComposer } from '@mosaic/ui';
 
-<FilterBuilder fields={['status', 'group']} rules={rules} onChange={setRules} />
-<PromptComposer value={prompt} onChange={setPrompt} onSubmit={handleSubmit} />`,
+<ToolCallCard toolName="run_a11y_audit" status="queued" requiresApproval onApprove={approve} />
+<StreamingMessage role="assistant" reasoning="..." content="..." />`,
   };
 }
 

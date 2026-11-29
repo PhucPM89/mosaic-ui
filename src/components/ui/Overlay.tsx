@@ -1,7 +1,54 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 import { Portal } from './core/Portal';
 import { useOverlayEscape } from './core/overlayStack';
 import { useFloatingPosition } from './core/useFloatingPosition';
+
+interface TooltipGroupContextValue {
+  delayMs: number;
+  isWarmed: () => boolean;
+  markOpened: () => void;
+  markClosed: () => void;
+}
+
+const TooltipGroupContext = createContext<TooltipGroupContextValue | null>(null);
+
+export function TooltipProvider({
+  delayMs = 200,
+  cooldownMs = 450,
+  children,
+}: {
+  delayMs?: number;
+  cooldownMs?: number;
+  children: ReactNode;
+}) {
+  const lastClosedAtRef = useRef<number>(0);
+
+  const value: TooltipGroupContextValue = {
+    delayMs,
+    isWarmed: () => Date.now() - lastClosedAtRef.current < cooldownMs,
+    markOpened: () => {
+      lastClosedAtRef.current = Date.now() + 60000;
+    },
+    markClosed: () => {
+      lastClosedAtRef.current = Date.now();
+    },
+  };
+
+  return (
+    <TooltipGroupContext.Provider value={value}>
+      {children}
+    </TooltipGroupContext.Provider>
+  );
+}
 
 export interface TooltipProps {
   content: string;
@@ -9,7 +56,8 @@ export interface TooltipProps {
   delayMs?: number;
 }
 
-export function Tooltip({ content, children, delayMs = 180 }: TooltipProps) {
+export function Tooltip({ content, children, delayMs }: TooltipProps) {
+  const group = useContext(TooltipGroupContext);
   const [visible, setVisible] = useState(false);
   const triggerRef = useRef<HTMLSpanElement>(null);
   const tipRef = useRef<HTMLSpanElement>(null);
@@ -17,14 +65,25 @@ export function Tooltip({ content, children, delayMs = 180 }: TooltipProps) {
   const id = useId();
 
   const coords = useFloatingPosition(triggerRef, tipRef, visible, 'top-center', 8);
+  const effectiveDelay = group?.isWarmed() ? 0 : delayMs ?? group?.delayMs ?? 180;
 
-  const show = () => {
+  const show = (e?: PointerEvent<HTMLSpanElement>) => {
+    if (e && e.pointerType === 'touch') return;
     if (timerRef.current) window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => setVisible(true), delayMs);
+    if (effectiveDelay <= 0) {
+      setVisible(true);
+      group?.markOpened();
+      return;
+    }
+    timerRef.current = window.setTimeout(() => {
+      setVisible(true);
+      group?.markOpened();
+    }, effectiveDelay);
   };
 
   const hide = () => {
     if (timerRef.current) window.clearTimeout(timerRef.current);
+    if (visible) group?.markClosed();
     setVisible(false);
   };
 
@@ -38,9 +97,12 @@ export function Tooltip({ content, children, delayMs = 180 }: TooltipProps) {
         ref={triggerRef}
         style={{ display: 'inline-flex' }}
         aria-describedby={visible ? id : undefined}
-        onMouseEnter={show}
-        onMouseLeave={hide}
-        onFocus={() => setVisible(true)}
+        onPointerEnter={show}
+        onPointerLeave={hide}
+        onFocus={() => {
+          setVisible(true);
+          group?.markOpened();
+        }}
         onBlur={hide}
       >
         {children}
@@ -136,6 +198,8 @@ export function HoverCard({ trigger, children, delayMs = 200 }: HoverCardProps) 
   const timerRef = useRef<number | null>(null);
   const coords = useFloatingPosition(triggerRef, cardRef, open, 'bottom-start', 8);
 
+  useOverlayEscape(open, () => setOpen(false));
+
   const scheduleOpen = () => {
     if (timerRef.current) window.clearTimeout(timerRef.current);
     timerRef.current = window.setTimeout(() => setOpen(true), delayMs);
@@ -143,7 +207,7 @@ export function HoverCard({ trigger, children, delayMs = 200 }: HoverCardProps) 
 
   const scheduleClose = () => {
     if (timerRef.current) window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => setOpen(false), 120);
+    timerRef.current = window.setTimeout(() => setOpen(false), 160);
   };
 
   useEffect(() => () => {

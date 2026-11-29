@@ -1,6 +1,14 @@
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react';
+import {
+  forwardRef,
+  useEffect,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+} from 'react';
 import { Check, ChevronDown, Copy } from 'lucide-react';
 import { DropdownMenu, type MenuItem } from './DropdownMenu';
+import { Slot } from './core/Slot';
 import { useClipboard } from './core/hooks';
 
 export type ButtonVariant =
@@ -14,17 +22,18 @@ export type ButtonVariant =
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  ref?: Ref<HTMLButtonElement>;
   /**
    * Visual emphasis level.
-   * EN: Use one `primary` button per section; pair with `secondary`, `outline`, `ghost`, `destructive`, or `link`.
-   * VI: Chỉ nên dùng 1 nút `primary` trong mỗi vùng nội dung; kết hợp với `secondary`, `outline`, `ghost`, `destructive` hoặc `link`.
+   * EN: Use one `primary` button per section; pair with `secondary`, `soft`, `outline`, `ghost`, `destructive`, or `link`.
+   * VI: Chỉ nên dùng 1 nút `primary` trong mỗi vùng nội dung; kết hợp với `secondary`, `soft`, `outline`, `ghost`, `destructive` hoặc `link`.
    */
   variant?: ButtonVariant;
   /** Button height and padding scale (`sm` = 32px, `md` = 38px, `lg` = 44px). */
   size?: ButtonSize;
   /** Shows an inline spinner, locks interaction, and sets `aria-busy="true"`. */
   loading?: boolean;
+  /** Renders props and styling onto the single child element (e.g. Router `<Link>` or `<a>`). */
+  asChild?: boolean;
   /** Optional leading icon slot. */
   leftIcon?: ReactNode;
   /** Optional trailing icon slot. */
@@ -32,24 +41,42 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 /**
- * Standard action trigger button.
- * EN: Triggers an immediate action or form submission with consistent sizing and accessible focus states.
- * VI: Nút kích hoạt hành động chuẩn với kích thước đồng bộ, trạng thái loading và vòng focus đạt chuẩn truy cập.
+ * Standard action trigger button (React 18/19 `forwardRef` + `asChild` compatible).
+ * EN: Triggers an action or wraps a navigation link via `asChild` with consistent sizing and focus states.
+ * VI: Nút kích hoạt hành động hỗ trợ `forwardRef` và `asChild` (dùng với Router Link / thẻ `<a>`).
  */
-export function Button({
-  ref,
-  variant = 'primary',
-  size = 'md',
-  loading = false,
-  disabled = false,
-  leftIcon,
-  rightIcon,
-  children,
-  className = '',
-  type = 'button',
-  ...props
-}: ButtonProps) {
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  {
+    variant = 'primary',
+    size = 'md',
+    loading = false,
+    disabled = false,
+    asChild = false,
+    leftIcon,
+    rightIcon,
+    children,
+    className = '',
+    type = 'button',
+    ...props
+  },
+  ref
+) {
   const isDisabled = disabled || loading;
+  const classes = `ui-btn ui-btn--${variant} ui-btn--${size} ${className}`.trim();
+
+  if (asChild) {
+    return (
+      <Slot
+        ref={ref as never}
+        aria-disabled={isDisabled || undefined}
+        aria-busy={loading || undefined}
+        className={classes}
+        {...props}
+      >
+        {children}
+      </Slot>
+    );
+  }
 
   return (
     <button
@@ -57,7 +84,7 @@ export function Button({
       type={type}
       disabled={isDisabled}
       aria-busy={loading || undefined}
-      className={`ui-btn ui-btn--${variant} ui-btn--${size} ${className}`.trim()}
+      className={classes}
       {...props}
     >
       {loading ? <span className="ui-spinner" aria-hidden="true" /> : leftIcon}
@@ -65,10 +92,9 @@ export function Button({
       {!loading && rightIcon}
     </button>
   );
-}
+});
 
 export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> {
-  ref?: Ref<HTMLButtonElement>;
   /** Required accessible label for screen readers since no visible text is rendered. */
   'aria-label': string;
   icon: ReactNode;
@@ -78,21 +104,23 @@ export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonEle
 }
 
 /**
- * Compact icon-only button with mandatory `aria-label`.
+ * Compact icon-only button with mandatory `aria-label` (React 18/19 `forwardRef` compatible).
  * EN: Ideal for toolbars and table row actions; pair with `<Tooltip>` for mouse discoverability.
  * VI: Nút chỉ hiển thị biểu tượng (bắt buộc có `aria-label`), phù hợp cho toolbar hoặc thao tác theo dòng.
  */
-export function IconButton({
-  ref,
-  icon,
-  variant = 'secondary',
-  size = 'md',
-  loading = false,
-  disabled = false,
-  className = '',
-  type = 'button',
-  ...props
-}: IconButtonProps) {
+export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
+  {
+    icon,
+    variant = 'secondary',
+    size = 'md',
+    loading = false,
+    disabled = false,
+    className = '',
+    type = 'button',
+    ...props
+  },
+  ref
+) {
   const isDisabled = disabled || loading;
 
   return (
@@ -107,7 +135,7 @@ export function IconButton({
       {loading ? <span className="ui-spinner" aria-hidden="true" /> : icon}
     </button>
   );
-}
+});
 
 export interface ToggleButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChange'> {
   pressed: boolean;
@@ -121,17 +149,13 @@ export interface ToggleButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonE
  * EN: Represents an on/off action such as pinning, bold formatting, or filter locking.
  * VI: Nút bật/tắt trạng thái dùng `aria-pressed`, phù hợp cho ghim, lọc nhanh hoặc thanh định dạng.
  */
-export function ToggleButton({
-  pressed,
-  onPressedChange,
-  size = 'sm',
-  leftIcon,
-  children,
-  className = '',
-  ...props
-}: ToggleButtonProps) {
+export const ToggleButton = forwardRef<HTMLButtonElement, ToggleButtonProps>(function ToggleButton(
+  { pressed, onPressedChange, size = 'sm', leftIcon, children, className = '', ...props },
+  ref
+) {
   return (
     <button
+      ref={ref}
       type="button"
       aria-pressed={pressed}
       className={`ui-btn ui-btn--toggle ui-btn--${size} ${
@@ -144,7 +168,7 @@ export function ToggleButton({
       <span>{children}</span>
     </button>
   );
-}
+});
 
 export interface SplitButtonProps {
   label: string;
@@ -156,11 +180,6 @@ export interface SplitButtonProps {
   menuAriaLabel?: string;
 }
 
-/**
- * Primary action coupled with a secondary dropdown menu.
- * EN: Keeps the most common action one click away while tucking related variants into an adjacent menu.
- * VI: Tách đôi giữa hành động mặc định (click trực tiếp) và các tùy chọn phụ trong menu thả xuống.
- */
 export function SplitButton({
   label,
   onPrimaryClick,
@@ -217,11 +236,6 @@ export interface CopyButtonProps {
   size?: ButtonSize;
 }
 
-/**
- * Self-contained clipboard copy button with temporary confirmation feedback.
- * EN: Copies `value` to the clipboard and briefly announces completion.
- * VI: Nút sao chép giá trị vào clipboard và tự đổi biểu tượng xác nhận trong thời gian ngắn.
- */
 export function CopyButton({
   value,
   label = 'Copy',
@@ -257,11 +271,6 @@ export interface ToggleGroupProps<T extends string> {
   size?: ButtonSize;
 }
 
-/**
- * Multi-select connected toggle button group.
- * EN: Use for formatting bars or multi-filter toggles where several items can be active at once.
- * VI: Nhóm nút bật/tắt chọn nhiều trạng thái cùng lúc (ví dụ thanh định dạng hoặc lọc đa tiêu chí).
- */
 export function ToggleGroup<T extends string>({
   ariaLabel,
   options,
@@ -309,11 +318,6 @@ export interface HoldToConfirmButtonProps {
   disabled?: boolean;
 }
 
-/**
- * Press-and-hold destructive trigger preventing accidental clicks without modal fatigue.
- * EN: Requires holding pointer or Space/Enter for `holdDurationMs` to fire `onConfirm`.
- * VI: Nút nhấn giữ để xác nhận thao tác nguy hiểm, tránh bấm nhầm mà không cần mở hộp thoại.
- */
 export function HoldToConfirmButton({
   label,
   holdingLabel = 'Keep holding...',
@@ -365,6 +369,7 @@ export function HoldToConfirmButton({
     <button
       type="button"
       disabled={disabled}
+      aria-label={holding ? holdingLabel : label}
       className={`ui-btn ui-btn--destructive ui-btn--${size} ui-hold-btn`.trim()}
       onPointerDown={start}
       onPointerUp={stop}

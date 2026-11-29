@@ -1,4 +1,15 @@
 /* Mosaic UI component primitives stylesheet */
+@layer mosaic.components {
+  [class^='ui-'],
+  [class^='ui-'] *,
+  [class^='ui-'] *::before,
+  [class^='ui-'] *::after {
+    box-sizing: border-box;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
 
 /* --- Button & ButtonGroup --- */
 .ui-btn {
@@ -1262,8 +1273,8 @@
   z-index: 85;
   padding: 6px 10px;
   border-radius: var(--radius-sm);
-  background-color: #111827;
-  color: #ffffff;
+  background-color: var(--bg-inverse);
+  color: var(--text-inverse);
   font-size: var(--text-sm);
   white-space: nowrap;
   pointer-events: none;
@@ -2762,3 +2773,221 @@
   justify-content: space-between;
   gap: 12px;
 }
+
+/* --- Updated DatePicker sibling field & Calendar selects --- */
+.ui-datepicker-field {
+  width: 100%;
+  height: 40px;
+  padding: 0 8px 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.ui-datepicker-field:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.ui-datepicker-trigger {
+  flex: 1 1 auto;
+  height: 100%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  font-size: var(--text-body);
+  color: var(--text-primary);
+  cursor: pointer;
+  outline: none;
+}
+
+.ui-calendar__selects {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ui-calendar__select {
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* --- Agent UI Primitives: StreamingMessage & ToolCallCard --- */
+.ui-agent-msg {
+  width: 100%;
+  padding: 16px 18px;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-lg);
+  background-color: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ui-agent-msg--user {
+  background-color: var(--accent-soft);
+  border-color: transparent;
+}
+
+.ui-agent-msg__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ui-agent-msg__role {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.ui-agent-msg__trace {
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-page);
+  padding: 8px 12px;
+}
+
+.ui-agent-msg__trace-btn {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.ui-agent-msg__trace-body {
+  margin-top: 8px;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  white-space: pre-wrap;
+}
+
+.ui-agent-msg__body {
+  font-size: var(--text-body);
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.ui-agent-cursor {
+  display: inline-block;
+  width: 7px;
+  height: 15px;
+  margin-left: 3px;
+  vertical-align: middle;
+  background-color: var(--accent);
+  animation: ui-blink 0.9s steps(2, start) infinite;
+}
+
+@keyframes ui-blink {
+  to {
+    opacity: 0;
+  }
+}
+
+.ui-agent-citations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ui-agent-citation {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-hairline);
+  background-color: var(--bg-page);
+  color: var(--accent-text);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.ui-tool-card {
+  width: 100%;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-surface);
+  overflow: hidden;
+}
+
+.ui-tool-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background-color: var(--bg-page);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.ui-tool-card__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.ui-tool-card__body {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ui-tool-card__pre {
+  margin: 0;
+  padding: 10px;
+  border-radius: var(--radius-sm);
+  background-color: var(--bg-page);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  overflow-x: auto;
+}
+
+.ui-tool-card__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding-top: 6px;
+}
+
+.ui-diff__split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.ui-diff__split-col {
+  border-right: 1px solid var(--border-hairline);
+  overflow-x: auto;
+}
+
+.ui-diff__split-col:last-child {
+  border-right: none;
+}
+}
+

@@ -14,6 +14,7 @@ export interface SelectOption<T extends string = string> {
 
 export interface SelectProps<T extends string = string> {
   label?: string;
+  name?: string;
   ariaLabel?: string;
   options: readonly SelectOption<T>[];
   value?: T | '';
@@ -27,6 +28,7 @@ export interface SelectProps<T extends string = string> {
 
 export function Select<T extends string = string>({
   label,
+  name,
   ariaLabel,
   options,
   value,
@@ -181,6 +183,7 @@ export function Select<T extends string = string>({
           {label}
         </label>
       )}
+      {name && <input type="hidden" name={name} value={currentValue} />}
       <div className="ui-select" onKeyDown={handleKeyDown}>
         <button
           ref={triggerRef}

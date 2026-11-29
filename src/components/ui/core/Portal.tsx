@@ -33,9 +33,18 @@ export function Portal({ children }: PortalProps) {
       }
 
       // Propagate inline CSS variable overrides (e.g. from Token Studio)
-      const styledHost = anchor.closest('[style*="--accent"]') as HTMLElement | null;
+      const styledHost = anchor.closest('[style]') as HTMLElement | null;
       if (styledHost) {
-        for (const prop of ['--accent', '--accent-hover', '--accent-text', '--radius-sm', '--radius-md', '--radius-lg']) {
+        for (const prop of [
+          '--accent',
+          '--accent-hover',
+          '--accent-text',
+          '--text-on-accent',
+          '--focus-ring',
+          '--radius-sm',
+          '--radius-md',
+          '--radius-lg',
+        ]) {
           const val = styledHost.style.getPropertyValue(prop);
           if (val) container.style.setProperty(prop, val);
           else container.style.removeProperty(prop);

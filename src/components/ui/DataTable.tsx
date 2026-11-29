@@ -29,12 +29,25 @@ export interface DataTableProps<T> {
   exportCsvFilename?: string;
   columnToggle?: boolean;
   pageSize?: number;
+  manualSorting?: boolean;
+  onSortChange?: (sortKey: string | null, dir: 'asc' | 'desc') => void;
+  manualPagination?: boolean;
+  totalRows?: number;
+  page?: number;
+  onPageChange?: (page: number) => void;
   selectable?: boolean;
   selectedKeys?: ReadonlySet<string>;
   onToggleRow?: (key: string) => void;
   onToggleAll?: (checked: boolean) => void;
   onSelectionChange?: (keys: Set<string>) => void;
   bulkActions?: (selectedKeys: ReadonlySet<string>) => ReactNode;
+}
+
+export function sanitizeCsvCell(raw: unknown): string {
+  const str = raw === null || raw === undefined ? '' : String(raw);
+  // Neutralize CSV formula injection in spreadsheet tools
+  const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+  return `"${safe.replace(/"/g, '""')}"`;
 }
 
 interface TableRowItemProps<T> {
@@ -101,6 +114,12 @@ export function DataTable<T>({
   exportCsvFilename,
   columnToggle = false,
   pageSize,
+  manualSorting = false,
+  onSortChange,
+  manualPagination = false,
+  totalRows,
+  page: controlledPage,
+  onPageChange,
   selectable = false,
   selectedKeys,
   onToggleRow,
@@ -112,21 +131,34 @@ export function DataTable<T>({
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
-  const [page, setPage] = useState(1);
+  const [internalPage, setInternalPage] = useState(1);
   const [hiddenCols, setHiddenCols] = useState<Set<string>>(() => new Set());
   const lastAnchorIndexRef = useRef<number | null>(null);
 
+  const activePage = controlledPage ?? internalPage;
+  const setActivePage = (next: number) => {
+    if (controlledPage === undefined) setInternalPage(next);
+    onPageChange?.(next);
+  };
+
   const handleSort = (col: TableColumn<T>) => {
     if (!col.sortable) return;
+    let nextKey: string | null = sortKey;
+    let nextDir: 'asc' | 'desc' = sortDir;
+
     if (sortKey !== col.key) {
-      setSortKey(col.key);
-      setSortDir('asc');
+      nextKey = col.key;
+      nextDir = 'asc';
     } else if (sortDir === 'asc') {
-      setSortDir('desc');
+      nextDir = 'desc';
     } else {
-      // 3-state sort cycle: asc -> desc -> unsorted
-      setSortKey(null);
+      nextKey = null;
+      nextDir = 'asc';
     }
+
+    setSortKey(nextKey);
+    setSortDir(nextDir);
+    onSortChange?.(nextKey, nextDir);
   };
 
   const visibleColumns = useMemo(
@@ -148,26 +180,36 @@ export function DataTable<T>({
 
   const activeCol = visibleColumns.find((c) => c.key === sortKey);
   const sortedRows = useMemo(() => {
-    if (!activeCol || !activeCol.sortValue) return filteredRows;
+    if (manualSorting || !activeCol || !activeCol.sortValue) return filteredRows;
     return [...filteredRows].sort((a, b) => {
       const av = activeCol.sortValue!(a);
       const bv = activeCol.sortValue!(b);
       const cmp = av < bv ? -1 : av > bv ? 1 : 0;
       return sortDir === 'asc' ? cmp : -cmp;
     });
-  }, [activeCol, filteredRows, sortDir]);
+  }, [activeCol, filteredRows, manualSorting, sortDir]);
 
-  const totalPages = pageSize ? Math.max(1, Math.ceil(sortedRows.length / pageSize)) : 1;
-  const safePage = Math.min(page, totalPages);
+  const effectiveTotal = manualPagination ? totalRows ?? sortedRows.length : sortedRows.length;
+  const totalPages = pageSize ? Math.max(1, Math.ceil(effectiveTotal / pageSize)) : 1;
+  const safePage = Math.min(activePage, totalPages);
   const displayedRows = useMemo(() => {
-    if (!pageSize) return sortedRows;
+    if (manualPagination || !pageSize) return sortedRows;
     const start = (safePage - 1) * pageSize;
     return sortedRows.slice(start, start + pageSize);
-  }, [pageSize, safePage, sortedRows]);
+  }, [manualPagination, pageSize, safePage, sortedRows]);
 
-  const selectedCount = selectedKeys?.size ?? 0;
-  const allSelected = sortedRows.length > 0 && selectedCount === sortedRows.length;
-  const someSelected = selectedCount > 0 && selectedCount < sortedRows.length;
+  // Compute selection strictly against visible sortedRows
+  const visibleSelectedCount = useMemo(() => {
+    if (!selectedKeys || selectedKeys.size === 0) return 0;
+    let count = 0;
+    for (const r of sortedRows) {
+      if (selectedKeys.has(getRowKey(r))) count += 1;
+    }
+    return count;
+  }, [getRowKey, selectedKeys, sortedRows]);
+
+  const allSelected = sortedRows.length > 0 && visibleSelectedCount === sortedRows.length;
+  const someSelected = visibleSelectedCount > 0 && visibleSelectedCount < sortedRows.length;
   const totalCols = visibleColumns.length + (selectable ? 1 : 0);
 
   const handleRowCheckboxClick = (index: number, key: string, shiftKey: boolean) => {
@@ -205,18 +247,19 @@ export function DataTable<T>({
   };
 
   const handleExportCsv = () => {
-    const headers = visibleColumns.map((c) => `"${c.header.replace(/"/g, '""')}"`).join(',');
+    const headers = visibleColumns.map((c) => sanitizeCsvCell(c.header)).join(',');
     const body = sortedRows
       .map((row) =>
         visibleColumns
           .map((c) => {
-            const raw = c.csvValue?.(row) ?? c.sortValue?.(row) ?? '';
-            return `"${String(raw).replace(/"/g, '""')}"`;
+            const raw = c.csvValue?.(row) ?? c.sortValue?.(row) ?? (row as Record<string, unknown>)[c.key] ?? '';
+            return sanitizeCsvCell(raw);
           })
           .join(',')
       )
       .join('\n');
-    const blob = new Blob([`${headers}\n${body}`], { type: 'text/csv;charset=utf-8;' });
+    // Prepend UTF-8 BOM for clean Excel Vietnamese diacritic support
+    const blob = new Blob([`\uFEFF${headers}\n${body}`], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -226,6 +269,7 @@ export function DataTable<T>({
   };
 
   const showToolbar = searchable || columnToggle || Boolean(exportCsvFilename);
+  const totalSelectedCount = selectedKeys?.size ?? 0;
 
   return (
     <div>
@@ -243,7 +287,7 @@ export function DataTable<T>({
                 style={{ fontSize: 'var(--text-sm)' }}
                 onChange={(e) => {
                   setQuery(e.target.value);
-                  setPage(1);
+                  setActivePage(1);
                 }}
               />
             </div>
@@ -296,9 +340,9 @@ export function DataTable<T>({
         </div>
       )}
 
-      {selectable && selectedKeys && selectedCount > 0 && bulkActions && (
+      {selectable && selectedKeys && totalSelectedCount > 0 && bulkActions && (
         <div className="ui-table-bulk">
-          <span className="tabular-nums">{selectedCount} selected</span>
+          <span className="tabular-nums">{totalSelectedCount} selected</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {bulkActions(selectedKeys)}
           </div>
@@ -393,7 +437,7 @@ export function DataTable<T>({
 
       {pageSize && totalPages > 1 && (
         <div style={{ marginTop: 12, display: 'flex', justifyContent: 'flex-end' }}>
-          <Pagination page={safePage} totalPages={totalPages} onPageChange={setPage} />
+          <Pagination page={safePage} totalPages={totalPages} onPageChange={setActivePage} />
         </div>
       )}
     </div>

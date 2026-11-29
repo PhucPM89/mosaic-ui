@@ -1,4 +1,5 @@
 import {
+  forwardRef,
   useId,
   useLayoutEffect,
   useRef,
@@ -6,15 +7,15 @@ import {
   type InputHTMLAttributes,
   type KeyboardEvent,
   type ReactNode,
-  type Ref,
   type TextareaHTMLAttributes,
 } from 'react';
 import { Eye, EyeOff, Minus, Plus, X } from 'lucide-react';
 import { useControllableState } from './core/useControllableState';
 
-export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'prefix'> {
-  ref?: Ref<HTMLInputElement>;
+export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'prefix' | 'value' | 'defaultValue'> {
   label: string;
+  value?: string;
+  defaultValue?: string;
   helperText?: string;
   error?: string;
   prefix?: ReactNode;
@@ -23,35 +24,52 @@ export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElemen
   onClear?: () => void;
 }
 
-export function TextField({
-  ref,
-  label,
-  helperText,
-  error,
-  prefix,
-  suffix,
-  clearable = false,
-  onClear,
-  value,
-  maxLength,
-  disabled = false,
-  type = 'text',
-  id,
-  onKeyDown,
-  ...props
-}: TextFieldProps) {
+/**
+ * Single-line text input with `forwardRef`, `useControllableState`, password reveal, and Escape clear.
+ */
+export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function TextField(
+  {
+    label,
+    helperText,
+    error,
+    prefix,
+    suffix,
+    clearable = false,
+    onClear,
+    value,
+    defaultValue = '',
+    onChange,
+    maxLength,
+    disabled = false,
+    type = 'text',
+    id,
+    onKeyDown,
+    ...props
+  },
+  ref
+) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const hintId = `${inputId}-hint`;
   const [revealed, setRevealed] = useState(false);
-  const hasValue = typeof value === 'string' && value.length > 0;
+  const [currentValue, setCurrentValue] = useControllableState<string>({
+    value,
+    defaultValue,
+  });
+
+  const hasValue = currentValue.length > 0;
   const isPassword = type === 'password';
   const effectiveType = isPassword ? (revealed ? 'text' : 'password') : type;
 
+  const handleClear = () => {
+    setCurrentValue('');
+    onClear?.();
+  };
+
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Escape' && clearable && hasValue && !disabled && onClear) {
+    if (e.key === 'Escape' && clearable && hasValue && !disabled) {
       e.stopPropagation();
-      onClear();
+      handleClear();
     }
     onKeyDown?.(e);
   };
@@ -62,9 +80,9 @@ export function TextField({
         <label htmlFor={inputId} className="ui-field__label">
           {label}
         </label>
-        {typeof maxLength === 'number' && typeof value === 'string' && (
-          <span className="ui-field__counter">
-            {value.length}/{maxLength}
+        {typeof maxLength === 'number' && (
+          <span className="ui-field__counter tabular-nums">
+            {currentValue.length}/{maxLength}
           </span>
         )}
       </div>
@@ -78,12 +96,16 @@ export function TextField({
           ref={ref}
           id={inputId}
           type={effectiveType}
-          value={value}
+          value={currentValue}
           maxLength={maxLength}
           disabled={disabled}
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={error || helperText ? hintId : undefined}
           className="ui-field__input"
+          onChange={(e) => {
+            setCurrentValue(e.target.value);
+            onChange?.(e);
+          }}
           onKeyDown={handleKeyDown}
           {...props}
         />
@@ -92,7 +114,7 @@ export function TextField({
             type="button"
             aria-label={`Clear ${label}`}
             className="ui-field__clear"
-            onClick={onClear}
+            onClick={handleClear}
           >
             <X size={14} />
           </button>
@@ -116,33 +138,42 @@ export function TextField({
       )}
     </div>
   );
-}
+});
 
-export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
-  ref?: Ref<HTMLTextAreaElement>;
+export interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'defaultValue'> {
   label: string;
+  value?: string;
+  defaultValue?: string;
   helperText?: string;
   error?: string;
   autoResize?: boolean;
 }
 
-export function Textarea({
-  ref,
-  label,
-  helperText,
-  error,
-  value,
-  maxLength,
-  disabled = false,
-  autoResize = true,
-  rows = 3,
-  id,
-  ...props
-}: TextareaProps) {
+export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textarea(
+  {
+    label,
+    helperText,
+    error,
+    value,
+    defaultValue = '',
+    onChange,
+    maxLength,
+    disabled = false,
+    autoResize = true,
+    rows = 3,
+    id,
+    ...props
+  },
+  ref
+) {
   const generatedId = useId();
   const areaId = id ?? generatedId;
   const hintId = `${areaId}-hint`;
   const innerRef = useRef<HTMLTextAreaElement | null>(null);
+  const [currentValue, setCurrentValue] = useControllableState<string>({
+    value,
+    defaultValue,
+  });
 
   useLayoutEffect(() => {
     const el = innerRef.current;
@@ -151,7 +182,7 @@ export function Textarea({
     if (el.scrollHeight > 0) {
       el.style.height = `${Math.min(240, el.scrollHeight)}px`;
     }
-  }, [autoResize, value]);
+  }, [autoResize, currentValue]);
 
   return (
     <div className="ui-field">
@@ -159,9 +190,9 @@ export function Textarea({
         <label htmlFor={areaId} className="ui-field__label">
           {label}
         </label>
-        {typeof maxLength === 'number' && typeof value === 'string' && (
-          <span className="ui-field__counter">
-            {value.length}/{maxLength}
+        {typeof maxLength === 'number' && (
+          <span className="ui-field__counter tabular-nums">
+            {currentValue.length}/{maxLength}
           </span>
         )}
       </div>
@@ -174,16 +205,20 @@ export function Textarea({
           ref={(node) => {
             innerRef.current = node;
             if (typeof ref === 'function') ref(node);
-            else if (ref && 'current' in ref) (ref as { current: HTMLTextAreaElement | null }).current = node;
+            else if (ref && 'current' in ref) ref.current = node;
           }}
           id={areaId}
           rows={rows}
-          value={value}
+          value={currentValue}
           maxLength={maxLength}
           disabled={disabled}
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={error || helperText ? hintId : undefined}
           className="ui-field__textarea"
+          onChange={(e) => {
+            setCurrentValue(e.target.value);
+            onChange?.(e);
+          }}
           {...props}
         />
       </div>
@@ -194,10 +229,12 @@ export function Textarea({
       )}
     </div>
   );
-}
+});
 
 export interface NumberFieldProps {
   label: string;
+  name?: string;
+  required?: boolean;
   value?: number;
   defaultValue?: number;
   onChange?: (value: number) => void;
@@ -212,6 +249,8 @@ export interface NumberFieldProps {
 
 export function NumberField({
   label,
+  name,
+  required,
   value,
   defaultValue = 0,
   onChange,
@@ -231,8 +270,22 @@ export function NumberField({
     defaultValue,
     onChange,
   });
+  const [draft, setDraft] = useState<string | null>(null);
 
-  const clamp = (n: number) => Math.min(max, Math.max(min, n));
+  const clamp = (n: number) => {
+    const rounded = Number(n.toFixed(6));
+    return Math.min(max, Math.max(min, rounded));
+  };
+
+  const commitDraft = (raw: string) => {
+    setDraft(null);
+    const normalized = raw.trim().replace(',', '.');
+    if (normalized === '' || normalized === '-') return;
+    const parsed = Number(normalized);
+    if (!Number.isNaN(parsed)) {
+      setCurrent(clamp(parsed));
+    }
+  };
 
   return (
     <div className="ui-field">
@@ -246,19 +299,39 @@ export function NumberField({
       >
         <input
           id={inputId}
-          type="number"
-          value={current}
-          min={Number.isFinite(min) ? min : undefined}
-          max={Number.isFinite(max) ? max : undefined}
-          step={step}
+          name={name}
+          required={required}
+          type="text"
+          inputMode="decimal"
+          role="spinbutton"
+          aria-valuenow={current}
+          aria-valuemin={Number.isFinite(min) ? min : undefined}
+          aria-valuemax={Number.isFinite(max) ? max : undefined}
+          value={draft !== null ? draft : String(current)}
           disabled={disabled}
           aria-invalid={Boolean(error) || undefined}
           aria-describedby={error || helperText ? hintId : undefined}
           className="ui-field__input tabular-nums"
           onChange={(e) => {
-            const parsed = Number(e.target.value);
-            if (!Number.isNaN(parsed)) {
-              setCurrent(clamp(parsed));
+            const raw = e.target.value;
+            if (/^-?[0-9.,]*$/.test(raw)) {
+              setDraft(raw);
+              const parsed = Number(raw.replace(',', '.'));
+              if (raw !== '' && raw !== '-' && !Number.isNaN(parsed)) {
+                setCurrent(clamp(parsed));
+              }
+            }
+          }}
+          onBlur={() => draft !== null && commitDraft(draft)}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowUp') {
+              e.preventDefault();
+              setDraft(null);
+              setCurrent(clamp(current + step));
+            } else if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              setDraft(null);
+              setCurrent(clamp(current - step));
             }
           }}
         />
@@ -268,7 +341,10 @@ export function NumberField({
             className="ui-number-step"
             aria-label={`Decrease ${label}`}
             disabled={disabled || current <= min}
-            onClick={() => setCurrent(clamp(current - step))}
+            onClick={() => {
+              setDraft(null);
+              setCurrent(clamp(current - step));
+            }}
           >
             <Minus size={13} />
           </button>
@@ -277,7 +353,10 @@ export function NumberField({
             className="ui-number-step"
             aria-label={`Increase ${label}`}
             disabled={disabled || current >= max}
-            onClick={() => setCurrent(clamp(current + step))}
+            onClick={() => {
+              setDraft(null);
+              setCurrent(clamp(current + step));
+            }}
           >
             <Plus size={13} />
           </button>

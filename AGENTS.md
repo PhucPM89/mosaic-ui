@@ -1,0 +1,34 @@
+# AGENTS.md — `@mosaic/ui` Coding & Composition Rules
+
+`@mosaic/ui` is an accessible, token-driven React 18/19 UI library + bilingual (`vi` / `en`) local workbench with zero runtime CSS-in-JS.
+
+## Quick Commands
+
+- `npm run dev` — Launch the interactive component workbench at `http://localhost:5173/`.
+- `npm test` — Run Vitest unit + DOM + `axe-core` accessibility tests.
+- `npm run typecheck` — Type-check app (`tsconfig.app.json`) and library (`tsconfig.lib.json`).
+- `npm run build:lib` — Build ES modules (`mosaic-ui`, `./button`, `./data-table`, `./agent`) + single `styles.css` + `.d.ts` files into `dist-lib/`.
+- `npm run generate:agent-docs` — Regenerate `mosaic.registry.json` and `llms.txt` from `src/workbench/guides.ts` and `src/components/ui/index.ts`.
+- `npx mosaic-ui add <component>` — Copy-own a component and its `core/` dependencies + `tokens.css` directly into another codebase.
+
+## Required Consumer Setup
+
+1. Import `@mosaic/ui/styles.css` once at your app entrypoint (`main.tsx`). It wraps tokens in `@layer mosaic.tokens` and components in `@layer mosaic.components`, so Tailwind v4 or custom app layers win cleanly without `!important` battles.
+2. Wrap your app root with `<TooltipProvider>`, `<ToastProvider>`, and `<ConfirmProvider>` when using tooltips, `useToast()`, or `useConfirm()`.
+3. Customize themes by overriding CSS custom properties (`--accent`, `--accent-hover`, `--accent-text`, `--text-on-accent`, `--radius-md`, `--bg-surface`, `--text-primary`) or `data-theme="dark"` on any ancestor container. Portals inherit both `data-theme` and inline custom token overrides from the anchor ancestor.
+
+## Strict Coding Rules & Negative Constraints
+
+1. **No hardcoded hex/rgb colors or `transition: all` in `src/components/ui/`**: Always consume semantic variables from `src/styles/tokens.css` and list explicit transitioned CSS properties.
+2. **Forward refs & polymorphic composition**: Interactive primitives (`Button`, `IconButton`, `ToggleButton`, `TextField`, `Textarea`) accept `ref`. Use `<Button asChild><a href="...">Link</a></Button>` instead of styling raw anchors with `.ui-btn` classes.
+3. **Overlay stacking & focus management**: Always render popovers, dropdowns, modals, and drawers via `Portal` + `useOverlayEscape` + `useFocusTrap` + `useScrollLock`. Never add raw `window` Escape listeners without LIFO top-layer checks.
+4. **No nested interactive elements**: Never nest a `<button>` or `[role="button"]` inside another `<button>`. Clear buttons (`DatePicker`, `Combobox`, `SearchInput`) must be siblings inside a wrapper container.
+5. **IME safety**: Text inputs, `EditableText`, and `PromptComposer` must ignore `Enter` while `e.nativeEvent.isComposing` is true (required for Vietnamese Telex/VNI, Japanese, Chinese, Korean input).
+6. **Tabular numerals & Reduced Motion**: KPI stats, counters, timers, table numbers, and pagination must apply `tabular-nums` (`font-variant-numeric: tabular-nums`). Keep `@media (prefers-reduced-motion: reduce)` fallbacks intact.
+7. **Dual-distribution hygiene**: Primitives in `src/components/ui/` may only import from `react`, `react-dom`, `lucide-react`, or relative paths inside `src/components/ui/`. Do not import workbench files (`src/workbench/*`) from primitives.
+
+## Machine-Readable Context
+
+- Component specs & usage rules: `mosaic.registry.json`
+- Concise LLM index: `llms.txt`
+- Agent skill manual: `.agents/skills/mosaic-ui/SKILL.md`

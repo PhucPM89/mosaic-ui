@@ -1,12 +1,15 @@
 {
   "name": "@mosaic/ui",
-  "version": "0.2.0",
-  "description": "Accessible, token-driven React UI primitives with zero runtime CSS-in-JS.",
+  "version": "1.0.0",
+  "description": "Agent-native, token-driven React 18/19 UI primitives and bilingual workbench with zero runtime CSS-in-JS.",
   "license": "Apache-2.0",
   "type": "module",
   "sideEffects": [
     "**/*.css"
   ],
+  "bin": {
+    "mosaic-ui": "./bin/mosaic-ui.mjs"
+  },
   "main": "./dist-lib/mosaic-ui.js",
   "module": "./dist-lib/mosaic-ui.js",
   "types": "./dist-lib/types/lib.d.ts",
@@ -15,15 +18,37 @@
       "types": "./dist-lib/types/lib.d.ts",
       "import": "./dist-lib/mosaic-ui.js"
     },
+    "./button": {
+      "types": "./dist-lib/types/subpaths/button.d.ts",
+      "import": "./dist-lib/button.js"
+    },
+    "./data-table": {
+      "types": "./dist-lib/types/subpaths/data-table.d.ts",
+      "import": "./dist-lib/data-table.js"
+    },
+    "./agent": {
+      "types": "./dist-lib/types/subpaths/agent.d.ts",
+      "import": "./dist-lib/agent.js"
+    },
     "./styles.css": "./dist-lib/styles.css"
   },
   "files": [
-    "dist-lib"
+    "dist-lib",
+    "bin",
+    "src/components/ui",
+    "src/styles/tokens.css",
+    "AGENTS.md",
+    "llms.txt",
+    "mosaic.registry.json",
+    ".agents"
   ],
   "scripts": {
     "dev": "vite",
+    "typecheck": "tsc -b && tsc -p tsconfig.lib.json --noEmit",
+    "generate:agent-docs": "node scripts/generate-agent-docs.mjs",
     "build": "tsc -b && vite build",
-    "build:lib": "tsc -p tsconfig.lib.json && vite build --config vite.lib.config.ts",
+    "build:lib": "vite build --config vite.lib.config.ts && tsc -p tsconfig.lib.json",
+    "verify:size": "node scripts/verify-size.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest"
@@ -33,11 +58,6 @@
     "react": "^18.0.0 || ^19.0.0",
     "react-dom": "^18.0.0 || ^19.0.0"
   },
-  "dependencies": {
-    "lucide-react": "^0.511.0",
-    "react": "^19.1.0",
-    "react-dom": "^19.1.0"
-  },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.0",
@@ -45,7 +65,11 @@
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
     "@vitejs/plugin-react": "^4.4.1",
+    "axe-core": "^4.14.1",
     "jsdom": "^26.1.0",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
     "typescript": "~5.8.3",
     "vite": "^6.3.5",
     "vitest": "^3.2.4"

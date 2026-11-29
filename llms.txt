@@ -1,0 +1,175 @@
+# @mosaic/ui (v1.0.0)
+
+> Agent-native, token-driven React 18/19 UI primitives and bilingual workbench with zero runtime CSS-in-JS.
+> Dual-distribution: NPM (@mosaic/ui) + Copy-own CLI (npx mosaic-ui add <component>) + Bilingual (EN/VI) local workbench.
+
+## Quick Setup
+
+- CSS: `import "@mosaic/ui/styles.css";` (uses `@layer mosaic.tokens, mosaic.components`)
+- Providers: Wrap root with `<TooltipProvider><ToastProvider><ConfirmProvider>{children}</ConfirmProvider></ToastProvider></TooltipProvider>`
+- Exports (86 runtime, 85 types): Button, ButtonGroup, CopyButton, FileTriggerButton, HoldToConfirmButton, IconButton, SplitButton, ToggleButton, ToggleGroup, SegmentedControl, Tabs, NumberField, Textarea, TextField, ColorPicker, EditableText, SearchInput, TagInput, Select, Combobox, Calendar, DatePicker, TimePicker, FileDropzone, PinInput, Checkbox, RadioGroup, Switch, Slider, Stepper, Dialog, ConfirmProvider, useConfirm, DropdownMenu, ContextMenu, Alert, Banner, ToastProvider, useToast, DataTable, sanitizeCsvCell, HoverCard, Popover, Tooltip, TooltipProvider, Accordion, Progress, ProgressRing, Skeleton, Spinner, Breadcrumbs, Pagination, Avatar, AvatarGroup, Tag, CommandPalette, TreeView, ResizableSplit, BarList, CodeBlock, DescriptionList, StatCard, Timeline, Divider, EmptyState, Grid, ScrollArea, Stack, Blockquote, Heading, Kbd, Text, DiffViewer, FilterBuilder, PromptComposer, StreamingMessage, ToolCallCard, Portal, Slot, useControllableState, isComposingEvent, useOverlayEscape, useClipboard, useDisclosure, useHotkeys, useMediaQuery
+- Subpaths: ., ./button, ./data-table, ./agent, ./styles.css
+
+## Components & When To Use
+
+### button (src/components/ui/Button.tsx)
+- Summary: Complete button family covering primary, secondary, outline, ghost, destructive, link, icon, toggle, and split triggers.
+- Use when: Use primary for the single main action of a view, secondary/outline for supporting actions, ToggleButton for stateful toggles, and SplitButton when one primary action has secondary variants.
+- Avoid when: Do not place multiple primary buttons in one section, and avoid button clusters for mode switching (use SegmentedControl instead).
+- A11y: IconButton enforces aria-label at the TypeScript level. ToggleButton exposes aria-pressed, and loading sets aria-busy while locking clicks.
+
+### segmented-tabs (src/components/ui/SegmentedControl.tsx, Tabs.tsx)
+- Summary: Connected option switchers and tab panels driven by GPU-composited sliding indicators.
+- Use when: Use SegmentedControl for switching between 2-5 short view modes or filters; use Tabs when each selection swaps a distinct content panel.
+- Avoid when: Avoid using Tabs for sequential wizard steps (use Stepper) or more than 6 options (use Select).
+- A11y: Implements roving focus with ArrowLeft, ArrowRight, Home, and End keys plus aria-controls linking.
+
+### dropdown-menu (src/components/ui/DropdownMenu.tsx)
+- Summary: Portal-mounted action menu supporting icons, keyboard shortcut hints, separators, and destructive items.
+- Use when: Use when an action button or row needs 3+ contextual commands without cluttering the toolbar.
+- Avoid when: Do not use DropdownMenu as a form select input; use Select when the user picks a persistent field value.
+- A11y: Focuses the first enabled item on open, supports ArrowUp/Down/Home/End, and returns focus to the trigger on Escape.
+
+### text-field (src/components/ui/TextField.tsx)
+- Summary: Text, auto-resizing Textarea, and bounded NumberField inputs with validation and password reveal.
+- Use when: Use TextField for single-line text/passwords/search, Textarea for multi-line prose, and NumberField for constrained numeric settings.
+- Avoid when: Use PinInput for fixed-length verification codes and Select/Combobox when choices are predefined.
+- A11y: Connects label, helper text, and error messages via aria-describedby and aria-invalid; Escape clears clearable fields.
+
+### select (src/components/ui/Select.tsx)
+- Summary: Portal-mounted single-select listbox with grouped options, inline search, and typeahead.
+- Use when: Use for picking one option from 5+ choices or grouped lists without consuming vertical form space.
+- Avoid when: For 2-4 visible choices use RadioGroup or SegmentedControl; for multi-tag picking use Combobox.
+- A11y: Supports typeahead character matching, Arrow/Home/End navigation, disabled options, and viewport collision clamping.
+
+### selection-controls (src/components/ui/SelectionControls.tsx)
+- Summary: Switch toggles, tri-state indeterminate Checkboxes, and descriptive RadioGroups.
+- Use when: Use Switch for immediate system preferences, Checkbox for multi-select or parent/child trees, and RadioGroup for mutually exclusive options.
+- Avoid when: Do not use Switch when the user must click a Submit button for changes to apply (use Checkbox instead).
+- A11y: Switch exposes role="switch", Checkbox supports aria-checked="mixed", and labels wrap full click targets.
+
+### slider (src/components/ui/Slider.tsx)
+- Summary: Accessible range slider with pointer capture, floating value pill, and keyboard step acceleration.
+- Use when: Use for tuning relative percentages, quotas, or continuous numeric values where approximate scrubbing helps.
+- Avoid when: Use NumberField when users need to type exact numbers like ports, prices, or IDs.
+- A11y: Thumb implements role="slider" with aria-valuemin, aria-valuemax, aria-valuenow, Arrow/PageUp/Home/End support.
+
+### dialog (src/components/ui/Dialog.tsx)
+- Summary: Portal-mounted Modal and Drawer with focus trap, body scroll lock, and smooth enter/exit transitions.
+- Use when: Use Modal for focused confirmations/short forms; use Drawer for inspecting details or editing settings alongside page context.
+- Avoid when: Avoid opening nested dialogs; for quick yes/no confirmations prefer the Promise-based useConfirm() hook.
+- A11y: Traps Tab/Shift+Tab inside the panel, closes on Escape/backdrop click, and restores focus to the trigger element.
+
+### command-palette (src/components/ui/CommandPalette.tsx)
+- Summary: Global Ctrl/Cmd+K command launcher with grouped actions, live filtering, and keyboard execution.
+- Use when: Use in productivity apps, dashboards, and docs so power users can jump anywhere without touching the mouse.
+- Avoid when: Do not replace primary navigation entirely; keep CommandPalette as a fast accelerator.
+- A11y: Uses role="dialog" + role="listbox" with immediate input focus and ArrowUp/Down/Enter selection.
+
+### overlay (src/components/ui/Overlay.tsx)
+- Summary: Portal-positioned Tooltip and Popover with rAF-throttled tracking and automatic viewport edge flipping.
+- Use when: Use Tooltip for brief non-interactive hints (especially on IconButtons); use Popover for small interactive controls.
+- Avoid when: Never put clickable links or buttons inside a Tooltip; use Popover instead.
+- A11y: Tooltip binds via aria-describedby and appears on keyboard focus; Popover closes on Escape and outside click.
+
+### feedback (src/components/ui/Feedback.tsx)
+- Summary: Semantic inline Alerts and Toast notifications with hover-pausing countdown bar and Undo action slots.
+- Use when: Use Alert for persistent contextual warnings/errors inside a page; use Toast for transient confirmation after an action.
+- Avoid when: Never rely solely on Toasts for critical validation errors that stay relevant while editing a form.
+- A11y: Error Alerts use role="alert"; Toast viewport uses aria-live="polite" and deduplicates identical bursts.
+
+### data-table (src/components/ui/DataTable.tsx)
+- Summary: Production DataTable with deferred search, 3-state sort, column visibility, CSV export, Shift+Click selection, and pagination.
+- Use when: Use for structured datasets requiring sorting, filtering, bulk operations, or numeric alignment.
+- Avoid when: For simple key-value pairs or 2-line activity logs, prefer a clean list or Timeline.
+- A11y: Numeric columns right-align with tabular-nums; header checkbox accurately exposes mixed indeterminate state.
+
+### pagination (src/components/ui/Pagination.tsx)
+- Summary: Smart ellipsis Pagination and semantic Breadcrumbs with current-page ARIA markers.
+- Use when: Use Pagination for multi-page collections and Breadcrumbs for nested workspace or documentation hierarchies.
+- Avoid when: Do not render Pagination when totalPages is 1.
+- A11y: Marks active page and trailing breadcrumb with aria-current="page" inside labeled nav landmarks.
+
+### avatar-tag (src/components/ui/Avatar.tsx)
+- Summary: User Avatars with automatic initials fallback, overlapping AvatarGroup stacks, and removable interactive Tags.
+- Use when: Use Avatar for collaborator identity and Tag for removable filters or selected categories.
+- Avoid when: Do not attach decorative non-interactive Tag pills onto headings or cards.
+- A11y: Avatars expose name via aria-label; Tag remove buttons include descriptive "Remove <label>" labels.
+
+### disclosure (src/components/ui/Disclosure.tsx)
+- Summary: Grid-row animated Accordion, Progress bar, Spinner, and reduced-motion-safe Skeleton loaders.
+- Use when: Use Accordion for FAQs or collapsible doc groups, Progress for determinate tasks, and Skeleton while initial layout loads.
+- Avoid when: Do not hide critical form errors inside a collapsed Accordion item.
+- A11y: Accordion headers support ArrowUp, ArrowDown, Home, and End keys with aria-expanded and aria-controls.
+
+### date-picker (src/components/ui/DatePicker.tsx)
+- Summary: Zero-dependency Calendar and DatePicker supporting single dates, range hover previews, and quick presets.
+- Use when: Use for scheduling, booking windows, or date-range report filters.
+- Avoid when: For distant historical dates like birth year, consider allowing direct text/year select input.
+- A11y: Day buttons use tabular-nums, explicit aria-label dates, aria-pressed state, and Escape dismissal.
+
+### combobox (src/components/ui/Combobox.tsx)
+- Summary: Multi-select tag Combobox with inline creation, comma-separated paste splitting, and Clear all.
+- Use when: Use when users pick multiple tags/labels, search large sets, or create new tags on the fly.
+- Avoid when: For single-value selection without tags, use Select.
+- A11y: Implements role="combobox" + aria-multiselectable="true" with Backspace trailing-tag removal.
+
+### file-dropzone (src/components/ui/FileDropzone.tsx)
+- Summary: Drag-and-drop file uploader with size validation, keyboard activation, and per-file progress bars.
+- Use when: Use for importing bundles, images, or CSV/JSON uploads with clear size limits.
+- Avoid when: For single tiny avatar uploads inside a dense row, a simple file button may suffice.
+- A11y: Dropzone is keyboard-focusable (Enter/Space opens file picker) and announces validation errors clearly.
+
+### pin-input (src/components/ui/PinInput.tsx)
+- Summary: Multi-cell OTP/verification input supporting auto-advance, full-code paste, and Backspace step-back.
+- Use when: Use for 2FA codes, email/SMS OTPs, and fixed-length confirmation PINs.
+- Avoid when: Never use PinInput for normal passwords or variable-length secrets.
+- A11y: Supports autoComplete="one-time-code", ArrowLeft/Right cell navigation, and descriptive per-cell labels.
+
+### stepper (src/components/ui/Stepper.tsx)
+- Summary: Linear multi-step progress indicator with completed checkmarks and clickable prior steps.
+- Use when: Use to orient users across 3-5 sequential stages such as onboarding, checkout, or release flows.
+- Avoid when: Do not use Stepper for unrelated navigation tabs (use Tabs).
+- A11y: Active step sets aria-current="step" and upcoming disabled steps stay non-interactive until reached.
+
+### tree-split (src/components/ui/TreeView.tsx, ResizableSplit.tsx)
+- Summary: Keyboard-navigable TreeView with search auto-expand paired with pointer/keyboard ResizableSplit panes.
+- Use when: Use for file explorers, category hierarchies, documentation trees, and side-by-side workspace tools.
+- Avoid when: For flat navigation lists under 12 items, a simple sidebar nav group is cleaner.
+- A11y: TreeView implements role="tree" + ArrowUp/Down/Left/Right; Split handle exposes role="separator" + Arrow resize.
+
+### context-confirm (src/components/ui/ContextMenu.tsx, ConfirmDialog.tsx)
+- Summary: Right-click cursor Portal ContextMenu and Promise-based await confirm(...) dialog hook.
+- Use when: Use ContextMenu for power-user canvas/row shortcuts; use useConfirm() before destructive or irreversible actions.
+- Avoid when: Never hide the only way to perform a critical action exclusively inside a right-click ContextMenu.
+- A11y: ContextMenu clamps within viewport edges and supports Escape/Arrows; useConfirm() reuses focus-trapped Dialog.
+
+### data-viz (src/components/ui/DataVisualization.tsx)
+- Summary: KPI StatCard with interactive hover SVG sparklines, vertical Timelines, and copyable CodeBlocks.
+- Use when: Use StatCard for executive metrics with trend context, Timeline for chronological events, and CodeBlock for snippets.
+- Avoid when: For full multi-series analytics charts with axes and legends, use a dedicated charting package.
+- A11y: StatCard aligns numbers with tabular-nums and CodeBlock exposes live Copied confirmation state.
+
+### extra-inputs (src/components/ui/ExtraInputs.tsx, TimePicker.tsx)
+- Summary: TimePicker, ColorPicker, SearchInput, click-to-edit EditableText, and freeform TagInput.
+- Use when: Use EditableText for inline document titles, TimePicker for appointment slots, and ColorPicker for theme customization.
+- Avoid when: Use Combobox instead of TagInput when tags must come from a curated list.
+- A11y: EditableText saves on Enter, cancels on Escape, and preserves IME composition.
+
+### layout-typography (src/components/ui/Layout.tsx, Typography.tsx)
+- Summary: Composable Stack, Grid, Divider, EmptyState, ScrollArea, Heading, Text, Kbd, and Blockquote.
+- Use when: Use Stack and Grid instead of one-off inline flex/grid styles; use EmptyState when lists or filters return zero records.
+- Avoid when: Do not nest multiple bordered EmptyStates inside small table cells.
+- A11y: Divider exposes role="separator", Heading enforces h1-h3 semantics, and Kbd marks shortcut keys.
+
+### productivity-ai (src/components/ui/Productivity.tsx, AgentUI.tsx)
+- Summary: Agentic and workspace primitives: StreamingMessage (reasoning trace + citations), ToolCallCard (human-in-the-loop approval), split/unified DiffViewer with hunk accept/reject, FilterBuilder, and IME-safe PromptComposer.
+- Use when: Use StreamingMessage and ToolCallCard for coding/agentic interfaces, DiffViewer for patch review, FilterBuilder for structured queries, and PromptComposer for AI chat.
+- Avoid when: For simple single-keyword filtering, use SearchInput.
+- A11y: StreamingMessage marks live updates with aria-live="polite", ToolCallCard buttons use explicit aria-labels, and PromptComposer ignores Enter during IME composition.
+
+## Agent Contracts
+
+- Coding rules & negative constraints: AGENTS.md
+- Machine-readable full catalog: mosaic.registry.json
+- Skill instructions: .agents/skills/mosaic-ui/SKILL.md
