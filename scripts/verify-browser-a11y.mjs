@@ -46,7 +46,7 @@ const browser = await chromium.launch({
 const failures = [];
 
 async function prepStage(page, captureId, surface = 'light', dir = 'ltr') {
-  await page.goto(`${baseUrl}/?capture=${captureId}`, { waitUntil: 'networkidle' });
+  await page.goto(`${baseUrl}/?capture=${captureId}`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('[data-capture-stage]');
   await page.addStyleTag({
     content: '*, *::before, *::after { transition: none !important; animation: none !important; }',

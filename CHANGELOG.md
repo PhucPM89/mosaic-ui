@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.5.0
+
+### Zero-Friction Developer Lifecycle & CSP-Hardened IDE Preview
+- **Eliminated `'unsafe-eval'` in VS Code Preview (`tools/vscode-mosaic/src/extension.ts`)**: Replaced `new Function(...)` dynamic evaluation with a strict CSP Blob URL factory loader (`script-src ... blob:`, zero `'unsafe-eval'`) with generation-based race protection and immediate `URL.revokeObjectURL` cleanup.
+- **CLI v2 Full Copy-Own Lifecycle (`bin/mosaic-ui.mjs`)**: Added 4 lifecycle commands alongside `list` and `add`:
+  - `mosaic-ui init`: detects Vite/Next.js/React, writes `mosaic.json`, installs `tokens.css` & `base.css`, and checks required peer dependencies (`react`, `react-dom`, `lucide-react`).
+  - `mosaic-ui diff [--check]`: compares SHA-256 hashes and line counts of copy-owned components against upstream `@mosaic/ui` (supports CI drift checking via `--check`).
+  - `mosaic-ui update [modules...]`: safely refreshes already-copied components, hooks, and CSS slices to the latest upstream version.
+  - `mosaic-ui doctor`: audits consumer `package.json`, token setup, missing root providers (`TooltipProvider`, `ToastProvider`, `ConfirmProvider`), and blocking `confirm()`/`alert()` calls.
+
 ## 3.1.0
 
 ### Zero-Drift Architecture (Unified Headless -> Styled, True preserveModules Tree-Shaking, Modal `inert` & FieldContext)

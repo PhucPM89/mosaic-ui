@@ -68,7 +68,7 @@ export function buildWebviewHtml(
 <html lang="vi">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src ${webview.cspSource} 'nonce-${nonce}' 'unsafe-eval'; img-src https: data:; font-src data: https:;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src ${webview.cspSource} 'nonce-${nonce}' blob:; img-src https: data:; font-src data: https:;" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mosaic UI Live Preview</title>
   <style id="mosaic-tokens-css">${initialPayload.tokensCss}</style>
@@ -239,8 +239,36 @@ export function buildWebviewHtml(
         return idx === -1 ? '' : p.slice(0, idx);
       }
 
-      function evaluateRuntime(payload) {
+      let evalGeneration = 0;
+
+      function loadFactoriesViaBlob(modulesMap) {
+        return new Promise(function (resolvePromise, rejectPromise) {
+          const entries = Object.keys(modulesMap).map(function (id) {
+            return JSON.stringify(id) + ': function(require, module, exports) {\n' + modulesMap[id] + '\n}';
+          });
+          const bundleSource =
+            'window.__MOSAIC_MOD_FACTORIES__ = {\n' + entries.join(',\n') + '\n};\n';
+          const blob = new Blob([bundleSource], { type: 'application/javascript' });
+          const blobUrl = URL.createObjectURL(blob);
+          const script = document.createElement('script');
+          script.src = blobUrl;
+          script.onload = function () {
+            URL.revokeObjectURL(blobUrl);
+            script.remove();
+            resolvePromise(window.__MOSAIC_MOD_FACTORIES__ || {});
+          };
+          script.onerror = function () {
+            URL.revokeObjectURL(blobUrl);
+            script.remove();
+            rejectPromise(new Error('Failed to evaluate transpiled module bundle via Blob URL.'));
+          };
+          document.head.appendChild(script);
+        });
+      }
+
+      async function evaluateRuntime(payload) {
         const modulesMap = payload.modules;
+        const factories = await loadFactoriesViaBlob(modulesMap);
         const vendor = window.__MOSAIC_VENDOR__;
         const moduleCache = new Map();
 
@@ -254,15 +282,15 @@ export function buildWebviewHtml(
             base + '/index.ts',
           ];
           for (const c of candidates) {
-            if (Object.prototype.hasOwnProperty.call(modulesMap, c)) return c;
+            if (Object.prototype.hasOwnProperty.call(factories, c)) return c;
           }
           throw new Error('Cannot resolve "' + spec + '" from "' + fromId + '"');
         }
 
         function runModule(id) {
           if (moduleCache.has(id)) return moduleCache.get(id).exports;
-          const code = modulesMap[id];
-          if (typeof code !== 'string') {
+          const factory = factories[id];
+          if (typeof factory !== 'function') {
             throw new Error('Missing transpiled module: ' + id);
           }
           const mod = { exports: {} };
@@ -278,13 +306,12 @@ export function buildWebviewHtml(
             throw new Error('External dependency "' + req + '" is unavailable in zero-server preview (' + id + ')');
           }
 
-          const fn = new Function('require', 'module', 'exports', code);
-          fn(localRequire, mod, mod.exports);
+          factory(localRequire, mod, mod.exports);
           return mod.exports;
         }
 
         const safeTry = (id) => {
-          if (!Object.prototype.hasOwnProperty.call(modulesMap, id)) return null;
+          if (!Object.prototype.hasOwnProperty.call(factories, id)) return null;
           try { return runModule(id); } catch { return null; }
         };
 
@@ -761,7 +788,8 @@ export function buildWebviewHtml(
         }
       });
 
-      function applyPayload(payload, switchActive) {
+      async function applyPayload(payload, switchActive) {
+        const gen = ++evalGeneration;
         currentPayload = payload;
         document.getElementById('mosaic-tokens-css').textContent = payload.tokensCss;
         document.getElementById('mosaic-global-css').textContent = payload.globalCss;
@@ -776,13 +804,18 @@ export function buildWebviewHtml(
         const nextSig = payload.mode + ':' + payload.entryModule + ':' + JSON.stringify(payload.modules);
         if (!loadedRuntime || nextSig !== lastModulesSignature) {
           try {
-            loadedRuntime = evaluateRuntime(payload);
+            const nextRuntime = await evaluateRuntime(payload);
+            if (gen !== evalGeneration) return;
+            loadedRuntime = nextRuntime;
             lastModulesSignature = nextSig;
             runtimeError = null;
           } catch (err) {
+            if (gen !== evalGeneration) return;
             runtimeError = err instanceof Error ? (err.stack || err.message) : String(err);
           }
         }
+
+        if (gen !== evalGeneration) return;
 
         if (switchActive && payload.activeCatalogId) {
           selectedCatalogId = payload.activeCatalogId;
