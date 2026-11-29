@@ -7,3 +7,7 @@ demolab/
 *.tsbuildinfo
 .DS_Store
 Thumbs.db
+tools/vscode-mosaic/*.vsix
+tools/vscode-mosaic/media/vendor.js
+tools/vscode-mosaic/dist/
+docs/workbench-offline.html

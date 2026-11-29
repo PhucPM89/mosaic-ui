@@ -9,6 +9,8 @@ export {
   type FeedbackTone,
   type ToastAction,
   type ToastItem,
+  type ToastPosition,
+  type ToastProviderProps,
 } from '../components/ui/Feedback';
 export {
   Accordion,

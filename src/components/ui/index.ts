@@ -81,6 +81,8 @@ export {
   type FeedbackTone,
   type ToastAction,
   type ToastItem,
+  type ToastPosition,
+  type ToastProviderProps,
 } from './Feedback';
 export { DataTable, sanitizeCsvCell, type DataTableProps, type TableColumn } from './DataTable';
 export {

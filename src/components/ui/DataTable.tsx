@@ -1,5 +1,15 @@
 'use client';
-import { memo, useDeferredValue, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import {
+  memo,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Columns3, Download, Search } from 'lucide-react';
 import { Checkbox } from './SelectionControls';
 import { Skeleton } from './Disclosure';
@@ -7,12 +17,15 @@ import { Button } from './Button';
 import { Popover } from './Overlay';
 import { Pagination } from './Pagination';
 import { useMosaicLocale } from './core/i18n';
+import { isRtlElement } from './core/rtl';
 
 export interface TableColumn<T> {
   key: string;
   header: string;
   numeric?: boolean;
   sortable?: boolean;
+  width?: number;
+  minWidth?: number;
   sortValue?: (row: T) => string | number;
   csvValue?: (row: T) => string | number;
   render: (row: T) => ReactNode;
@@ -49,6 +62,10 @@ export interface DataTableProps<T> {
   rowHeight?: number;
   /** Scroll container max height in px when virtualized (default: 420). */
   viewportHeight?: number;
+  /** Enable pointer-drag column width resizing. */
+  resizableColumns?: boolean;
+  /** Pin the first column to the inline-start edge during horizontal scroll. */
+  stickyFirstColumn?: boolean;
 }
 
 export function sanitizeCsvCell(raw: unknown): string {
@@ -100,7 +117,7 @@ const MemoTableRow = memo(function TableRowItem<T>({
         <td
           key={col.key}
           className={col.numeric ? 'tabular-nums' : undefined}
-          style={col.numeric ? { textAlign: 'right' } : undefined}
+          style={col.numeric ? { textAlign: 'end' } : undefined}
         >
           {col.render(row)}
         </td>
@@ -137,6 +154,8 @@ export function DataTable<T>({
   virtualized = false,
   rowHeight = 44,
   viewportHeight = 420,
+  resizableColumns = false,
+  stickyFirstColumn = false,
 }: DataTableProps<T>) {
   const { messages } = useMosaicLocale();
   const emptyText = emptyTextProp ?? messages.emptyTable;
@@ -148,6 +167,41 @@ export function DataTable<T>({
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
   const [internalPage, setInternalPage] = useState(1);
+  const [colWidths, setColWidths] = useState<Record<string, number>>(() => {
+    const initial: Record<string, number> = {};
+    for (const col of columns) {
+      if (col.width !== undefined) initial[col.key] = col.width;
+    }
+    return initial;
+  });
+
+  const startResize = (
+    e: ReactPointerEvent<HTMLDivElement>,
+    col: TableColumn<T>
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const th = e.currentTarget.parentElement;
+    const startX = e.clientX;
+    const startWidth = colWidths[col.key] ?? col.width ?? th?.getBoundingClientRect().width ?? 140;
+    const minW = col.minWidth ?? 80;
+    const rtlFactor = isRtlElement(th) ? -1 : 1;
+
+    const onMove = (moveEvent: PointerEvent) => {
+      if (!Number.isFinite(moveEvent.clientX) || !Number.isFinite(startX)) return;
+      const dx = (moveEvent.clientX - startX) * rtlFactor;
+      const nextWidth = Math.max(minW, Math.round(startWidth + dx));
+      setColWidths((prev) => ({ ...prev, [col.key]: nextWidth }));
+    };
+    const onUp = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  };
 
   useEffect(() => {
     if (!virtualized) return;
@@ -382,7 +436,16 @@ export function DataTable<T>({
         style={virtualized ? { maxHeight: viewportHeight } : undefined}
         onScroll={virtualized ? (e) => setScrollTop(e.currentTarget.scrollTop) : undefined}
       >
-        <table className={`ui-table ${compact ? 'ui-table--compact' : ''}`.trim()}>
+        <table
+          className={[
+            'ui-table',
+            compact ? 'ui-table--compact' : '',
+            resizableColumns ? 'ui-table--resizable' : '',
+            stickyFirstColumn ? 'ui-table--sticky-first' : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        >
           <thead>
             <tr>
               {selectable && (onToggleAll || onSelectionChange) && (
@@ -404,30 +467,47 @@ export function DataTable<T>({
                   />
                 </th>
               )}
-              {visibleColumns.map((col) => (
-                <th key={col.key} style={col.numeric ? { textAlign: 'end' } : undefined}>
-                  {col.sortable ? (
-                    <button
-                      type="button"
-                      className="ui-table__sort-btn"
-                      onClick={() => handleSort(col)}
-                    >
-                      <span>{col.header}</span>
-                      {sortKey === col.key ? (
-                        sortDir === 'asc' ? (
-                          <ArrowUp size={13} aria-hidden="true" />
+              {visibleColumns.map((col) => {
+                const width = colWidths[col.key] ?? col.width;
+                const thStyle = {
+                  ...(col.numeric ? { textAlign: 'end' as const } : undefined),
+                  ...(width !== undefined ? { width, minWidth: col.minWidth ?? 80 } : undefined),
+                };
+                return (
+                  <th key={col.key} style={Object.keys(thStyle).length ? thStyle : undefined}>
+                    {col.sortable ? (
+                      <button
+                        type="button"
+                        className="ui-table__sort-btn"
+                        onClick={() => handleSort(col)}
+                      >
+                        <span>{col.header}</span>
+                        {sortKey === col.key ? (
+                          sortDir === 'asc' ? (
+                            <ArrowUp size={13} aria-hidden="true" />
+                          ) : (
+                            <ArrowDown size={13} aria-hidden="true" />
+                          )
                         ) : (
-                          <ArrowDown size={13} aria-hidden="true" />
-                        )
-                      ) : (
-                        <ArrowUpDown size={13} aria-hidden="true" />
-                      )}
-                    </button>
-                  ) : (
-                    col.header
-                  )}
-                </th>
-              ))}
+                          <ArrowUpDown size={13} aria-hidden="true" />
+                        )}
+                      </button>
+                    ) : (
+                      col.header
+                    )}
+                    {resizableColumns && (
+                      <div
+                        role="separator"
+                        aria-orientation="vertical"
+                        aria-label={`Resize ${col.header}`}
+                        data-resize-handle={col.key}
+                        className="ui-table__resize-handle"
+                        onPointerDown={(e) => startResize(e, col)}
+                      />
+                    )}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>

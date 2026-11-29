@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.0.0
+
+### Enterprise Scale, Visual Pixel Regression Gate & Zero-Bloat Release Architecture
+- **Auto-Virtualized `Select` & `Combobox` (`src/components/ui/Select.tsx`, `Combobox.tsx`)**: Automatically enables windowed rendering when `options.length > 100` (or `virtualized={true}`, configurable `itemHeight = 38`), mounting `< 25` bounded `[role="option"]` DOM nodes for 5,000+ item lists with ARIA-neutral `role="presentation" aria-hidden="true"` spacers and keyboard-synced scroll offsets.
+- **Enterprise `DataTable` (`resizableColumns`, `stickyFirstColumn`)**: Added RTL-aware pointer-drag column width resizing (`minWidth = 80px`, `role="separator"` handles) and logical CSS sticky first column (`inset-inline-start: 0`, `z-index: var(--z-sticky)`).
+- **Mobile `Dialog` BottomSheet (`variant="sheet"`) & `Toast` Position + Touch Swipe**: Added bottom-anchored `variant="sheet"` on `Dialog` with grab handle (`.ui-sheet`), configurable `ToastProvider` `position` (`bottom-end | top-end | bottom-center | top-center`), and horizontal pointer swipe-to-dismiss (`>= 80px`) on `ToastCard`.
+- **Visual Pixel Regression Gate (`scripts/verify-visual.mjs`, `npm run verify:visual`)**: Added zero-extra-dependency Playwright + `<canvas>` RGBA pixel diffing across 11 Light/Dark/RTL surfaces against committed golden PNG baselines (`tests/visual-baselines/`), wired into GitHub Actions CI.
+- **Zero-Bloat Git Hygiene**: Untracked ~1.7 MB of generated release binaries (`*.vsix`, `tools/vscode-mosaic/media/vendor.js`, `tools/vscode-mosaic/dist/`, `docs/workbench-offline.html`) from `main` via `.gitignore` while building and attaching them cleanly via `.github/workflows/ci.yml` and `.github/workflows/release.yml`.
+
 ## 4.1.0
 
 ### External-World Bulletproofing, Sandbox Security & SSR Hydration Parity

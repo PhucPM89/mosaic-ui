@@ -24,6 +24,7 @@ jobs:
       - run: npm run verify:smoke
       - run: node bin/mosaic-ui.mjs tokens check
       - run: npm run build
+      - run: npm run build:offline
       - run: npm run build:vscode-ext
       - run: node bin/mosaic-ui.mjs list
 
@@ -39,6 +40,7 @@ jobs:
       - name: Install Chromium for Playwright
         run: npx playwright-core install chromium --with-deps
       - run: npm run verify:browser
+      - run: npm run verify:visual
 
   react-compat:
     runs-on: ubuntu-latest

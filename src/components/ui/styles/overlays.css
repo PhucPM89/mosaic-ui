@@ -82,6 +82,11 @@
   padding: 0;
 }
 
+.ui-backdrop--sheet {
+  align-items: flex-end;
+  padding: 0;
+}
+
 .ui-backdrop--top {
   align-items: flex-start;
   padding-top: min(14vh, 110px);
@@ -132,6 +137,40 @@
 .ui-drawer[data-state='open'] {
   transform: translateX(0);
   opacity: 1;
+}
+
+.ui-sheet {
+  width: 100%;
+  max-width: 640px;
+  max-height: 88dvh;
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border-top: 1px solid var(--border-hairline);
+  border-inline: 1px solid var(--border-hairline);
+  border-start-start-radius: var(--radius-lg);
+  border-start-end-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: 12px 24px 24px;
+  overflow-y: auto;
+  outline: none;
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 170ms var(--ease-out),
+    transform 170ms var(--ease-out);
+}
+
+.ui-sheet[data-state='open'] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.ui-sheet__handle {
+  width: 40px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background-color: var(--border-strong);
+  margin: 0 auto 14px;
 }
 
 .ui-dialog__header {

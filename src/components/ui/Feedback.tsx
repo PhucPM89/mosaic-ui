@@ -6,6 +6,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react';
 import { AlertCircle, CheckCircle2, Info, TriangleAlert, X } from 'lucide-react';
@@ -88,8 +89,11 @@ interface ToastContextValue {
   ) => Promise<T>;
 }
 
+export type ToastPosition = 'bottom-end' | 'top-end' | 'bottom-center' | 'top-center';
+
 const ToastContext = createContext<ToastContextValue | null>(null);
 const TOAST_DURATION_MS = 4500;
+const TOAST_SWIPE_THRESHOLD_PX = 80;
 
 function ToastCard({
   toast,
@@ -101,6 +105,8 @@ function ToastCard({
   const { messages } = useMosaicLocale();
   const Icon = TONE_ICONS[toast.tone];
   const [paused, setPaused] = useState(false);
+  const [dragX, setDragX] = useState(0);
+  const dragStartRef = useRef<number | null>(null);
   const remainingRef = useRef(TOAST_DURATION_MS);
   const startedAtRef = useRef<number>(Date.now());
 
@@ -119,11 +125,56 @@ function ToastCard({
     };
   }, [onDismiss, paused, toast.id]);
 
+  const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest('button')) return;
+    if (!Number.isFinite(e.clientX)) return;
+    dragStartRef.current = e.clientX;
+    setPaused(true);
+    try {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    } catch {
+      // jsdom does not implement pointer capture
+    }
+  };
+
+  const handlePointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (dragStartRef.current === null || !Number.isFinite(e.clientX)) return;
+    setDragX(e.clientX - dragStartRef.current);
+  };
+
+  const handlePointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (dragStartRef.current === null) return;
+    const dx = Number.isFinite(e.clientX) ? e.clientX - dragStartRef.current : dragX;
+    dragStartRef.current = null;
+    if (Math.abs(dx) >= TOAST_SWIPE_THRESHOLD_PX) {
+      onDismiss(toast.id);
+    } else {
+      setDragX(0);
+      setPaused(false);
+    }
+  };
+
+  const swipeOpacity = dragX === 0 ? undefined : Math.max(0.25, 1 - Math.abs(dragX) / 200);
+
   return (
     <div
       className="ui-toast"
+      style={
+        dragX !== 0
+          ? {
+              transform: `translateX(${dragX}px)`,
+              opacity: swipeOpacity,
+            }
+          : undefined
+      }
       onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      onMouseLeave={() => {
+        if (dragStartRef.current === null) setPaused(false);
+      }}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerEnd}
+      onPointerCancel={handlePointerEnd}
     >
       <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', flex: 1 }}>
         <Icon
@@ -174,7 +225,12 @@ function ToastCard({
   );
 }
 
-export function ToastProvider({ children }: { children: ReactNode }) {
+export interface ToastProviderProps {
+  children: ReactNode;
+  position?: ToastPosition;
+}
+
+export function ToastProvider({ children, position = 'bottom-end' }: ToastProviderProps) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const dismissToast = useCallback((id: string) => {
@@ -231,7 +287,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ pushToast, dismissToast, promiseToast }}>
       {children}
-      <div className="ui-toast-viewport" aria-live="polite" aria-atomic="false">
+      <div
+        className={`ui-toast-viewport ui-toast-viewport--${position}`}
+        data-position={position}
+        aria-live="polite"
+        aria-atomic="false"
+      >
         {toasts.map((toast) => (
           <ToastCard key={toast.id} toast={toast} onDismiss={dismissToast} />
         ))}

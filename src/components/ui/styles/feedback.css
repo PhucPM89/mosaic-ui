@@ -79,6 +79,32 @@
   width: min(380px, calc(100vw - 40px));
 }
 
+.ui-toast-viewport--bottom-end {
+  inset-inline-end: var(--space-5);
+  bottom: var(--space-5);
+}
+
+.ui-toast-viewport--top-end {
+  inset-inline-end: var(--space-5);
+  top: var(--space-5);
+  bottom: auto;
+}
+
+.ui-toast-viewport--bottom-center {
+  inset-inline-start: 50%;
+  inset-inline-end: auto;
+  bottom: var(--space-5);
+  transform: translateX(-50%);
+}
+
+.ui-toast-viewport--top-center {
+  inset-inline-start: 50%;
+  inset-inline-end: auto;
+  top: var(--space-5);
+  bottom: auto;
+  transform: translateX(-50%);
+}
+
 .ui-toast {
   display: flex;
   align-items: flex-start;
@@ -90,7 +116,11 @@
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
+  touch-action: pan-y;
   animation: ui-pop-in var(--dur-base) var(--ease-out);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out);
 }
 
 /* --- Accordion, Progress, Skeleton --- */

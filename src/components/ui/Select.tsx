@@ -39,7 +39,15 @@ export interface SelectProps<T extends string = string> {
   searchable?: boolean;
   disabled?: boolean;
   error?: string;
+  /** Virtualize option rendering for large lists. Defaults to auto (> 100 options). */
+  virtualized?: boolean;
+  /** Row height in px when virtualized. Defaults to 38. */
+  itemHeight?: number;
 }
+
+const VIRTUAL_VIEWPORT_HEIGHT = 260;
+const VIRTUAL_OVERSCAN = 4;
+const VIRTUAL_AUTO_THRESHOLD = 100;
 
 function SelectInner<T extends string = string>(
   {
@@ -54,6 +62,8 @@ function SelectInner<T extends string = string>(
     searchable = false,
     disabled = false,
     error,
+    virtualized,
+    itemHeight = 38,
   }: SelectProps<T>,
   ref: Ref<HTMLButtonElement>
 ) {
@@ -73,6 +83,7 @@ function SelectInner<T extends string = string>(
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(-1);
+  const [scrollTop, setScrollTop] = useState(0);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -99,6 +110,23 @@ function SelectInner<T extends string = string>(
         : options,
     [options, query, searchable]
   );
+
+  const isVirtualized = virtualized ?? filtered.length > VIRTUAL_AUTO_THRESHOLD;
+  const visibleCount = Math.max(1, Math.ceil(VIRTUAL_VIEWPORT_HEIGHT / itemHeight));
+  const startIdx = isVirtualized
+    ? Math.max(0, Math.floor(scrollTop / itemHeight) - VIRTUAL_OVERSCAN)
+    : 0;
+  const endIdx = isVirtualized
+    ? Math.min(filtered.length, startIdx + visibleCount + VIRTUAL_OVERSCAN * 2)
+    : filtered.length;
+  const renderedOptions = isVirtualized ? filtered.slice(startIdx, endIdx) : filtered;
+  const topSpacerHeight = isVirtualized ? startIdx * itemHeight : 0;
+  const bottomSpacerHeight = isVirtualized ? Math.max(0, (filtered.length - endIdx) * itemHeight) : 0;
+
+  useEffect(() => {
+    setScrollTop(0);
+    if (menuRef.current) menuRef.current.scrollTop = 0;
+  }, [query, open]);
 
   useOverlayEscape(open, () => {
     setOpen(false);
@@ -140,9 +168,24 @@ function SelectInner<T extends string = string>(
 
   useEffect(() => {
     if (open && activeIndex >= 0) {
-      optionRefs.current[activeIndex]?.scrollIntoView?.({ block: 'nearest' });
+      if (isVirtualized && menuRef.current) {
+        const itemTop = activeIndex * itemHeight;
+        const itemBottom = itemTop + itemHeight;
+        const viewTop = menuRef.current.scrollTop;
+        const viewBottom = viewTop + VIRTUAL_VIEWPORT_HEIGHT;
+        if (itemTop < viewTop) {
+          menuRef.current.scrollTop = itemTop;
+          setScrollTop(itemTop);
+        } else if (itemBottom > viewBottom) {
+          const next = itemBottom - VIRTUAL_VIEWPORT_HEIGHT;
+          menuRef.current.scrollTop = next;
+          setScrollTop(next);
+        }
+      } else {
+        optionRefs.current[activeIndex]?.scrollIntoView?.({ block: 'nearest' });
+      }
     }
-  }, [activeIndex, open]);
+  }, [activeIndex, open, isVirtualized, itemHeight]);
 
   useEffect(
     () => () => {
@@ -253,6 +296,7 @@ function SelectInner<T extends string = string>(
                 left: coords.left,
                 minWidth: coords.width,
               }}
+              onScroll={isVirtualized ? (e) => setScrollTop(e.currentTarget.scrollTop) : undefined}
               onKeyDown={handleKeyDown}
             >
               {searchable && (
@@ -273,44 +317,62 @@ function SelectInner<T extends string = string>(
                 id={listboxId}
                 role="listbox"
                 aria-label={label ?? ariaLabel}
+                data-virtualized={isVirtualized ? 'true' : undefined}
               >
                 {filtered.length === 0 ? (
                   <div className="ui-select__empty" role="status">
                     {messages.noMatchingOptions}
                   </div>
                 ) : (
-                  filtered.map((opt, idx) => {
-                    const isSelected = opt.value === currentValue;
-                    const isActive = idx === activeIndex;
-                    const prevGroup = idx > 0 ? filtered[idx - 1].group : undefined;
-                    const showGroup = opt.group && opt.group !== prevGroup;
-                    return (
-                      <div key={opt.value} role="none">
-                        {showGroup && (
-                          <div role="presentation" className="ui-select__group-label">
-                            {opt.group}
-                          </div>
-                        )}
-                        <button
-                          ref={(el) => {
-                            optionRefs.current[idx] = el;
-                          }}
-                          type="button"
-                          role="option"
-                          aria-selected={isSelected}
-                          disabled={opt.disabled}
-                          className={`ui-select__option ${
-                            isActive ? 'ui-select__option--active' : ''
-                          }`.trim()}
-                          onMouseEnter={() => setActiveIndex(idx)}
-                          onClick={() => selectOption(opt)}
-                        >
-                          <span>{opt.label}</span>
-                          {isSelected && <Check size={15} aria-hidden="true" />}
-                        </button>
-                      </div>
-                    );
-                  })
+                  <>
+                    {topSpacerHeight > 0 && (
+                      <div
+                        role="presentation"
+                        aria-hidden="true"
+                        style={{ height: topSpacerHeight }}
+                      />
+                    )}
+                    {renderedOptions.map((opt, offset) => {
+                      const idx = startIdx + offset;
+                      const isSelected = opt.value === currentValue;
+                      const isActive = idx === activeIndex;
+                      const prevGroup = idx > 0 ? filtered[idx - 1].group : undefined;
+                      const showGroup = opt.group && opt.group !== prevGroup;
+                      return (
+                        <div key={opt.value} role="none">
+                          {showGroup && (
+                            <div role="presentation" className="ui-select__group-label">
+                              {opt.group}
+                            </div>
+                          )}
+                          <button
+                            ref={(el) => {
+                              optionRefs.current[idx] = el;
+                            }}
+                            type="button"
+                            role="option"
+                            aria-selected={isSelected}
+                            disabled={opt.disabled}
+                            className={`ui-select__option ${
+                              isActive ? 'ui-select__option--active' : ''
+                            }`.trim()}
+                            onMouseEnter={() => setActiveIndex(idx)}
+                            onClick={() => selectOption(opt)}
+                          >
+                            <span>{opt.label}</span>
+                            {isSelected && <Check size={15} aria-hidden="true" />}
+                          </button>
+                        </div>
+                      );
+                    })}
+                    {bottomSpacerHeight > 0 && (
+                      <div
+                        role="presentation"
+                        aria-hidden="true"
+                        style={{ height: bottomSpacerHeight }}
+                      />
+                    )}
+                  </>
                 )}
               </div>
             </div>

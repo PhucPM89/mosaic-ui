@@ -13,7 +13,7 @@ export interface DialogProps {
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
-  variant?: 'modal' | 'drawer';
+  variant?: 'modal' | 'drawer' | 'sheet';
 }
 
 export function Dialog({
@@ -41,16 +41,20 @@ export function Dialog({
 
   if (!mounted) return null;
 
+  const backdropClass =
+    variant === 'drawer'
+      ? 'ui-backdrop ui-backdrop--drawer'
+      : variant === 'sheet'
+        ? 'ui-backdrop ui-backdrop--sheet'
+        : 'ui-backdrop';
+  const surfaceClass =
+    variant === 'drawer' ? 'ui-drawer' : variant === 'sheet' ? 'ui-sheet' : 'ui-dialog';
+
   return (
     <Portal>
-      <div
-        {...getBackdropProps()}
-        className={`ui-backdrop ${variant === 'drawer' ? 'ui-backdrop--drawer' : ''}`.trim()}
-      >
-        <div
-          {...getDialogProps()}
-          className={variant === 'drawer' ? 'ui-drawer' : 'ui-dialog'}
-        >
+      <div {...getBackdropProps()} className={backdropClass}>
+        <div {...getDialogProps()} className={surfaceClass}>
+          {variant === 'sheet' && <div className="ui-sheet__handle" aria-hidden="true" />}
           <div>
             <div className="ui-dialog__header">
               <h3 {...getTitleProps()} className="ui-dialog__title">

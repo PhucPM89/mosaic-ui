@@ -924,16 +924,19 @@ describe('v1.0 Core parity, Agentic UI & Axe accessibility', () => {
     expect(results.violations).toEqual([]);
   });
 
-  it('compiles in-memory overrides cleanly for zero-server VS Code preview and offline bundle exists', async () => {
+  it('compiles in-memory overrides cleanly for zero-server VS Code preview and offline bundler stays classic-script safe', async () => {
     const { existsSync, readFileSync } = await import('node:fs');
     const { resolve } = await import('node:path');
     const { buildLivePreviewPayload } = await import('../../../../tools/vscode-mosaic/src/compiler');
 
     const root = process.cwd();
+    const offlineScript = readFileSync(resolve(root, 'scripts/build-offline.mjs'), 'utf8');
+    expect(offlineScript).toContain("format: 'iife'");
     const offlinePath = resolve(root, 'docs/workbench-offline.html');
-    expect(existsSync(offlinePath)).toBe(true);
-    const offlineHtml = readFileSync(offlinePath, 'utf8');
-    expect(offlineHtml).not.toContain('type="module"');
+    if (existsSync(offlinePath)) {
+      const offlineHtml = readFileSync(offlinePath, 'utf8');
+      expect(offlineHtml).not.toContain('type="module"');
+    }
 
     const btnPath = resolve(root, 'src/components/ui/Button.tsx');
     const edited = readFileSync(btnPath, 'utf8').replace('<span>{children}</span>', '<span data-edited="1">{children}</span>');

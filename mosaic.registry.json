@@ -1,7 +1,7 @@
 {
   "$schema": "https://mosaic-ui.dev/schema/registry.v2.json",
   "name": "@mosaic/ui",
-  "version": "4.1.0",
+  "version": "5.0.0",
   "description": "Agent-native, token-driven React 18/19 UI primitives and bilingual workbench with zero runtime CSS-in-JS.",
   "reactPeer": "^18.0.0 || ^19.0.0",
   "stylesImport": "@mosaic/ui/styles.css",
@@ -28,7 +28,7 @@
     "./tokens.json"
   ],
   "totalRuntimeExports": 97,
-  "totalTypeExports": 99,
+  "totalTypeExports": 101,
   "totalAstPrimitives": 97,
   "tokens": [
     {
@@ -580,7 +580,9 @@
         "BannerProps",
         "FeedbackTone",
         "ToastAction",
-        "ToastItem"
+        "ToastItem",
+        "ToastPosition",
+        "ToastProviderProps"
       ]
     },
     {
@@ -1813,6 +1815,19 @@
           "name": "error",
           "type": "string",
           "required": false
+        },
+        {
+          "name": "virtualized",
+          "type": "boolean",
+          "required": false,
+          "description": "Virtualize option rendering for large lists. Defaults to auto (> 100 options)."
+        },
+        {
+          "name": "itemHeight",
+          "type": "number",
+          "required": false,
+          "defaultValue": "38",
+          "description": "Row height in px when virtualized. Defaults to 38."
         }
       ],
       "example": "import { Select } from '@mosaic/ui';\n\n<Select\n  label=\"Primary deployment region\"\n  value=\"{region}\"\n  onChange={setRegion}\n  options={regions}\n/>"
@@ -1876,6 +1891,19 @@
           "type": "boolean",
           "required": false,
           "defaultValue": "false"
+        },
+        {
+          "name": "virtualized",
+          "type": "boolean",
+          "required": false,
+          "description": "Virtualize option rendering for large lists. Defaults to auto (> 100 options)."
+        },
+        {
+          "name": "itemHeight",
+          "type": "number",
+          "required": false,
+          "defaultValue": "38",
+          "description": "Row height in px when virtualized. Defaults to 38."
         }
       ],
       "example": "import { Combobox } from '@mosaic/ui';\n\n<Combobox\n  label=\"Component tags\"\n  options={options}\n  value={selected}\n  onChange={setSelected}\n  onCreateOption={handleCreate}\n/>"
@@ -2548,7 +2576,7 @@
         },
         {
           "name": "variant",
-          "type": "\"modal\" | \"drawer\"",
+          "type": "\"modal\" | \"drawer\" | \"sheet\"",
           "required": false,
           "defaultValue": "'modal'"
         }
@@ -2743,6 +2771,12 @@
           "name": "children",
           "type": "ReactNode",
           "required": true
+        },
+        {
+          "name": "position",
+          "type": "\"bottom-end\" | \"top-end\" | \"bottom-center\" | \"top-center\"",
+          "required": false,
+          "defaultValue": "'bottom-end'"
         }
       ],
       "example": "import { Alert, useToast } from '@mosaic/ui';\n\n<Alert\n  tone=\"{tone}\"\n  title=\"{messages[tone].title}\"\n  description=\"{messages[tone].description}\"\n/>"
@@ -2922,6 +2956,20 @@
           "required": false,
           "defaultValue": "420",
           "description": "Scroll container max height in px when virtualized (default: 420)."
+        },
+        {
+          "name": "resizableColumns",
+          "type": "boolean",
+          "required": false,
+          "defaultValue": "false",
+          "description": "Enable pointer-drag column width resizing."
+        },
+        {
+          "name": "stickyFirstColumn",
+          "type": "boolean",
+          "required": false,
+          "defaultValue": "false",
+          "description": "Pin the first column to the inline-start edge during horizontal scroll."
         }
       ],
       "example": "import { DataTable } from '@mosaic/ui';\n\n<DataTable\n  rows={rows}\n  columns={columns}\n  getRowKey={(row) => row.id}\n/>"
