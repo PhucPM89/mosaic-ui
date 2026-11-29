@@ -1,5 +1,6 @@
 'use client';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useMosaicLocale } from './core/i18n';
 
 export interface PaginationProps {
   page: number;
@@ -43,14 +44,15 @@ export function Pagination({
   onPageChange,
   siblingCount = 1,
 }: PaginationProps) {
+  const { messages } = useMosaicLocale();
   const items = buildRange(page, totalPages, siblingCount);
 
   return (
-    <nav aria-label="Pagination" className="ui-pagination">
+    <nav aria-label={messages.pagination} className="ui-pagination">
       <button
         type="button"
         className="ui-pagination__btn"
-        aria-label="Previous page"
+        aria-label={messages.previousPage}
         disabled={page <= 1}
         onClick={() => onPageChange(page - 1)}
       >
@@ -79,7 +81,7 @@ export function Pagination({
       <button
         type="button"
         className="ui-pagination__btn"
-        aria-label="Next page"
+        aria-label={messages.nextPage}
         disabled={page >= totalPages}
         onClick={() => onPageChange(page + 1)}
       >
@@ -95,9 +97,10 @@ export interface BreadcrumbItem {
   onClick?: () => void;
 }
 
-export function Breadcrumbs({ items }: { items: readonly BreadcrumbItem[] }) {
+export function Breadcrumbs({ items = [] }: { items: readonly BreadcrumbItem[] }) {
+  const { messages } = useMosaicLocale();
   return (
-    <nav aria-label="Breadcrumb">
+    <nav aria-label={messages.breadcrumb}>
       <ol className="ui-breadcrumbs">
         {items.map((item, idx) => {
           const isLast = idx === items.length - 1;

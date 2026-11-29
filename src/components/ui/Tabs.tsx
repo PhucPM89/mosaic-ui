@@ -25,7 +25,7 @@ export interface TabsProps<T extends string> {
 
 export function Tabs<T extends string>({
   ariaLabel,
-  items,
+  items = [],
   activeId,
   onChange,
 }: TabsProps<T>) {

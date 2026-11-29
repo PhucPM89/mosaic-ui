@@ -1,5 +1,5 @@
 'use client';
-import { memo, useDeferredValue, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { memo, useDeferredValue, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Columns3, Download, Search } from 'lucide-react';
 import { Checkbox } from './SelectionControls';
 import { Skeleton } from './Disclosure';
@@ -110,8 +110,8 @@ const MemoTableRow = memo(function TableRowItem<T>({
 }) as <T>(props: TableRowItemProps<T>) => ReactNode;
 
 export function DataTable<T>({
-  rows,
-  columns,
+  rows = [],
+  columns = [],
   getRowKey,
   compact = false,
   loading = false,
@@ -142,11 +142,20 @@ export function DataTable<T>({
   const emptyText = emptyTextProp ?? messages.emptyTable;
   const searchPlaceholder = searchPlaceholderProp ?? messages.searchTable;
   const [scrollTop, setScrollTop] = useState(0);
+  const scrollWrapRef = useRef<HTMLDivElement>(null);
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [query, setQuery] = useState('');
   const deferredQuery = useDeferredValue(query);
   const [internalPage, setInternalPage] = useState(1);
+
+  useEffect(() => {
+    if (!virtualized) return;
+    setScrollTop(0);
+    if (scrollWrapRef.current) {
+      scrollWrapRef.current.scrollTop = 0;
+    }
+  }, [virtualized, deferredQuery, sortKey, sortDir, controlledPage, internalPage]);
   const [hiddenCols, setHiddenCols] = useState<Set<string>>(() => new Set());
   const lastAnchorIndexRef = useRef<number | null>(null);
 
@@ -187,8 +196,11 @@ export function DataTable<T>({
     if (searchFilter) return rows.filter((r) => searchFilter(r, q));
     return rows.filter((r) =>
       columns.some((col) => {
-        const val = col.sortValue?.(r) ?? col.csvValue?.(r);
-        return val !== undefined && String(val).toLowerCase().includes(q);
+        const raw =
+          col.sortValue?.(r) ??
+          col.csvValue?.(r) ??
+          (r && typeof r === 'object' ? (r as Record<string, unknown>)[col.key] : undefined);
+        return raw !== undefined && raw !== null && String(raw).toLowerCase().includes(q);
       })
     );
   }, [columns, deferredQuery, rows, searchFilter, searchable]);
@@ -365,6 +377,7 @@ export function DataTable<T>({
       )}
 
       <div
+        ref={scrollWrapRef}
         className={`ui-table-wrap ${virtualized ? 'ui-table-wrap--virtual' : ''}`.trim()}
         style={virtualized ? { maxHeight: viewportHeight } : undefined}
         onScroll={virtualized ? (e) => setScrollTop(e.currentTarget.scrollTop) : undefined}

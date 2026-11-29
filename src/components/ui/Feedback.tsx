@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { AlertCircle, CheckCircle2, Info, TriangleAlert, X } from 'lucide-react';
 import { Button } from './Button';
+import { useMosaicLocale } from './core/i18n';
 
 export type FeedbackTone = 'info' | 'success' | 'warning' | 'error';
 
@@ -35,6 +36,7 @@ export function Alert({
   onDismiss,
   action,
 }: AlertProps) {
+  const { messages } = useMosaicLocale();
   const Icon = TONE_ICONS[tone];
 
   return (
@@ -49,11 +51,11 @@ export function Alert({
         <Button
           variant="ghost"
           size="sm"
-          aria-label="Dismiss alert"
+          aria-label={messages.dismissAlert}
           onClick={onDismiss}
           leftIcon={<X size={14} />}
         >
-          Dismiss
+          {messages.dismiss}
         </Button>
       )}
     </div>
@@ -96,6 +98,7 @@ function ToastCard({
   toast: ToastItem;
   onDismiss: (id: string) => void;
 }) {
+  const { messages } = useMosaicLocale();
   const Icon = TONE_ICONS[toast.tone];
   const [paused, setPaused] = useState(false);
   const remainingRef = useRef(TOAST_DURATION_MS);
@@ -153,7 +156,7 @@ function ToastCard({
       </div>
       <button
         type="button"
-        aria-label="Dismiss notification"
+        aria-label={messages.dismissNotification}
         className="ui-field__clear"
         onClick={() => onDismiss(toast.id)}
       >
@@ -258,6 +261,7 @@ export function Banner({
   action,
   onDismiss,
 }: BannerProps) {
+  const { messages } = useMosaicLocale();
   const Icon = TONE_ICONS[tone];
   return (
     <div role="status" className={`ui-banner ui-banner--${tone}`}>
@@ -270,7 +274,7 @@ export function Banner({
         {onDismiss && (
           <button
             type="button"
-            aria-label="Dismiss banner"
+            aria-label={messages.dismissBanner}
             className="ui-field__clear"
             onClick={onDismiss}
           >

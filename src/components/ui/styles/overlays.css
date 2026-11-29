@@ -17,7 +17,7 @@
   background: transparent;
   color: var(--text-primary);
   font-size: var(--text-body);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out);
 }
@@ -216,7 +216,7 @@
   background: transparent;
   color: var(--text-primary);
   font-size: var(--text-body);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 

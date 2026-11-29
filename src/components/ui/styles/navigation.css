@@ -236,7 +236,7 @@
   border: none;
   background: transparent;
   padding: 0;
-  text-align: left;
+  text-align: start;
   cursor: pointer;
 }
 

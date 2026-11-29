@@ -3,6 +3,7 @@ import { useState, type KeyboardEvent } from 'react';
 import { ArrowUp, Check, Plus, Square, X } from 'lucide-react';
 import { Button, IconButton } from './Button';
 import { isComposingEvent } from './core/overlayStack';
+import { useMosaicLocale } from './core/i18n';
 
 export interface FilterRule {
   id: string;
@@ -23,7 +24,8 @@ const OP_LABELS: Record<FilterRule['operator'], string> = {
   gt: '>',
 };
 
-export function FilterBuilder({ fields, rules, onChange }: FilterBuilderProps) {
+export function FilterBuilder({ fields = [], rules = [], onChange }: FilterBuilderProps) {
+  const { messages } = useMosaicLocale();
   const [field, setField] = useState(fields[0] ?? 'status');
   const [operator, setOperator] = useState<FilterRule['operator']>('is');
   const [value, setValue] = useState('');
@@ -42,7 +44,7 @@ export function FilterBuilder({ fields, rules, onChange }: FilterBuilderProps) {
     <div className="ui-filter-builder">
       <div className="ui-filter-builder__row">
         <select
-          aria-label="Filter field"
+          aria-label={messages.filterField}
           className="ui-filter-select"
           value={field}
           onChange={(e) => setField(e.target.value)}
@@ -54,7 +56,7 @@ export function FilterBuilder({ fields, rules, onChange }: FilterBuilderProps) {
           ))}
         </select>
         <select
-          aria-label="Filter operator"
+          aria-label={messages.filterOperator}
           className="ui-filter-select"
           value={operator}
           onChange={(e) => setOperator(e.target.value as FilterRule['operator'])}
@@ -65,8 +67,8 @@ export function FilterBuilder({ fields, rules, onChange }: FilterBuilderProps) {
         </select>
         <input
           type="text"
-          aria-label="Filter value"
-          placeholder="Value..."
+          aria-label={messages.filterValue}
+          placeholder={messages.valuePlaceholder}
           value={value}
           className="ui-filter-input"
           onChange={(e) => setValue(e.target.value)}
@@ -75,7 +77,7 @@ export function FilterBuilder({ fields, rules, onChange }: FilterBuilderProps) {
           }}
         />
         <Button size="sm" variant="secondary" leftIcon={<Plus size={14} />} onClick={addRule}>
-          Add filter
+          {messages.addFilter}
         </Button>
       </div>
 
@@ -110,7 +112,7 @@ export interface DiffLine {
 
 export function DiffViewer({
   filename,
-  lines,
+  lines = [],
   viewMode = 'unified',
   onAcceptHunk,
   onRejectHunk,
@@ -121,6 +123,7 @@ export function DiffViewer({
   onAcceptHunk?: () => void;
   onRejectHunk?: () => void;
 }) {
+  const { messages } = useMosaicLocale();
   const leftLines = lines.filter((l) => l.type !== 'add');
   const rightLines = lines.filter((l) => l.type !== 'remove');
 
@@ -132,12 +135,12 @@ export function DiffViewer({
           <div style={{ display: 'inline-flex', gap: 6 }}>
             {onRejectHunk && (
               <Button size="sm" variant="ghost" onClick={onRejectHunk}>
-                Reject
+                {messages.reject}
               </Button>
             )}
             {onAcceptHunk && (
               <Button size="sm" variant="soft" leftIcon={<Check size={13} />} onClick={onAcceptHunk}>
-                Accept
+                {messages.accept}
               </Button>
             )}
           </div>
@@ -196,7 +199,7 @@ export interface PromptComposerProps {
 }
 
 export function PromptComposer({
-  value,
+  value = '',
   onChange,
   onSubmit,
   onStop,
@@ -204,6 +207,7 @@ export function PromptComposer({
   disabled = false,
   placeholder = 'Ask or instruct (Enter to send, Shift+Enter for newline)...',
 }: PromptComposerProps) {
+  const { messages } = useMosaicLocale();
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (isComposingEvent(e)) return;
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -221,7 +225,7 @@ export function PromptComposer({
         value={value}
         disabled={disabled}
         placeholder={placeholder}
-        aria-label="Prompt input"
+        aria-label={messages.promptInput}
         className="ui-composer__textarea"
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={handleKeyDown}
@@ -236,7 +240,7 @@ export function PromptComposer({
           </Button>
         ) : (
           <IconButton
-            aria-label="Send prompt"
+            aria-label={messages.sendPrompt}
             variant="primary"
             size="sm"
             disabled={disabled || !value.trim()}

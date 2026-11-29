@@ -1,21 +1,14 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, posix, relative, resolve } from 'node:path';
 import { transform } from 'sucrase';
+import {
+  COMPONENT_FIXTURE_PRESETS,
+  type ExportedComponentMeta,
+  type PropKnobMeta,
+} from './fixtures';
 
+export type { ExportedComponentMeta, PropKnobMeta };
 export type PreviewMode = 'story' | 'catalog' | 'standalone';
-
-export interface PropKnobMeta {
-  name: string;
-  control: 'select' | 'boolean' | 'text' | 'number';
-  options?: string[];
-  defaultValue: string | boolean | number;
-}
-
-export interface ExportedComponentMeta {
-  name: string;
-  knobs: PropKnobMeta[];
-  acceptsChildren: boolean;
-}
 
 export interface LivePreviewPayload {
   mode: PreviewMode;
@@ -166,7 +159,101 @@ function parseTypeAliases(source: string): Map<string, string[]> {
   return aliases;
 }
 
-export function extractExportedComponentsMeta(source: string, fileName = ''): ExportedComponentMeta[] {
+export function extractExportedComponentsMeta(
+  source: string,
+  fileName = '',
+  workspaceRoot?: string,
+  relActive?: string,
+): ExportedComponentMeta[] {
+  const baseStem = fileName.replace(/\.(preview\.)?tsx?$/i, '').toLowerCase();
+
+  // Prefer single-source-of-truth TypeScript AST metadata from mosaic.registry.json when available
+  if (workspaceRoot && relActive) {
+    const regPath = resolve(workspaceRoot, 'mosaic.registry.json');
+    if (existsSync(regPath)) {
+      try {
+        const registry = JSON.parse(readFileSync(regPath, 'utf8')) as {
+          primitives?: Array<{
+            name: string;
+            kind: string;
+            sourcePath: string;
+            inherits?: string[];
+            props?: Array<{ name: string; type: string; defaultValue?: string }>;
+          }>;
+        };
+        const matching = (registry.primitives ?? []).filter(
+          (p) => p.kind === 'component' && p.sourcePath.toLowerCase() === relActive.toLowerCase(),
+        );
+        if (matching.length > 0) {
+          matching.sort((a, b) => (a.name.toLowerCase() === baseStem ? 0 : 1) - (b.name.toLowerCase() === baseStem ? 0 : 1));
+          return matching.map((p) => {
+            const preset = COMPONENT_FIXTURE_PRESETS[p.name];
+            const knobs: PropKnobMeta[] = [];
+            for (const prop of p.props ?? []) {
+              if (
+                prop.name === 'children' ||
+                prop.name === 'className' ||
+                prop.name === 'style' ||
+                prop.name.startsWith('on')
+              ) {
+                continue;
+              }
+              const presetVal = preset?.defaultProps?.[prop.name];
+              if (/^"[^"]+"(\s*\|\s*"[^"]+")+$/.test(prop.type)) {
+                const opts = [...prop.type.matchAll(/"([^"]+)"/g)].map((x) => x[1]);
+                knobs.push({
+                  name: prop.name,
+                  control: 'select',
+                  options: opts,
+                  defaultValue: typeof presetVal === 'string' ? presetVal : opts[0],
+                });
+              } else if (prop.type === 'boolean') {
+                knobs.push({
+                  name: prop.name,
+                  control: 'boolean',
+                  defaultValue: typeof presetVal === 'boolean' ? presetVal : prop.defaultValue === 'true',
+                });
+              } else if (prop.type === 'string') {
+                knobs.push({
+                  name: prop.name,
+                  control: 'text',
+                  defaultValue:
+                    typeof presetVal === 'string'
+                      ? presetVal
+                      : prop.defaultValue?.replace(/^['"]|['"]$/g, '') ?? `Sample ${prop.name}`,
+                });
+              } else if (prop.type === 'number') {
+                knobs.push({
+                  name: prop.name,
+                  control: 'number',
+                  defaultValue: typeof presetVal === 'number' ? presetVal : Number(prop.defaultValue) || 40,
+                });
+              } else if (Array.isArray(presetVal) || (presetVal && typeof presetVal === 'object')) {
+                knobs.push({
+                  name: prop.name,
+                  control: 'json',
+                  defaultValue: presetVal,
+                });
+              }
+            }
+            const declaresChildren = (p.props ?? []).some((pr) => pr.name === 'children');
+            const inheritsHtml = (p.inherits ?? []).some((h) => /HTMLAttributes/.test(h) && !/Omit<[^>]+,\s*['"]children['"]>/.test(h));
+            const acceptsChildren =
+              preset?.defaultChildren !== undefined || declaresChildren || inheritsHtml;
+            return {
+              name: p.name,
+              knobs,
+              acceptsChildren,
+              ...(preset?.controlledPairs ? { controlledPairs: preset.controlledPairs } : {}),
+            };
+          });
+        }
+      } catch {
+        // Fall through to lightweight regex fallback for consumer repos
+      }
+    }
+  }
+
   const aliases = parseTypeAliases(source);
   const interfaces = new Map<string, string>();
   const ifaceRe = /export\s+interface\s+([A-Za-z0-9_]+Props)\b[^{]*\{([\s\S]*?)\n\}/g;
@@ -186,7 +273,6 @@ export function extractExportedComponentsMeta(source: string, fileName = ''): Ex
     }
   }
 
-  const baseStem = fileName.replace(/\.(preview\.)?tsx?$/i, '').toLowerCase();
   const orderedNames = [...componentNames].sort((a, b) => {
     const aMatch = a.toLowerCase() === baseStem ? 0 : 1;
     const bMatch = b.toLowerCase() === baseStem ? 0 : 1;
@@ -196,6 +282,7 @@ export function extractExportedComponentsMeta(source: string, fileName = ''): Ex
   const results: ExportedComponentMeta[] = [];
 
   for (const name of orderedNames) {
+    const preset = COMPONENT_FIXTURE_PRESETS[name];
     const propsBody = interfaces.get(`${name}Props`) ?? '';
     const knobs: PropKnobMeta[] = [];
     const propLineRe = /^\s*['"]?([A-Za-z0-9_-]+)['"]?\s*\??\s*:\s*([^;\n]+);/gm;
@@ -206,27 +293,48 @@ export function extractExportedComponentsMeta(source: string, fileName = ''): Ex
       if (propName === 'children' || propName === 'className' || propName === 'style' || propName.startsWith('on')) {
         continue;
       }
+      const presetVal = preset?.defaultProps?.[propName];
       if (aliases.has(rawType)) {
         const opts = aliases.get(rawType)!;
-        knobs.push({ name: propName, control: 'select', options: opts, defaultValue: opts[0] });
+        knobs.push({ name: propName, control: 'select', options: opts, defaultValue: typeof presetVal === 'string' ? presetVal : opts[0] });
       } else if (/^['"][^'"]+['"](\s*\|\s*['"][^'"]+['"])+$/.test(rawType)) {
         const opts = [...rawType.matchAll(/['"]([^'"]+)['"]/g)].map((x) => x[1]);
-        knobs.push({ name: propName, control: 'select', options: opts, defaultValue: opts[0] });
+        knobs.push({ name: propName, control: 'select', options: opts, defaultValue: typeof presetVal === 'string' ? presetVal : opts[0] });
       } else if (rawType === 'boolean') {
-        knobs.push({ name: propName, control: 'boolean', defaultValue: false });
+        knobs.push({ name: propName, control: 'boolean', defaultValue: typeof presetVal === 'boolean' ? presetVal : false });
       } else if (rawType === 'string') {
         knobs.push({
           name: propName,
           control: 'text',
-          defaultValue: propName === 'aria-label' ? name : propName === 'title' ? `${name} title` : `Sample ${propName}`,
+          defaultValue:
+            typeof presetVal === 'string'
+              ? presetVal
+              : propName === 'aria-label'
+              ? name
+              : propName === 'title'
+              ? `${name} title`
+              : `Sample ${propName}`,
         });
       } else if (rawType === 'number') {
-        knobs.push({ name: propName, control: 'number', defaultValue: 40 });
+        knobs.push({ name: propName, control: 'number', defaultValue: typeof presetVal === 'number' ? presetVal : 40 });
+      } else if (Array.isArray(presetVal) || (presetVal && typeof presetVal === 'object')) {
+        knobs.push({ name: propName, control: 'json', defaultValue: presetVal });
       }
     }
 
-    const acceptsChildren = !/Omit<[^>]+,\s*['"]children['"]>/.test(source.slice(Math.max(0, source.indexOf(`${name}Props`) - 40), source.indexOf(`${name}Props`) + 160));
-    results.push({ name, knobs, acceptsChildren });
+    const headerIdx = source.indexOf(`interface ${name}Props`);
+    const headerSlice = headerIdx >= 0 ? source.slice(headerIdx, headerIdx + 180) : '';
+    const acceptsChildren =
+      preset?.defaultChildren !== undefined ||
+      /\bchildren\??\s*:/.test(propsBody) ||
+      (/HTMLAttributes/.test(headerSlice) && !/Omit<[^>]+,\s*['"]children['"]>/.test(headerSlice));
+
+    results.push({
+      name,
+      knobs,
+      acceptsChildren,
+      ...(preset?.controlledPairs ? { controlledPairs: preset.controlledPairs } : {}),
+    });
   }
 
   return results;
@@ -315,6 +423,7 @@ export function buildLivePreviewPayload(
     collectRelativeGraph(entryAbs, workspaceRoot, overrides, visited);
     // Include optional providers if present in consumer/workspace so Portals/Tooltips/Toasts work seamlessly
     for (const optProvider of [
+      'src/components/ui/core/i18n.tsx',
       'src/components/ui/Overlay.tsx',
       'src/components/ui/Feedback.tsx',
       'src/components/ui/ConfirmDialog.tsx',
@@ -353,7 +462,7 @@ export function buildLivePreviewPayload(
 
   const activeSource = absActive.endsWith('.tsx') ? readWithOverride(absActive, overrides) : '';
   const exportedComponents = absActive.endsWith('.tsx')
-    ? extractExportedComponentsMeta(activeSource, posix.basename(relActive))
+    ? extractExportedComponentsMeta(activeSource, posix.basename(relActive), workspaceRoot, relActive)
     : [];
 
   return {

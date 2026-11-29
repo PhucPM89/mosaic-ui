@@ -121,7 +121,7 @@ export interface RadioGroupProps<T extends string> {
 export function RadioGroup<T extends string>({
   name,
   ariaLabel,
-  options,
+  options = [],
   value,
   onChange,
 }: RadioGroupProps<T>) {

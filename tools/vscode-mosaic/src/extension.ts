@@ -292,6 +292,7 @@ export function buildWebviewHtml(
         const overlayMod = safeTry('src/components/ui/Overlay.tsx');
         const feedbackMod = safeTry('src/components/ui/Feedback.tsx');
         const confirmMod = safeTry('src/components/ui/ConfirmDialog.tsx');
+        const i18nMod = safeTry('src/components/ui/core/i18n.tsx');
         const guidesMod = payload.mode === 'catalog' ? safeTry('src/workbench/guides.ts') : null;
 
         return {
@@ -299,6 +300,7 @@ export function buildWebviewHtml(
           TooltipProvider: overlayMod && overlayMod.TooltipProvider,
           ToastProvider: feedbackMod && feedbackMod.ToastProvider,
           ConfirmProvider: confirmMod && confirmMod.ConfirmProvider,
+          MosaicI18nProvider: i18nMod && i18nMod.MosaicI18nProvider,
           guides: (guidesMod && guidesMod.COMPONENT_GUIDES) || {},
         };
       }
@@ -349,21 +351,30 @@ export function buildWebviewHtml(
 
       function StandaloneKnobHost({ entryExports, metas, theme, tick, Boundary }) {
         const React = window.__MOSAIC_VENDOR__.react;
+        const Lucide = window.__MOSAIC_VENDOR__['lucide-react'];
+        const fixtures = window.__MOSAIC_FIXTURES__;
         const [compName, setCompName] = React.useState(metas[0] ? metas[0].name : '');
         const activeMeta = metas.find((m) => m.name === compName) || metas[0];
 
         const buildDefaults = React.useCallback((meta) => {
           const init = {};
           if (!meta) return init;
+          const preset = fixtures && fixtures.COMPONENT_FIXTURE_PRESETS[meta.name];
           for (const k of meta.knobs) init[k.name] = k.defaultValue;
-          if (meta.acceptsChildren) init.__children = meta.name;
+          if (meta.acceptsChildren) {
+            init.__children = (preset && preset.defaultChildren) || meta.name;
+          }
           return init;
-        }, []);
+        }, [fixtures]);
 
         const [values, setValues] = React.useState(() => buildDefaults(activeMeta));
+        const [jsonDrafts, setJsonDrafts] = React.useState({});
+        const [jsonErrors, setJsonErrors] = React.useState({});
 
         React.useEffect(() => {
           setValues(buildDefaults(activeMeta));
+          setJsonDrafts({});
+          setJsonErrors({});
         }, [activeMeta && activeMeta.name, buildDefaults]);
 
         const Comp = activeMeta && entryExports[activeMeta.name];
@@ -375,11 +386,21 @@ export function buildWebviewHtml(
           );
         }
 
-        const renderProps = {};
-        for (const k of activeMeta.knobs) {
-          renderProps[k.name] = values[k.name];
-        }
-        const children = activeMeta.acceptsChildren ? values.__children : undefined;
+        const iconEl = Lucide && Lucide.Settings
+          ? React.createElement(Lucide.Settings, { size: 16, 'aria-hidden': true })
+          : React.createElement('span', null, '*');
+
+        const built = fixtures
+          ? fixtures.buildSafeRuntimeProps(activeMeta.name, activeMeta.knobs, values, {
+              createElement: React.createElement,
+              iconElement: iconEl,
+              onUpdateValue: (propName, nextVal) =>
+                setValues((prev) => ({ ...prev, [propName]: nextVal })),
+            })
+          : { props: values, children: activeMeta.acceptsChildren ? values.__children : undefined };
+
+        const renderProps = built.props;
+        const children = built.children;
 
         return React.createElement(
           'div',
@@ -410,77 +431,109 @@ export function buildWebviewHtml(
                 : React.createElement(Comp, renderProps)
             )
           ),
-          React.createElement(
-            'div',
-            { className: 'mp-knobs' },
-            activeMeta.acceptsChildren &&
-              React.createElement(
-                'div',
-                { className: 'mp-knob-field' },
-                React.createElement('label', null, 'children'),
-                React.createElement('input', {
-                  className: 'mp-input',
-                  type: 'text',
-                  value: values.__children ?? '',
-                  onChange: (e) => setValues((p) => ({ ...p, __children: e.target.value })),
-                })
-              ),
-            activeMeta.knobs.map((k) => {
-              if (k.control === 'boolean') {
-                return React.createElement(
-                  'label',
-                  { key: k.name, className: 'mp-knob-check' },
+          (activeMeta.acceptsChildren || activeMeta.knobs.length > 0) &&
+            React.createElement(
+              'div',
+              { className: 'mp-knobs' },
+              activeMeta.acceptsChildren &&
+                React.createElement(
+                  'div',
+                  { className: 'mp-knob-field' },
+                  React.createElement('label', null, 'children'),
                   React.createElement('input', {
-                    type: 'checkbox',
-                    checked: Boolean(values[k.name]),
-                    onChange: (e) => setValues((p) => ({ ...p, [k.name]: e.target.checked })),
-                  }),
-                  k.name
-                );
-              }
-              if (k.control === 'select') {
+                    className: 'mp-input',
+                    type: 'text',
+                    value: values.__children ?? '',
+                    onChange: (e) => setValues((p) => ({ ...p, __children: e.target.value })),
+                  })
+                ),
+              activeMeta.knobs.map((k) => {
+                if (k.control === 'boolean') {
+                  return React.createElement(
+                    'label',
+                    { key: k.name, className: 'mp-knob-check' },
+                    React.createElement('input', {
+                      type: 'checkbox',
+                      checked: Boolean(values[k.name]),
+                      onChange: (e) => setValues((p) => ({ ...p, [k.name]: e.target.checked })),
+                    }),
+                    k.name
+                  );
+                }
+                if (k.control === 'select') {
+                  return React.createElement(
+                    'div',
+                    { key: k.name, className: 'mp-knob-field' },
+                    React.createElement('label', null, k.name),
+                    React.createElement(
+                      'select',
+                      {
+                        className: 'mp-select',
+                        value: values[k.name] ?? k.defaultValue,
+                        onChange: (e) => setValues((p) => ({ ...p, [k.name]: e.target.value })),
+                      },
+                      (k.options || []).map((opt) =>
+                        React.createElement('option', { key: opt, value: opt }, opt)
+                      )
+                    )
+                  );
+                }
+                if (k.control === 'json') {
+                  const textVal =
+                    jsonDrafts[k.name] !== undefined
+                      ? jsonDrafts[k.name]
+                      : JSON.stringify(values[k.name] ?? k.defaultValue, null, 2);
+                  return React.createElement(
+                    'div',
+                    { key: k.name, className: 'mp-knob-field', style: { gridColumn: '1 / -1' } },
+                    React.createElement('label', null, k.name + ' (JSON)'),
+                    React.createElement('textarea', {
+                      className: 'mp-input',
+                      rows: 3,
+                      style: { height: 'auto', padding: '6px 8px', fontFamily: 'var(--font-mono, monospace)', fontSize: '12px' },
+                      value: textVal,
+                      onChange: (e) => {
+                        const raw = e.target.value;
+                        setJsonDrafts((d) => ({ ...d, [k.name]: raw }));
+                        try {
+                          const parsed = JSON.parse(raw);
+                          setValues((p) => ({ ...p, [k.name]: parsed }));
+                          setJsonErrors((er) => ({ ...er, [k.name]: null }));
+                        } catch (err) {
+                          setJsonErrors((er) => ({ ...er, [k.name]: err instanceof Error ? err.message : 'Invalid JSON' }));
+                        }
+                      },
+                    }),
+                    jsonErrors[k.name] &&
+                      React.createElement('span', { style: { color: 'var(--danger, #b91c1c)', fontSize: '11.5px' } }, jsonErrors[k.name])
+                  );
+                }
                 return React.createElement(
                   'div',
                   { key: k.name, className: 'mp-knob-field' },
                   React.createElement('label', null, k.name),
-                  React.createElement(
-                    'select',
-                    {
-                      className: 'mp-select',
-                      value: values[k.name] ?? k.defaultValue,
-                      onChange: (e) => setValues((p) => ({ ...p, [k.name]: e.target.value })),
-                    },
-                    (k.options || []).map((opt) =>
-                      React.createElement('option', { key: opt, value: opt }, opt)
-                    )
-                  )
+                  React.createElement('input', {
+                    className: 'mp-input',
+                    type: k.control === 'number' ? 'number' : 'text',
+                    value: values[k.name] ?? '',
+                    onChange: (e) =>
+                      setValues((p) => ({
+                        ...p,
+                        [k.name]: k.control === 'number' ? Number(e.target.value) : e.target.value,
+                      })),
+                  })
                 );
-              }
-              return React.createElement(
-                'div',
-                { key: k.name, className: 'mp-knob-field' },
-                React.createElement('label', null, k.name),
-                React.createElement('input', {
-                  className: 'mp-input',
-                  type: k.control === 'number' ? 'number' : 'text',
-                  value: values[k.name] ?? '',
-                  onChange: (e) =>
-                    setValues((p) => ({
-                      ...p,
-                      [k.name]: k.control === 'number' ? Number(e.target.value) : e.target.value,
-                    })),
-                })
-              );
-            })
-          )
+              })
+            )
         );
       }
 
-      function wrapWithOptionalProviders(React, runtime, child) {
+      function wrapWithOptionalProviders(React, runtime, lang, child) {
         let node = child;
         if (runtime.ConfirmProvider) node = React.createElement(runtime.ConfirmProvider, null, node);
         if (runtime.ToastProvider) node = React.createElement(runtime.ToastProvider, null, node);
         if (runtime.TooltipProvider) node = React.createElement(runtime.TooltipProvider, null, node);
+        if (runtime.MosaicI18nProvider) node = React.createElement(runtime.MosaicI18nProvider, { locale: lang }, node);
         return node;
       }
 
@@ -489,6 +542,8 @@ export function buildWebviewHtml(
         const [catalogId, setCatalogId] = React.useState(selectedCatalogId);
         const [theme, setTheme] = React.useState(surface);
         const [lang, setLang] = React.useState(locale);
+        const [dir, setDir] = React.useState('ltr');
+        const [pinned, setPinned] = React.useState(false);
         const [tick, setTick] = React.useState(0);
 
         React.useEffect(() => {
@@ -515,7 +570,7 @@ export function buildWebviewHtml(
 
         const content = React.createElement(
           'div',
-          { style: { minHeight: '100vh', background: 'var(--bg-page, #f5f6f8)', color: 'var(--text-primary, #111827)' } },
+          { dir, style: { minHeight: '100vh', background: 'var(--bg-page, #f5f6f8)', color: 'var(--text-primary, #111827)' } },
           React.createElement(
             'header',
             { className: 'mp-toolbar' },
@@ -581,19 +636,41 @@ export function buildWebviewHtml(
                 },
                 theme === 'light' ? 'Surface: Light' : 'Surface: Dark'
               ),
-              mode === 'catalog' &&
-                React.createElement(
-                  'button',
-                  {
-                    type: 'button',
-                    className: 'mp-btn',
-                    onClick: () => {
-                      locale = lang === 'vi' ? 'en' : 'vi';
-                      setLang(locale);
-                    },
+              React.createElement(
+                'button',
+                {
+                  type: 'button',
+                  className: 'mp-btn',
+                  style: pinned ? { borderColor: 'var(--accent)', color: 'var(--accent-text)' } : undefined,
+                  onClick: () => {
+                    const next = !pinned;
+                    setPinned(next);
+                    if (vscodeApi) vscodeApi.postMessage({ type: 'toggle-pin', pinned: next });
                   },
-                  lang.toUpperCase()
-                )
+                },
+                pinned ? 'Pinned' : 'Pin'
+              ),
+              React.createElement(
+                'button',
+                {
+                  type: 'button',
+                  className: 'mp-btn',
+                  onClick: () => setDir((d) => (d === 'ltr' ? 'rtl' : 'ltr')),
+                },
+                dir.toUpperCase()
+              ),
+              React.createElement(
+                'button',
+                {
+                  type: 'button',
+                  className: 'mp-btn',
+                  onClick: () => {
+                    locale = lang === 'vi' ? 'en' : 'vi';
+                    setLang(locale);
+                  },
+                },
+                lang.toUpperCase()
+              )
             )
           ),
           React.createElement(
@@ -663,7 +740,7 @@ export function buildWebviewHtml(
           )
         );
 
-        return wrapWithOptionalProviders(React, runtime, content);
+        return wrapWithOptionalProviders(React, runtime, lang, content);
       }
 
       function showFatalBanner(message) {
@@ -743,16 +820,17 @@ export function activate(context: vscode.ExtensionContext): void {
   let panel: vscode.WebviewPanel | undefined;
   let lastCatalogId = 'button';
   let lastActiveUri: vscode.Uri | undefined;
+  let pinnedUri: vscode.Uri | undefined;
   let preferredMode: PreviewMode | undefined;
   let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 
   const pushUpdate = (fileUri?: vscode.Uri, switchActive = false) => {
     if (!panel) return;
-    const targetUri = fileUri ?? vscode.window.activeTextEditor?.document.uri ?? lastActiveUri;
+    const targetUri = pinnedUri ?? fileUri ?? vscode.window.activeTextEditor?.document.uri ?? lastActiveUri;
     const root = findWorkspaceRoot(targetUri);
     if (!root) return;
 
-    if (targetUri) lastActiveUri = targetUri;
+    if (targetUri && !pinnedUri) lastActiveUri = targetUri;
     const payload = buildLivePreviewPayload(
       root,
       targetUri?.fsPath,
@@ -803,29 +881,32 @@ export function activate(context: vscode.ExtensionContext): void {
     panel.webview.onDidReceiveMessage((msg) => {
       if (msg && msg.type === 'switch-mode') {
         preferredMode = msg.mode as PreviewMode;
-        pushUpdate(lastActiveUri, true);
+        pushUpdate(pinnedUri ?? lastActiveUri, true);
+      } else if (msg && msg.type === 'toggle-pin') {
+        pinnedUri = msg.pinned ? (lastActiveUri ?? vscode.window.activeTextEditor?.document.uri) : undefined;
       }
     });
     panel.onDidDispose(() => {
       panel = undefined;
       preferredMode = undefined;
+      pinnedUri = undefined;
     });
   });
 
   const onChangeDoc = vscode.workspace.onDidChangeTextDocument((e) => {
     if (!panel || e.document.uri.scheme !== 'file') return;
     if (debounceTimer) clearTimeout(debounceTimer);
-    debounceTimer = setTimeout(() => pushUpdate(e.document.uri, false), 180);
+    debounceTimer = setTimeout(() => pushUpdate(pinnedUri ?? e.document.uri, false), 180);
   });
 
   const onSaveDoc = vscode.workspace.onDidSaveTextDocument((doc) => {
     if (!panel || doc.uri.scheme !== 'file') return;
     if (debounceTimer) clearTimeout(debounceTimer);
-    pushUpdate(doc.uri, false);
+    pushUpdate(pinnedUri ?? doc.uri, false);
   });
 
   const onActiveEditor = vscode.window.onDidChangeActiveTextEditor((editor) => {
-    if (!panel || !editor || editor.document.uri.scheme !== 'file') return;
+    if (!panel || !editor || editor.document.uri.scheme !== 'file' || pinnedUri) return;
     preferredMode = undefined;
     pushUpdate(editor.document.uri, true);
   });

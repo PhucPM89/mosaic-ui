@@ -124,7 +124,7 @@
   height: 15px;
   border-radius: 50%;
   border: 2px solid currentColor;
-  border-right-color: transparent;
+  border-inline-end-color: transparent;
   animation: ui-spin 0.65s linear infinite;
 }
 
@@ -158,8 +158,8 @@
 .ui-btn--link {
   background-color: transparent;
   color: var(--accent-text);
-  padding-left: 4px;
-  padding-right: 4px;
+  padding-inline-start: 4px;
+  padding-inline-end: 4px;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -183,10 +183,10 @@
 }
 
 .ui-split-btn__arrow {
-  border-left: 1px solid var(--split-divider-on-accent);
+  border-inline-start: 1px solid var(--split-divider-on-accent);
 }
 .ui-btn--secondary.ui-split-btn__arrow {
-  border-left: 1px solid var(--border-strong);
+  border-inline-start: 1px solid var(--border-strong);
 }
 
 .ui-btn--soft {

@@ -12,7 +12,7 @@
 .ui-table {
   width: 100%;
   border-collapse: collapse;
-  text-align: left;
+  text-align: start;
   font-size: var(--text-body);
 }
 
@@ -112,7 +112,7 @@
   background: transparent;
   color: var(--text-primary);
   font-size: var(--text-body);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out);
 }
@@ -181,8 +181,8 @@
   width: 9px;
   flex-shrink: 0;
   background-color: var(--bg-page);
-  border-left: 1px solid var(--border-hairline);
-  border-right: 1px solid var(--border-hairline);
+  border-inline-start: 1px solid var(--border-hairline);
+  border-inline-end: 1px solid var(--border-hairline);
   cursor: col-resize;
   display: flex;
   align-items: center;

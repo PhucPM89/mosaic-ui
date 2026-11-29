@@ -5,6 +5,7 @@ import { Portal } from './core/Portal';
 import { isComposingEvent, useOverlayEscape } from './core/overlayStack';
 import { useControllableState } from './core/useControllableState';
 import { useFloatingPosition } from './core/useFloatingPosition';
+import { useMosaicLocale } from './core/i18n';
 
 export interface SelectOption<T extends string = string> {
   value: T;
@@ -31,7 +32,7 @@ export function Select<T extends string = string>({
   label,
   name,
   ariaLabel,
-  options,
+  options = [],
   value,
   defaultValue = '',
   onChange,
@@ -40,6 +41,7 @@ export function Select<T extends string = string>({
   disabled = false,
   error,
 }: SelectProps<T>) {
+  const { messages } = useMosaicLocale();
   const [currentValue, setCurrentValue] = useControllableState<T | ''>({
     value,
     defaultValue,
@@ -234,7 +236,7 @@ export function Select<T extends string = string>({
                     name={`${listboxId}-search`}
                     type="text"
                     value={query}
-                    placeholder="Filter options"
+                    placeholder={messages.filterOptions}
                     aria-label={`Filter ${label ?? ariaLabel ?? 'options'}`}
                     onChange={(e) => setQuery(e.target.value)}
                   />

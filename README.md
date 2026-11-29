@@ -7,9 +7,9 @@ Thư viện React 18/19 UI mã nguồn mở dành cho kỷ nguyên AI Agent: cà
 ## Live Visual Preview Without Starting a Server / Xem trực quan sống không cần mở server
 
 1. **Live IDE Preview Extension (chỉnh `.tsx` / `.css` cập nhật trực tiếp trong VS Code / Antigravity / Cursor — chạy được cả ở repo consumer lẫn component mới):**
-   - Cài đặt extension nội bộ đi kèm ngay trong repo: [tools/vscode-mosaic/mosaic-ui-preview-1.5.0.vsix](tools/vscode-mosaic/mosaic-ui-preview-1.5.0.vsix)
+   - Cài đặt extension nội bộ đi kèm ngay trong repo: [tools/vscode-mosaic/mosaic-ui-preview-2.1.0.vsix](tools/vscode-mosaic/mosaic-ui-preview-2.1.0.vsix)
      ```sh
-     code --install-extension tools/vscode-mosaic/mosaic-ui-preview-1.5.0.vsix
+     code --install-extension tools/vscode-mosaic/mosaic-ui-preview-2.1.0.vsix
      ```
      *(Hoặc mở Extensions -> `...` -> `Install from VSIX...` và chọn file `.vsix` trên).*
    - Hỗ trợ tự động 3 chế độ không cần server: **Colocated Story (`*.preview.tsx` như [AgentUI.preview.tsx](src/components/ui/AgentUI.preview.tsx))**, **Standalone Auto-Knobs** (tự sinh bảng điều khiển props cho mọi component mới hoặc repo đã `npx mosaic-ui add`), và **Catalog Playground**.

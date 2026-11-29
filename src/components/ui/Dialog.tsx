@@ -5,6 +5,7 @@ import { Button } from './Button';
 import { Portal } from './core/Portal';
 import { useFocusTrap, useScrollLock } from './core/useFocusTrap';
 import { usePresence } from './core/usePresence';
+import { useMosaicLocale } from './core/i18n';
 
 export interface DialogProps {
   open: boolean;
@@ -26,6 +27,7 @@ export function Dialog({
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const { mounted, state } = usePresence(open, 170);
+  const { messages } = useMosaicLocale();
 
   useFocusTrap(panelRef, mounted && open, onClose);
   useScrollLock(mounted);
@@ -58,11 +60,11 @@ export function Dialog({
               <Button
                 variant="ghost"
                 size="sm"
-                aria-label="Close dialog"
+                aria-label={messages.closeDialog}
                 onClick={onClose}
                 leftIcon={<X size={16} />}
               >
-                Close
+                {messages.dismiss}
               </Button>
             </div>
             <div className="ui-dialog__body">{children}</div>

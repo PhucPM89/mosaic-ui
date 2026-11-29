@@ -5,6 +5,7 @@ import { Portal } from './core/Portal';
 import { useOverlayEscape } from './core/overlayStack';
 import { useControllableState } from './core/useControllableState';
 import { useFloatingPosition } from './core/useFloatingPosition';
+import { useMosaicLocale } from './core/i18n';
 
 export interface TimePickerProps {
   label: string;
@@ -39,6 +40,7 @@ export function TimePicker({
   minuteStep = 15,
   disabled = false,
 }: TimePickerProps) {
+  const { messages } = useMosaicLocale();
   const [current, setCurrent] = useControllableState({
     value,
     defaultValue,
@@ -118,7 +120,7 @@ export function TimePicker({
               style={{ top: coords.top, left: coords.left }}
             >
               <div className="ui-timepicker__cols">
-                <div className="ui-timepicker__col" role="listbox" aria-label="Hour">
+                <div className="ui-timepicker__col" role="listbox" aria-label={messages.hour}>
                   {HOURS.map((h) => (
                     <button
                       key={h}
@@ -137,7 +139,7 @@ export function TimePicker({
                     </button>
                   ))}
                 </div>
-                <div className="ui-timepicker__col" role="listbox" aria-label="Minute">
+                <div className="ui-timepicker__col" role="listbox" aria-label={messages.minute}>
                   {minutes.map((m) => (
                     <button
                       key={m}

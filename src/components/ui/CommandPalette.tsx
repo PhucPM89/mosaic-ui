@@ -5,6 +5,7 @@ import { Portal } from './core/Portal';
 import { isComposingEvent } from './core/overlayStack';
 import { useFocusTrap, useScrollLock } from './core/useFocusTrap';
 import { usePresence } from './core/usePresence';
+import { useMosaicLocale } from './core/i18n';
 
 export interface CommandEntry {
   id: string;
@@ -24,9 +25,10 @@ export interface CommandPaletteProps {
 export function CommandPalette({
   open,
   onClose,
-  commands,
+  commands = [],
   placeholder = 'Jump to a component or action...',
 }: CommandPaletteProps) {
+  const { messages } = useMosaicLocale();
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -90,7 +92,7 @@ export function CommandPalette({
           ref={dialogRef}
           role="dialog"
           aria-modal="true"
-          aria-label="Command palette"
+          aria-label={messages.commandPalette}
           tabIndex={-1}
           data-state={state}
           className="ui-cmd-dialog"
@@ -106,11 +108,11 @@ export function CommandPalette({
               className="ui-cmd-input"
               value={query}
               placeholder={placeholder}
-              aria-label="Filter commands"
+              aria-label={messages.filterCommands}
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
-          <div className="ui-cmd-list" role="listbox" aria-label="Matching commands">
+          <div className="ui-cmd-list" role="listbox" aria-label={messages.matchingCommands}>
             {filtered.length === 0 ? (
               <div className="ui-select__empty">No matching commands</div>
             ) : (

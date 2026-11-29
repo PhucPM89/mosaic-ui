@@ -186,7 +186,7 @@ export function Calendar({
 
   return (
     <div className="ui-calendar-wrap">
-      <div className="ui-calendar" role="grid" aria-label="Calendar">
+      <div className="ui-calendar" role="grid" aria-label={messages.calendar}>
         <div className="ui-calendar__header">
           <button
             type="button"

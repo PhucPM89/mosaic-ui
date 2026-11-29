@@ -120,6 +120,50 @@ function renderTextBlocks(segment: string, keyPrefix: string): ReactNode[] {
       continue;
     }
 
+    if (
+      line.includes('|') &&
+      i + 1 < lines.length &&
+      /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1])
+    ) {
+      const splitRow = (row: string) =>
+        row
+          .trim()
+          .replace(/^\|/, '')
+          .replace(/\|$/, '')
+          .split('|')
+          .map((c) => c.trim());
+      const headers = splitRow(line);
+      i += 2;
+      const bodyRows: string[][] = [];
+      while (i < lines.length && lines[i].includes('|') && lines[i].trim() !== '') {
+        bodyRows.push(splitRow(lines[i]));
+        i++;
+      }
+      blocks.push(
+        <div key={`${keyPrefix}-tbl-${bIdx++}`} className="ui-table-wrap">
+          <table className="ui-table ui-table--compact">
+            <thead>
+              <tr>
+                {headers.map((h, hi) => (
+                  <th key={hi}>{renderInlineMarkdown(h)}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {bodyRows.map((row, ri) => (
+                <tr key={ri}>
+                  {headers.map((_h, ci) => (
+                    <td key={ci}>{renderInlineMarkdown(row[ci] ?? '')}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+      continue;
+    }
+
     const paraLines: string[] = [];
     while (
       i < lines.length &&
@@ -153,7 +197,23 @@ function renderSafeMarkdown(content: string): ReactNode[] {
   }
 
   if (lastIndex < content.length) {
-    parts.push(...renderTextBlocks(content.slice(lastIndex), `t${idx++}`));
+    const tail = content.slice(lastIndex);
+    // Support unclosed streaming code fence cleanly without layout flash
+    const unclosedMatch = tail.match(/^([\s\S]*?)```([a-zA-Z0-9_.-]*)\r?\n([\s\S]*)$/);
+    if (unclosedMatch) {
+      if (unclosedMatch[1]) {
+        parts.push(...renderTextBlocks(unclosedMatch[1], `t${idx++}`));
+      }
+      parts.push(
+        <CodeBlock
+          key={`code-stream-${idx++}`}
+          filename={unclosedMatch[2] || 'code'}
+          code={unclosedMatch[3]}
+        />
+      );
+    } else {
+      parts.push(...renderTextBlocks(tail, `t${idx++}`));
+    }
   }
   return parts;
 }

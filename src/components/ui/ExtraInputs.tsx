@@ -3,6 +3,7 @@ import { useId, useState, type KeyboardEvent } from 'react';
 import { Check, Pencil, Search, X } from 'lucide-react';
 import { useControllableState } from './core/useControllableState';
 import { isComposingEvent } from './core/overlayStack';
+import { useMosaicLocale } from './core/i18n';
 
 export interface SearchInputProps {
   label?: string;
@@ -23,6 +24,7 @@ export function SearchInput({
   placeholder = 'Search...',
   shortcutHint,
 }: SearchInputProps) {
+  const { messages } = useMosaicLocale();
   const [current, setCurrent] = useControllableState({
     value,
     defaultValue,
@@ -57,7 +59,7 @@ export function SearchInput({
         {current ? (
           <button
             type="button"
-            aria-label="Clear search"
+            aria-label={messages.clearSearch}
             className="ui-field__clear"
             onClick={() => setCurrent('')}
           >
@@ -84,6 +86,7 @@ export function EditableText({
   onSave,
   ariaLabel = 'Edit text',
 }: EditableTextProps) {
+  const { messages } = useMosaicLocale();
   const [current, setCurrent] = useControllableState({
     value,
     defaultValue,
@@ -121,7 +124,7 @@ export function EditableText({
         />
         <button
           type="button"
-          aria-label="Confirm edit"
+          aria-label={messages.confirmEdit}
           className="ui-field__clear"
           onMouseDown={(e) => e.preventDefault()}
           onClick={commit}

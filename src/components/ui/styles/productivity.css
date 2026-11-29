@@ -277,7 +277,7 @@
   display: inline-block;
   width: 7px;
   height: 15px;
-  margin-left: 3px;
+  margin-inline-start: 3px;
   vertical-align: middle;
   background-color: var(--accent);
   animation: ui-blink 0.9s steps(2, start) infinite;

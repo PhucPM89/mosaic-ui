@@ -274,8 +274,8 @@ export interface ToggleGroupProps<T extends string> {
 
 export function ToggleGroup<T extends string>({
   ariaLabel,
-  options,
-  value,
+  options = [],
+  value = [],
   onChange,
   size = 'sm',
 }: ToggleGroupProps<T>) {

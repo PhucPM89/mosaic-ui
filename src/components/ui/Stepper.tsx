@@ -1,5 +1,6 @@
 'use client';
 import { Check } from 'lucide-react';
+import { useMosaicLocale } from './core/i18n';
 
 export interface StepItem {
   id: string;
@@ -13,9 +14,10 @@ export interface StepperProps {
   onStepClick?: (index: number) => void;
 }
 
-export function Stepper({ steps, activeIndex, onStepClick }: StepperProps) {
+export function Stepper({ steps = [], activeIndex, onStepClick }: StepperProps) {
+  const { messages } = useMosaicLocale();
   return (
-    <ol className="ui-stepper" aria-label="Progress steps">
+    <ol className="ui-stepper" aria-label={messages.progressSteps}>
       {steps.map((step, idx) => {
         const completed = idx < activeIndex;
         const active = idx === activeIndex;

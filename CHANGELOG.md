@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.0
+
+### Hardening & Convergence Sprint (Zero-Crash Auto-Knobs, 100% RTL, Full I18n, 26/26 Browser WCAG)
+- Replaced regex-only Auto-Knobs metadata in `tools/vscode-mosaic` with single-source-of-truth AST registry resolution (`mosaic.registry.json` + consumer fallback) and shared Smart Fixture & Controlled-Prop Synthesizer (`tools/vscode-mosaic/src/fixtures.ts`), reducing Auto-Knobs mount crashes from `48/79` to **`0/79`** (verified automatically by Vitest).
+- Added **Pin** mode, **`LTR | RTL`** direction toggle, **JSON knob editor**, and live two-way controlled state binding to `tools/vscode-mosaic` (`mosaic-ui-preview-2.1.0.vsix`).
+- Hardened `StreamingMessage` Markdown to render **unclosed streaming code fences** without layout flash plus GFM tables (`src/components/ui/AgentUI.tsx`).
+- Fixed `DataTable` virtualized scroll reset on search/sort/page changes and added defensive array defaults across list-driven primitives (`ToggleGroup`, `SegmentedControl`, `Tabs`, `Select`, `RadioGroup`, `DataTable`, `CommandPalette`, `Stepper`, `Breadcrumbs`, `FilterBuilder`, `DiffViewer`).
+- Eliminated all remaining `18` physical directional CSS properties across `src/components/ui/styles/*.css` and added permanent RTL enforcement to `scripts/verify-architecture.mjs`.
+- Localized all `26` remaining English ARIA/UI strings across `Dialog`, `DatePicker`, `CommandPalette`, `Pagination`, `Breadcrumbs`, `ResizableSplit`, `Stepper`, `TimePicker`, `TreeView`, `ExtraInputs`, `Feedback`, `Productivity`, and `Select` via `MosaicI18nProvider`.
+- Expanded `scripts/verify-browser-a11y.mjs` from `4` to **all `26/26` component groups x Light & Dark (`52` surfaces)** with transitions disabled during measurement for zero timing flake.
+
 ## 2.0.0
 
 ### Pillar 4 — Enterprise I18n, Perceptual OKLCH, Safe Markdown, Virtualization & Real-Browser Contrast Gate

@@ -114,7 +114,7 @@
   font-size: var(--text-body);
   font-weight: 600;
   color: var(--text-primary);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: color var(--dur-fast) var(--ease-out);
 }
@@ -239,7 +239,7 @@
 }
 
 .ui-avatar-group > .ui-avatar:not(:first-child) {
-  margin-left: -10px;
+  margin-inline-start: -10px;
 }
 
 .ui-tag {

@@ -341,7 +341,8 @@ function extractPrimitivesAst(root, guides, subpathMap, examples) {
     const relSource = toPosix(relative(root, declSf.fileName));
     const modBase = basename(declSf.fileName, '.tsx');
     const isHook = name.startsWith('use');
-    const isUpper = /^[A-Z]/.test(name);
+    const isConstant = /^[A-Z0-9_]+$/.test(name);
+    const isUpper = /^[A-Z]/.test(name) && !isConstant;
     const kind = isHook ? 'hook' : isUpper ? 'component' : 'utility';
 
     const doc = ts.displayPartsToString(sym.getDocumentationComment(checker)).trim() || undefined;
@@ -578,7 +579,7 @@ const mdLines = [
   '> **Xem trực quan ngay trong VS Code / IDE hoặc GitHub — không cần chạy server.**',
   '>',
   '> **VS Code / Cursor / Antigravity**: Mở file này và nhấn `Ctrl+Shift+V` (`Cmd+Shift+V` trên macOS) để xem toàn bộ ảnh chụp thật của từng component kèm hướng dẫn song ngữ **English / Tiếng Việt**.',
-  '> **Live Editor Preview**: Cài [mosaic-ui-preview-1.5.0.vsix](../tools/vscode-mosaic/mosaic-ui-preview-1.5.0.vsix) hoặc mở trực tiếp [docs/workbench-offline.html](workbench-offline.html).',
+  '> **Live Editor Preview**: Cài [mosaic-ui-preview-2.1.0.vsix](../tools/vscode-mosaic/mosaic-ui-preview-2.1.0.vsix) hoặc mở trực tiếp [docs/workbench-offline.html](workbench-offline.html).',
   '',
   '## Quick Index / Mục lục nhanh',
   '',

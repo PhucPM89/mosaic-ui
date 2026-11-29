@@ -24,6 +24,8 @@ function resolveBrowserExecutable() {
 }
 
 const axeSource = readFileSync(resolve(rootDir, 'node_modules/axe-core/axe.min.js'), 'utf8');
+const registry = JSON.parse(readFileSync(resolve(rootDir, 'mosaic.registry.json'), 'utf8'));
+const allComponentIds = registry.components.map((c) => c.id);
 
 const viteServer = await createServer({
   root: rootDir,
@@ -46,50 +48,39 @@ const failures = [];
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 
-  for (const captureId of ['button', 'data-table', 'productivity-ai', 'extra-inputs']) {
+  for (const captureId of allComponentIds) {
     await page.goto(`${baseUrl}/?capture=${captureId}`, { waitUntil: 'networkidle' });
     await page.waitForSelector('[data-capture-stage]');
+    // Disable CSS transitions during measurement so surface flips are 100% deterministic
+    await page.addStyleTag({
+      content: '*, *::before, *::after { transition: none !important; animation: none !important; }',
+    });
     await page.addScriptTag({ content: axeSource });
 
-    const lightReport = await page.evaluate(async () => {
-      const stage = document.querySelector('[data-capture-stage]');
-      // @ts-expect-error axe injected globally
-      return window.axe.run(stage, { runOnly: ['wcag2a', 'wcag2aa'] });
-    });
+    for (const surface of ['light', 'dark']) {
+      await page.evaluate((s) => {
+        document.querySelector('[data-capture-stage]')?.setAttribute('data-surface', s);
+      }, surface);
 
-    if (lightReport.violations.length > 0) {
-      failures.push(
-        `[light:${captureId}] ${lightReport.violations
-          .map((v) => `${v.id} (${v.nodes.length}): ${v.help}`)
-          .join('; ')}`,
-      );
+      const report = await page.evaluate(async () => {
+        const stage = document.querySelector('[data-capture-stage]');
+        // @ts-expect-error axe injected globally
+        return window.axe.run(stage, { runOnly: ['wcag2a', 'wcag2aa'] });
+      });
+
+      if (report.violations.length > 0) {
+        failures.push(
+          `[${surface}:${captureId}] ${report.violations
+            .map((v) => `${v.id} (${v.nodes.length}): ${v.help}`)
+            .join('; ')}`,
+        );
+      }
     }
-
-    // Switch stage to dark surface and run full real-browser contrast check
-    await page.evaluate(() => {
-      const stage = document.querySelector('[data-capture-stage]');
-      stage?.setAttribute('data-surface', 'dark');
-    });
-    await page.waitForTimeout(80);
-
-    const darkReport = await page.evaluate(async () => {
-      const stage = document.querySelector('[data-capture-stage]');
-      // @ts-expect-error axe injected globally
-      return window.axe.run(stage, { runOnly: ['wcag2a', 'wcag2aa'] });
-    });
-
-    if (darkReport.violations.length > 0) {
-      failures.push(
-        `[dark:${captureId}] ${darkReport.violations
-          .map((v) => `${v.id} (${v.nodes.length}): ${v.help}`)
-          .join('; ')}`,
-      );
-    }
-
-    console.log(
-      `Browser WCAG AA + color-contrast OK (${captureId}): light=${lightReport.violations.length} violations, dark=${darkReport.violations.length} violations`,
-    );
   }
+
+  console.log(
+    `Full-Matrix Browser WCAG AA + color-contrast checked: ${allComponentIds.length} groups x 2 surfaces (${allComponentIds.length * 2} surfaces).`,
+  );
 
   // Mobile 375px Portal Dialog viewport bounds check
   await page.setViewportSize({ width: 375, height: 812 });
@@ -111,9 +102,9 @@ try {
 }
 
 if (failures.length > 0) {
-  console.error('Browser A11y / Contrast gate FAILED:');
+  console.error(`Browser A11y / Contrast gate FAILED (${failures.length}):`);
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 }
 
-console.log('Real-browser WCAG AA contrast + mobile viewport gate PASSED.');
+console.log('Full 26-component WCAG AA contrast + mobile viewport gate PASSED.');

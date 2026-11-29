@@ -2,6 +2,7 @@
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ChevronRight, File, Folder, FolderOpen } from 'lucide-react';
 import { useControllableState } from './core/useControllableState';
+import { useMosaicLocale } from './core/i18n';
 
 export interface TreeNode {
   id: string;
@@ -82,6 +83,7 @@ export function TreeView({
       if (next !== null) onSelect?.(next);
     },
   });
+  const { messages } = useMosaicLocale();
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(defaultExpandedIds));
   const rowRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -140,7 +142,7 @@ export function TreeView({
   };
 
   return (
-    <div role="tree" aria-label="Hierarchy" className="ui-tree">
+    <div role="tree" aria-label={messages.hierarchy} className="ui-tree">
       {visible.map((item, idx) => {
         const isExpanded =
           item.hasChildren &&

@@ -1,6 +1,7 @@
 'use client';
 import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { useControllableState } from './core/useControllableState';
+import { useMosaicLocale } from './core/i18n';
 
 export interface ResizableSplitProps {
   left: ReactNode;
@@ -23,6 +24,7 @@ export function ResizableSplit({
   maxRatio = 75,
   height = 320,
 }: ResizableSplitProps) {
+  const { messages } = useMosaicLocale();
   const [currentRatio, setCurrentRatio] = useControllableState({
     value: ratio,
     defaultValue: defaultRatio,
@@ -75,7 +77,7 @@ export function ResizableSplit({
         role="separator"
         tabIndex={0}
         aria-orientation="vertical"
-        aria-label="Resize panels"
+        aria-label={messages.resizePanels}
         aria-valuemin={minRatio}
         aria-valuemax={maxRatio}
         aria-valuenow={currentRatio}

@@ -180,7 +180,7 @@
   font-size: var(--text-body);
   color: var(--text-primary);
   cursor: pointer;
-  text-align: left;
+  text-align: start;
   transition:
     border-color var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-fast) var(--ease-out);
@@ -258,7 +258,7 @@
   background: transparent;
   color: var(--text-primary);
   font-size: var(--text-body);
-  text-align: left;
+  text-align: start;
   cursor: pointer;
   transition: background-color var(--dur-fast) var(--ease-out);
 }
@@ -962,7 +962,7 @@
   border: none;
   background: transparent;
   padding: 0;
-  text-align: left;
+  text-align: start;
   font-size: var(--text-body);
   color: var(--text-primary);
   cursor: pointer;

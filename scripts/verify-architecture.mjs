@@ -20,6 +20,13 @@ function checkCssPurity(filePath) {
     if (/transition\s*:\s*all\b/i.test(line)) {
       failures.push(`${rel}:${idx + 1} uses "transition: all" (list explicit properties instead)`);
     }
+    if (
+      /\b(margin-left|margin-right|padding-left|padding-right|border-left|border-right|border-top-left-radius|border-top-right-radius|border-bottom-left-radius|border-bottom-right-radius|text-align:\s*(left|right))\b/.test(
+        line,
+      )
+    ) {
+      failures.push(`${rel}:${idx + 1} uses physical directional CSS (use logical inline-start/end for RTL)`);
+    }
   });
 }
 

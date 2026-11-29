@@ -1,13 +1,24 @@
+import { createElement } from 'react';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import * as MosaicUI from '..';
 import {
+  ConfirmProvider,
   DataTable,
   DatePicker,
+  Dialog,
   MosaicI18nProvider,
+  Pagination,
   StreamingMessage,
+  ToastProvider,
+  ToggleGroup,
   ToolCallCard,
+  TooltipProvider,
 } from '..';
+import { buildSafeRuntimeProps } from '../../../../tools/vscode-mosaic/src/fixtures';
 
 describe('v2.0 Enterprise I18n, Safe Markdown & Virtualization', () => {
   it('localizes DatePicker, DataTable, and AgentUI labels via MosaicI18nProvider', async () => {
@@ -100,5 +111,112 @@ describe('v2.0 Enterprise I18n, Safe Markdown & Virtualization', () => {
 
     expect(screen.getByText('Service 5000')).toBeInTheDocument();
     expect(container.querySelectorAll('tbody tr').length).toBeLessThan(35);
+  });
+
+  it('renders unclosed streaming code fences and GFM tables cleanly in StreamingMessage', () => {
+    const partial = [
+      '| Metric | Value |',
+      '| --- | --- |',
+      '| Tests | **49+** |',
+      '',
+      '```tsx',
+      'export function Live() {',
+      '  return <button>Streaming',
+    ].join('\n');
+
+    render(<StreamingMessage role="assistant" streaming content={partial} />);
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(screen.getByText('49+').tagName).toBe('STRONG');
+    expect(screen.getByText(/return <button>Streaming/)).toBeInTheDocument();
+  });
+
+  it('resets DataTable virtualized scrollTop when filter query changes and guards undefined options in ToggleGroup', async () => {
+    const user = userEvent.setup();
+    const bigRows = Array.from({ length: 1000 }, (_, i) => ({
+      id: `r-${i}`,
+      name: i === 2 ? 'SpecialTarget' : `Row ${i}`,
+    }));
+
+    const { container } = render(
+      <>
+        <DataTable
+          rows={bigRows}
+          columns={[{ key: 'name', header: 'Name', render: (r) => r.name }]}
+          getRowKey={(r) => r.id}
+          searchable
+          virtualized
+          rowHeight={40}
+          viewportHeight={200}
+        />
+        <ToggleGroup
+          ariaLabel="Empty safe group"
+          options={undefined as never}
+          value={undefined as never}
+          onChange={vi.fn()}
+        />
+      </>
+    );
+
+    const scroller = container.querySelector('.ui-table-wrap--virtual') as HTMLDivElement;
+    scroller.scrollTop = 500 * 40;
+    fireEvent.scroll(scroller);
+
+    await user.type(screen.getByPlaceholderText('Search table...'), 'SpecialTarget');
+    expect(scroller.scrollTop).toBe(0);
+    expect(screen.getByText('SpecialTarget')).toBeInTheDocument();
+  });
+
+  it('localizes Dialog and Pagination labels under MosaicI18nProvider locale="vi"', () => {
+    render(
+      <MosaicI18nProvider locale="vi">
+        <Dialog open title="Xác nhận" onClose={vi.fn()}>
+          Nội dung
+        </Dialog>
+        <Pagination page={2} totalPages={5} onPageChange={vi.fn()} />
+      </MosaicI18nProvider>
+    );
+
+    expect(screen.getByRole('button', { name: 'Đóng hộp thoại' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Phân trang' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Trang trước' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Trang sau' })).toBeInTheDocument();
+  });
+
+  it('mounts ALL exported React components via Auto-Knobs fixture synthesizer with ZERO crashes', () => {
+    const registry = JSON.parse(readFileSync(resolve(process.cwd(), 'mosaic.registry.json'), 'utf8')) as {
+      primitives: Array<{ name: string; kind: string }>;
+    };
+    const components = registry.primitives.filter((p) => p.kind === 'component');
+    expect(components.length).toBeGreaterThanOrEqual(75);
+
+    const crashed: string[] = [];
+    for (const meta of components) {
+      const Comp = (MosaicUI as Record<string, unknown>)[meta.name];
+      if (!Comp) continue;
+      try {
+        const built = buildSafeRuntimeProps(meta.name, [], {}, {
+          createElement: createElement as never,
+          iconElement: createElement('span', { 'aria-hidden': true }, '*'),
+          onUpdateValue: () => {},
+        });
+        const el =
+          built.children !== undefined
+            ? createElement(Comp as never, built.props, built.children as never)
+            : createElement(Comp as never, built.props);
+        render(
+          <TooltipProvider>
+            <ToastProvider>
+              <ConfirmProvider>{el}</ConfirmProvider>
+            </ToastProvider>
+          </TooltipProvider>
+        );
+      } catch (err) {
+        crashed.push(`${meta.name}: ${err instanceof Error ? err.message : String(err)}`);
+      } finally {
+        cleanup();
+      }
+    }
+
+    expect(crashed).toEqual([]);
   });
 });

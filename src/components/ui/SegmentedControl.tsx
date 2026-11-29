@@ -18,7 +18,7 @@ export interface SegmentedControlProps<T extends string> {
 
 export function SegmentedControl<T extends string>({
   ariaLabel,
-  options,
+  options = [],
   value,
   onChange,
   size = 'md',
