@@ -11,7 +11,7 @@ export { Portal, type PortalProps } from '../core/Portal';
 export { Slot, type SlotProps } from '../core/Slot';
 export { useControllableState } from '../core/useControllableState';
 export { useFloatingPosition, type FloatingCoords, type FloatingPlacement } from '../core/useFloatingPosition';
-export { useFocusTrap, useScrollLock } from '../core/useFocusTrap';
+export { useBackgroundInert, useFocusTrap, useScrollLock } from '../core/useFocusTrap';
 export { usePresence, type PresenceState } from '../core/usePresence';
 export { useFormReset } from '../core/useFormReset';
 export { isComposingEvent, useOverlayEscape } from '../core/overlayStack';

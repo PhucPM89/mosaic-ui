@@ -1,15 +1,15 @@
 'use client';
-import { useId, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { X } from 'lucide-react';
 import { Button } from './Button';
 import { Portal } from './core/Portal';
-import { useFocusTrap, useScrollLock } from './core/useFocusTrap';
-import { usePresence } from './core/usePresence';
 import { useMosaicLocale } from './core/i18n';
+import { useDialog } from './primitives/useDialog';
 
 export interface DialogProps {
   open: boolean;
   title: string;
+  description?: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
@@ -19,54 +19,58 @@ export interface DialogProps {
 export function Dialog({
   open,
   title,
+  description,
   onClose,
   children,
   footer,
   variant = 'modal',
 }: DialogProps) {
-  const titleId = useId();
-  const panelRef = useRef<HTMLDivElement>(null);
-  const { mounted, state } = usePresence(open, 170);
   const { messages } = useMosaicLocale();
-
-  useFocusTrap(panelRef, mounted && open, onClose);
-  useScrollLock(mounted);
+  const {
+    mounted,
+    getBackdropProps,
+    getDialogProps,
+    getTitleProps,
+    getDescriptionProps,
+    getCloseButtonProps,
+  } = useDialog({
+    open,
+    onClose,
+    hasDescription: Boolean(description),
+  });
 
   if (!mounted) return null;
 
   return (
     <Portal>
       <div
-        data-state={state}
+        {...getBackdropProps()}
         className={`ui-backdrop ${variant === 'drawer' ? 'ui-backdrop--drawer' : ''}`.trim()}
-        onMouseDown={(e) => {
-          if (e.target === e.currentTarget) onClose();
-        }}
       >
         <div
-          ref={panelRef}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={titleId}
-          tabIndex={-1}
-          data-state={state}
+          {...getDialogProps()}
           className={variant === 'drawer' ? 'ui-drawer' : 'ui-dialog'}
         >
           <div>
             <div className="ui-dialog__header">
-              <h3 id={titleId} className="ui-dialog__title">
+              <h3 {...getTitleProps()} className="ui-dialog__title">
                 {title}
               </h3>
               <Button
+                {...getCloseButtonProps()}
                 variant="ghost"
                 size="sm"
                 aria-label={messages.closeDialog}
-                onClick={onClose}
                 leftIcon={<X size={16} />}
               >
                 {messages.dismiss}
               </Button>
             </div>
+            {description && (
+              <p {...getDescriptionProps()} className="ui-dialog__desc">
+                {description}
+              </p>
+            )}
             <div className="ui-dialog__body">{children}</div>
           </div>
           {footer && <div className="ui-dialog__footer">{footer}</div>}

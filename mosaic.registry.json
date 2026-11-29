@@ -1,7 +1,7 @@
 {
   "$schema": "https://mosaic-ui.dev/schema/registry.v2.json",
   "name": "@mosaic/ui",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "Agent-native, token-driven React 18/19 UI primitives and bilingual workbench with zero runtime CSS-in-JS.",
   "reactPeer": "^18.0.0 || ^19.0.0",
   "stylesImport": "@mosaic/ui/styles.css",
@@ -1507,7 +1507,7 @@
         {
           "name": "label",
           "type": "string",
-          "required": true
+          "required": false
         },
         {
           "name": "value",
@@ -2257,7 +2257,13 @@
         {
           "name": "checked",
           "type": "boolean",
-          "required": true
+          "required": false
+        },
+        {
+          "name": "defaultChecked",
+          "type": "boolean",
+          "required": false,
+          "defaultValue": "false"
         },
         {
           "name": "indeterminate",
@@ -2274,7 +2280,7 @@
         {
           "name": "onChange",
           "type": "(checked: boolean) => void",
-          "required": true
+          "required": false
         }
       ],
       "example": "import { Switch, Checkbox, RadioGroup } from '@mosaic/ui';\n\n<Switch label=\"Save draft automatically\" checked={{autoSave}} onChange={setAutoSave} />\n<RadioGroup name=\"digest\" ariaLabel=\"Digest cadence\" value=\"{cadence}\" onChange={setCadence} options={options} />"
@@ -2311,12 +2317,17 @@
         {
           "name": "value",
           "type": "T",
-          "required": true
+          "required": false
+        },
+        {
+          "name": "defaultValue",
+          "type": "T",
+          "required": false
         },
         {
           "name": "onChange",
           "type": "(value: T) => void",
-          "required": true
+          "required": false
         }
       ],
       "example": "import { Switch, Checkbox, RadioGroup } from '@mosaic/ui';\n\n<Switch label=\"Save draft automatically\" checked={{autoSave}} onChange={setAutoSave} />\n<RadioGroup name=\"digest\" ariaLabel=\"Digest cadence\" value=\"{cadence}\" onChange={setCadence} options={options} />"
@@ -2357,7 +2368,13 @@
         {
           "name": "checked",
           "type": "boolean",
-          "required": true
+          "required": false
+        },
+        {
+          "name": "defaultChecked",
+          "type": "boolean",
+          "required": false,
+          "defaultValue": "false"
         },
         {
           "name": "disabled",
@@ -2368,7 +2385,7 @@
         {
           "name": "onChange",
           "type": "(checked: boolean) => void",
-          "required": true
+          "required": false
         }
       ],
       "example": "import { Switch, Checkbox, RadioGroup } from '@mosaic/ui';\n\n<Switch label=\"Save draft automatically\" checked={{autoSave}} onChange={setAutoSave} />\n<RadioGroup name=\"digest\" ariaLabel=\"Digest cadence\" value=\"{cadence}\" onChange={setCadence} options={options} />"
@@ -2497,6 +2514,11 @@
           "name": "title",
           "type": "string",
           "required": true
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false
         },
         {
           "name": "onClose",
@@ -4360,7 +4382,7 @@
       "imports": [
         "@mosaic/ui"
       ],
-      "description": "Headless dialog/modal behavior hook (zero styling).\nManages presence lifecycle, LIFO Escape dismissal, Tab focus trap, body scroll lock,\nand WCAG ARIA attributes so consumers can style with Tailwind v4 or any CSS system."
+      "description": "Headless dialog/modal behavior hook (zero styling).\nManages presence lifecycle, LIFO Escape dismissal, Tab focus trap, body scroll lock,\nref-counted background `inert` isolation, and WCAG ARIA attributes."
     },
     {
       "name": "useListbox",

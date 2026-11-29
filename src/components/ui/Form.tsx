@@ -4,6 +4,7 @@ import {
   forwardRef,
   isValidElement,
   useId,
+  useMemo,
   type FieldsetHTMLAttributes,
   type HTMLAttributes,
   type ReactElement,
@@ -11,6 +12,7 @@ import {
 } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { useMosaicLocale } from './core/i18n';
+import { FieldContext, type FieldContextValue } from './core/fieldContext';
 
 export interface FieldProps {
   label: string;
@@ -42,7 +44,18 @@ export function Field({
   const errId = error ? `${controlId}-err` : undefined;
   const describedBy = [descId, errId].filter(Boolean).join(' ') || undefined;
 
-  const enhancedChild = isValidElement(children)
+  const ctxValue = useMemo<FieldContextValue>(
+    () => ({
+      controlId,
+      describedBy,
+      invalid: Boolean(error),
+      required,
+      disabled,
+    }),
+    [controlId, describedBy, disabled, error, required],
+  );
+
+  const enhancedChild = isValidElement(children) && typeof children.type === 'string'
     ? cloneElement(
         children as ReactElement<{
           id?: string;
@@ -67,27 +80,29 @@ export function Field({
     : children;
 
   return (
-    <div className="ui-field" data-invalid={error ? 'true' : undefined}>
-      <label htmlFor={controlId} className="ui-field__label">
-        <span>{label}</span>
-        {required && (
-          <span className="ui-field__required" aria-hidden="true">
-            *
+    <FieldContext.Provider value={ctxValue}>
+      <div className="ui-field" data-invalid={error ? 'true' : undefined}>
+        <label htmlFor={controlId} className="ui-field__label">
+          <span>{label}</span>
+          {required && (
+            <span className="ui-field__required" aria-hidden="true">
+              *
+            </span>
+          )}
+        </label>
+        {description && (
+          <span id={descId} className="ui-field__hint">
+            {description}
           </span>
         )}
-      </label>
-      {description && (
-        <span id={descId} className="ui-field__hint">
-          {description}
-        </span>
-      )}
-      {enhancedChild}
-      {error && (
-        <span id={errId} role="alert" className="ui-field__error">
-          {error}
-        </span>
-      )}
-    </div>
+        {enhancedChild}
+        {error && (
+          <span id={errId} role="alert" className="ui-field__error">
+            {error}
+          </span>
+        )}
+      </div>
+    </FieldContext.Provider>
   );
 }
 

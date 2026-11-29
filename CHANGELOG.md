@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.1.0
+
+### Zero-Drift Architecture (Unified Headless -> Styled, True preserveModules Tree-Shaking, Modal `inert` & FieldContext)
+- **Single-Source-of-Truth Headless Layer**: Refactored styled `Dialog` and `Slider` to consume `useDialog` and `useSlider` directly (zero duplicated presence, focus-trap, RTL pointer/keyboard, or reset logic).
+- **Modal Background `inert` Isolation**: Added ref-counted `useBackgroundInert` (`src/components/ui/core/useFocusTrap.ts`) inside `useDialog` so open modals (including nested stacked dialogs) isolate background DOM subtrees with `inert` + `aria-hidden="true"`, plus `description` -> `aria-describedby` support on `Dialog`.
+- **True Module-Level Tree-Shaking & Transitive Bundle Gate**: Enabled `preserveModules: true` in `vite.lib.config.ts` (eliminating the `58.7 KB` coalesced `Form` chunk so importing individual components pulls only their own module) and upgraded `scripts/verify-size.mjs` to measure **total transitive gzip size** across the full local ESM dependency graph of each entrypoint.
+- **`FieldContext` & Uncontrolled `SelectionControls`**: Added `FieldContext` (`src/components/ui/core/fieldContext.ts`) so `<Field>` composes natively with `TextField` and `Select` with zero duplicate `<label>` elements, and upgraded `Checkbox`, `Switch`, and `RadioGroup` with `defaultChecked`/`defaultValue` + `useFormReset` for full uncontrolled native `<form>` support.
+- **Compact MCP Registry Index & Real Vite Consumer Smoke Build**: Added `mosaic://registry/index` (~10x smaller LLM index) to `bin/mosaic-mcp.mjs`, upgraded `scripts/verify-consumer-smoke.mjs` to run a **real `vite build`** against the packed NPM tarball, and added direct unit tests covering all 11 previously untested components (`src/components/ui/__tests__/v31.test.tsx`).
+
 ## 3.0.0
 
 ### Phase 3 — AI-Native UI Ecosystem, Headless Primitives, MCP Server v2 & Release Pipeline

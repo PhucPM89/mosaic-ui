@@ -1,6 +1,6 @@
 'use client';
 import { useId, useRef, type HTMLAttributes, type MouseEvent, type RefObject } from 'react';
-import { useFocusTrap, useScrollLock } from '../core/useFocusTrap';
+import { useBackgroundInert, useFocusTrap, useScrollLock } from '../core/useFocusTrap';
 import { usePresence, type PresenceState } from '../core/usePresence';
 
 export interface UseDialogOptions {
@@ -8,6 +8,7 @@ export interface UseDialogOptions {
   onClose: () => void;
   exitDurationMs?: number;
   closeOnBackdropClick?: boolean;
+  hasDescription?: boolean;
   dialogRef?: RefObject<HTMLDivElement | null>;
 }
 
@@ -23,6 +24,7 @@ export interface UseDialogReturn {
     role: 'dialog';
     'aria-modal': true;
     'aria-labelledby': string;
+    'aria-describedby'?: string;
     tabIndex: number;
     'data-state': PresenceState;
   };
@@ -34,13 +36,14 @@ export interface UseDialogReturn {
 /**
  * Headless dialog/modal behavior hook (zero styling).
  * Manages presence lifecycle, LIFO Escape dismissal, Tab focus trap, body scroll lock,
- * and WCAG ARIA attributes so consumers can style with Tailwind v4 or any CSS system.
+ * ref-counted background `inert` isolation, and WCAG ARIA attributes.
  */
 export function useDialog({
   open,
   onClose,
   exitDurationMs = 170,
   closeOnBackdropClick = true,
+  hasDescription = false,
   dialogRef,
 }: UseDialogOptions): UseDialogReturn {
   const internalRef = useRef<HTMLDivElement>(null);
@@ -51,6 +54,7 @@ export function useDialog({
 
   useFocusTrap(panelRef, mounted && open, onClose);
   useScrollLock(mounted);
+  useBackgroundInert(panelRef, mounted && open);
 
   return {
     mounted,
@@ -71,6 +75,7 @@ export function useDialog({
       role: 'dialog',
       'aria-modal': true,
       'aria-labelledby': titleId,
+      ...(hasDescription ? { 'aria-describedby': descriptionId } : {}),
       tabIndex: -1,
       'data-state': state,
     }),

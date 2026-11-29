@@ -224,6 +224,40 @@ export function ConsumerApp() {
     stdio: 'pipe',
   });
   console.log('NPM packed tarball subpath imports + TypeScript strict check PASSED.');
+
+  // 3. Real Vite production bundle build on installed tarball (proves ESM resolution + CSS + tree-shaking)
+  writeFileSync(
+    join(npmProj, 'index.html'),
+    '<!doctype html><html><body><div id="root"></div><script type="module" src="/main.tsx"></script></body></html>',
+  );
+  writeFileSync(
+    join(npmProj, 'main.tsx'),
+    `import '@mosaic/ui/styles.css';
+import { createRoot } from 'react-dom/client';
+import { ConsumerApp } from './consumer';
+createRoot(document.getElementById('root')!).render(<ConsumerApp />);
+`,
+  );
+  const viteMod = await import('vite');
+  await viteMod.build({
+    root: npmProj,
+    logLevel: 'silent',
+    resolve: {
+      alias: {
+        react: resolve(rootDir, 'node_modules/react'),
+        'react-dom': resolve(rootDir, 'node_modules/react-dom'),
+        'lucide-react': resolve(rootDir, 'node_modules/lucide-react'),
+      },
+    },
+    build: {
+      outDir: join(npmProj, 'dist'),
+      emptyOutDir: true,
+    },
+  });
+  if (!existsSync(join(npmProj, 'dist/index.html'))) {
+    throw new Error('Vite consumer smoke build did not emit dist/index.html');
+  }
+  console.log('Real Vite consumer production bundle build on packed tarball PASSED.');
 } finally {
   if (tarballPath && existsSync(tarballPath)) {
     rmSync(tarballPath, { force: true });

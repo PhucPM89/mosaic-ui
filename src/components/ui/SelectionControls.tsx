@@ -2,6 +2,8 @@
 import { forwardRef, useEffect, useId, useRef, type ReactElement, type Ref } from 'react';
 import { Check, Minus } from 'lucide-react';
 import { mergeRefs } from './core/mergeRefs';
+import { useControllableState } from './core/useControllableState';
+import { useFormReset } from './core/useFormReset';
 
 export interface CheckboxProps {
   label: string;
@@ -9,10 +11,11 @@ export interface CheckboxProps {
   value?: string;
   ariaLabel?: string;
   description?: string;
-  checked: boolean;
+  checked?: boolean;
+  defaultChecked?: boolean;
   indeterminate?: boolean;
   disabled?: boolean;
-  onChange: (checked: boolean) => void;
+  onChange?: (checked: boolean) => void;
 }
 
 export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox(
@@ -23,14 +26,23 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
     ariaLabel,
     description,
     checked,
+    defaultChecked = false,
     indeterminate = false,
     disabled = false,
     onChange,
   },
   ref
 ) {
+  const initialRef = useRef(defaultChecked);
+  const [isChecked, setIsChecked] = useControllableState<boolean>({
+    value: checked,
+    defaultValue: defaultChecked,
+    onChange,
+  });
   const inputRef = useRef<HTMLInputElement>(null);
   const id = useId();
+
+  useFormReset(inputRef, () => setIsChecked(initialRef.current));
 
   useEffect(() => {
     if (inputRef.current) {
@@ -38,7 +50,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
     }
   }, [indeterminate]);
 
-  const active = checked || indeterminate;
+  const active = isChecked || indeterminate;
 
   return (
     <label
@@ -52,14 +64,14 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
         value={value}
         type="checkbox"
         aria-label={ariaLabel}
-        checked={checked}
+        checked={isChecked}
         disabled={disabled}
-        aria-checked={indeterminate ? 'mixed' : checked}
-        onChange={(e) => onChange(e.target.checked)}
+        aria-checked={indeterminate ? 'mixed' : isChecked}
+        onChange={(e) => setIsChecked(e.target.checked)}
         className="ui-check-input"
       />
       <span className={`ui-checkbox ${active ? 'ui-checkbox--checked' : ''}`.trim()} aria-hidden="true">
-        {indeterminate ? <Minus size={12} strokeWidth={2.5} /> : checked ? <Check size={12} strokeWidth={2.5} /> : null}
+        {indeterminate ? <Minus size={12} strokeWidth={2.5} /> : isChecked ? <Check size={12} strokeWidth={2.5} /> : null}
       </span>
       {(label || description) && (
         <span className="ui-control-text">
@@ -76,9 +88,10 @@ export interface SwitchProps {
   name?: string;
   value?: string;
   description?: string;
-  checked: boolean;
+  checked?: boolean;
+  defaultChecked?: boolean;
   disabled?: boolean;
-  onChange: (checked: boolean) => void;
+  onChange?: (checked: boolean) => void;
 }
 
 export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
@@ -88,12 +101,22 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
     value,
     description,
     checked,
+    defaultChecked = false,
     disabled = false,
     onChange,
   },
   ref
 ) {
+  const initialRef = useRef(defaultChecked);
+  const [isChecked, setIsChecked] = useControllableState<boolean>({
+    value: checked,
+    defaultValue: defaultChecked,
+    onChange,
+  });
+  const inputRef = useRef<HTMLInputElement>(null);
   const id = useId();
+
+  useFormReset(inputRef, () => setIsChecked(initialRef.current));
 
   return (
     <label
@@ -101,18 +124,18 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
       className={`ui-check-row ${disabled ? 'ui-check-row--disabled' : ''}`.trim()}
     >
       <input
-        ref={ref}
+        ref={mergeRefs(inputRef, ref)}
         id={id}
         name={name}
         value={value}
         type="checkbox"
         role="switch"
-        checked={checked}
+        checked={isChecked}
         disabled={disabled}
-        onChange={(e) => onChange(e.target.checked)}
+        onChange={(e) => setIsChecked(e.target.checked)}
         className="ui-check-input"
       />
-      <span className={`ui-switch ${checked ? 'ui-switch--checked' : ''}`.trim()} aria-hidden="true">
+      <span className={`ui-switch ${isChecked ? 'ui-switch--checked' : ''}`.trim()} aria-hidden="true">
         <span className="ui-switch__thumb" />
       </span>
       <span className="ui-control-text">
@@ -134,8 +157,9 @@ export interface RadioGroupProps<T extends string> {
   name: string;
   ariaLabel: string;
   options: readonly RadioOption<T>[];
-  value: T;
-  onChange: (value: T) => void;
+  value?: T;
+  defaultValue?: T;
+  onChange?: (value: T) => void;
 }
 
 function RadioGroupInner<T extends string>(
@@ -144,14 +168,26 @@ function RadioGroupInner<T extends string>(
     ariaLabel,
     options = [],
     value,
+    defaultValue,
     onChange,
   }: RadioGroupProps<T>,
   ref: Ref<HTMLDivElement>
 ) {
+  const fallbackVal = (defaultValue ?? options[0]?.value ?? '') as T;
+  const initialRef = useRef<T>(fallbackVal);
+  const [selected, setSelected] = useControllableState<T>({
+    value,
+    defaultValue: fallbackVal,
+    onChange,
+  });
+  const groupRef = useRef<HTMLDivElement>(null);
+
+  useFormReset(groupRef, () => setSelected(initialRef.current));
+
   return (
-    <div ref={ref} role="radiogroup" aria-label={ariaLabel} className="ui-radio-group">
+    <div ref={mergeRefs(groupRef, ref)} role="radiogroup" aria-label={ariaLabel} className="ui-radio-group">
       {options.map((opt) => {
-        const checked = opt.value === value;
+        const checked = opt.value === selected;
         return (
           <label
             key={opt.value}
@@ -165,7 +201,7 @@ function RadioGroupInner<T extends string>(
               value={opt.value}
               checked={checked}
               disabled={opt.disabled}
-              onChange={() => onChange(opt.value)}
+              onChange={() => setSelected(opt.value)}
               className="ui-check-input"
             />
             <span className="ui-radio-dot" aria-hidden="true" />

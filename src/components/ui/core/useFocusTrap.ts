@@ -109,3 +109,62 @@ export function useScrollLock(active: boolean) {
     };
   }, [active]);
 }
+
+const inertRefCounts = new WeakMap<Element, number>();
+const savedAriaHidden = new WeakMap<Element, string | null>();
+const savedInert = new WeakMap<Element, boolean>();
+
+/**
+ * Ref-counted background isolation for modal dialogs.
+ * Marks sibling subtrees of the active modal portal as `inert` + `aria-hidden="true"`
+ * so screen reader virtual cursors cannot escape an open dialog, while supporting nested modals.
+ */
+export function useBackgroundInert(
+  containerRef: RefObject<HTMLElement | null>,
+  active: boolean
+) {
+  useEffect(() => {
+    if (!active || typeof document === 'undefined') return;
+    const container = containerRef.current;
+    if (!container) return;
+
+    const locked: Element[] = [];
+    for (const child of Array.from(document.body.children)) {
+      if (
+        child.contains(container) ||
+        child.tagName === 'SCRIPT' ||
+        child.tagName === 'STYLE' ||
+        child.tagName === 'LINK'
+      ) {
+        continue;
+      }
+      const prevCount = inertRefCounts.get(child) ?? 0;
+      if (prevCount === 0) {
+        savedAriaHidden.set(child, child.getAttribute('aria-hidden'));
+        savedInert.set(child, child.hasAttribute('inert'));
+        child.setAttribute('aria-hidden', 'true');
+        child.setAttribute('inert', '');
+      }
+      inertRefCounts.set(child, prevCount + 1);
+      locked.push(child);
+    }
+
+    return () => {
+      for (const child of locked) {
+        const nextCount = Math.max(0, (inertRefCounts.get(child) ?? 1) - 1);
+        inertRefCounts.set(child, nextCount);
+        if (nextCount === 0) {
+          const origHidden = savedAriaHidden.get(child);
+          if (origHidden === null || origHidden === undefined) {
+            child.removeAttribute('aria-hidden');
+          } else {
+            child.setAttribute('aria-hidden', origHidden);
+          }
+          if (!savedInert.get(child)) {
+            child.removeAttribute('inert');
+          }
+        }
+      }
+    };
+  }, [active, containerRef]);
+}

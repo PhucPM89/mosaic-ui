@@ -111,7 +111,7 @@ describe('Agent-Native AST Registry v2 & Stdio MCP Server', () => {
     expect(storyPayload.mode).toBe('story');
     expect(storyPayload.entryModule).toBe('src/components/ui/AgentUI.preview.tsx');
     expect(storyPayload.compileError).toBeNull();
-    expect(Object.keys(storyPayload.modules).length).toBeLessThan(20);
+    expect(Object.keys(storyPayload.modules).length).toBeLessThan(25);
 
     // 2. Catalog mode inside mosaic-ui repo
     const catalogPayload = buildLivePreviewPayload(root, resolve(root, 'src/components/ui/Button.tsx'));

@@ -18,6 +18,7 @@ import { useFloatingPosition } from './core/useFloatingPosition';
 import { useMosaicLocale } from './core/i18n';
 import { useFormReset } from './core/useFormReset';
 import { mergeRefs } from './core/mergeRefs';
+import { useFieldContext } from './core/fieldContext';
 
 export interface SelectOption<T extends string = string> {
   value: T;
@@ -56,7 +57,10 @@ function SelectInner<T extends string = string>(
   }: SelectProps<T>,
   ref: Ref<HTMLButtonElement>
 ) {
+  const fieldCtx = useFieldContext();
   const { messages } = useMosaicLocale();
+  const effectiveDisabled = disabled || Boolean(fieldCtx?.disabled);
+  const effectiveInvalid = Boolean(error) || Boolean(fieldCtx?.invalid);
   const initialRef = useRef<T | ''>(defaultValue);
   const resolvedPlaceholder = placeholder ?? messages.chooseOption;
   const [currentValue, setCurrentValue] = useControllableState<T | ''>({
@@ -201,10 +205,12 @@ function SelectInner<T extends string = string>(
     }
   };
 
+  const resolvedTriggerId = fieldCtx?.controlId ?? triggerId;
+
   return (
     <div className="ui-field">
       {label && (
-        <label htmlFor={triggerId} className="ui-field__label">
+        <label htmlFor={resolvedTriggerId} className="ui-field__label">
           {label}
         </label>
       )}
@@ -212,10 +218,12 @@ function SelectInner<T extends string = string>(
       <div className="ui-select" onKeyDown={handleKeyDown}>
         <button
           ref={mergeRefs(triggerRef, ref)}
-          id={triggerId}
+          id={resolvedTriggerId}
           type="button"
-          disabled={disabled}
-          aria-label={!label ? ariaLabel : undefined}
+          disabled={effectiveDisabled}
+          aria-label={!label && !fieldCtx ? ariaLabel : undefined}
+          aria-invalid={effectiveInvalid || undefined}
+          aria-describedby={fieldCtx?.describedBy}
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={listboxId}

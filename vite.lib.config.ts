@@ -23,13 +23,20 @@ export default defineConfig({
         layout: resolve(__dirname, 'src/subpaths/layout.ts'),
         primitives: resolve(__dirname, 'src/subpaths/primitives.ts'),
       },
-      name: 'MosaicUI',
       formats: ['es'],
-      fileName: (_format, entryName) => `${entryName}.js`,
     },
     rollupOptions: {
       external: ['react', 'react-dom', 'react/jsx-runtime', 'lucide-react'],
       output: {
+        preserveModules: true,
+        preserveModulesRoot: 'src',
+        entryFileNames: (chunkInfo) => {
+          if (chunkInfo.name === 'lib') return 'mosaic-ui.js';
+          if (chunkInfo.name.startsWith('subpaths/')) {
+            return `${chunkInfo.name.slice('subpaths/'.length)}.js`;
+          }
+          return '[name].js';
+        },
         banner: "'use client';",
         assetFileNames: (assetInfo) =>
           assetInfo.name?.endsWith('.css') ? 'styles.css' : 'assets/[name]-[hash][extname]',

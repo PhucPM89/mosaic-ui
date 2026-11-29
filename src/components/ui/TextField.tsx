@@ -14,9 +14,10 @@ import { Eye, EyeOff, Minus, Plus, X } from 'lucide-react';
 import { useControllableState } from './core/useControllableState';
 import { useFormReset } from './core/useFormReset';
 import { mergeRefs } from './core/mergeRefs';
+import { useFieldContext } from './core/fieldContext';
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'prefix' | 'value' | 'defaultValue'> {
-  label: string;
+  label?: string;
   value?: string;
   defaultValue?: string;
   helperText?: string;
@@ -51,9 +52,18 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
   },
   ref
 ) {
+  const fieldCtx = useFieldContext();
   const generatedId = useId();
-  const inputId = id ?? generatedId;
+  const inputId = id ?? fieldCtx?.controlId ?? generatedId;
   const hintId = `${inputId}-hint`;
+  const effectiveDisabled = disabled || Boolean(fieldCtx?.disabled);
+  const effectiveInvalid = Boolean(error) || Boolean(fieldCtx?.invalid);
+  const effectiveDescribedBy = [
+    fieldCtx?.describedBy,
+    error || helperText ? hintId : undefined,
+  ]
+    .filter(Boolean)
+    .join(' ') || undefined;
   const [revealed, setRevealed] = useState(false);
   const [currentValue, setCurrentValue] = useControllableState<string>({
     value,
@@ -70,7 +80,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Escape' && clearable && hasValue && !disabled) {
+    if (e.key === 'Escape' && clearable && hasValue && !effectiveDisabled) {
       e.stopPropagation();
       handleClear();
     }
@@ -79,19 +89,25 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
 
   return (
     <div className="ui-field">
-      <div className="ui-field__header">
-        <label htmlFor={inputId} className="ui-field__label">
-          {label}
-        </label>
-        {typeof maxLength === 'number' && (
-          <span className="ui-field__counter tabular-nums">
-            {currentValue.length}/{maxLength}
-          </span>
-        )}
-      </div>
+      {(label || typeof maxLength === 'number') && (
+        <div className="ui-field__header">
+          {label ? (
+            <label htmlFor={inputId} className="ui-field__label">
+              {label}
+            </label>
+          ) : (
+            <span />
+          )}
+          {typeof maxLength === 'number' && (
+            <span className="ui-field__counter tabular-nums">
+              {currentValue.length}/{maxLength}
+            </span>
+          )}
+        </div>
+      )}
       <div
-        className={`ui-field__control ${error ? 'ui-field__control--error' : ''} ${
-          disabled ? 'ui-field__control--disabled' : ''
+        className={`ui-field__control ${effectiveInvalid ? 'ui-field__control--error' : ''} ${
+          effectiveDisabled ? 'ui-field__control--disabled' : ''
         }`.trim()}
       >
         {prefix && <span className="ui-field__affix">{prefix}</span>}
@@ -101,9 +117,10 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
           type={effectiveType}
           value={currentValue}
           maxLength={maxLength}
-          disabled={disabled}
-          aria-invalid={Boolean(error) || undefined}
-          aria-describedby={error || helperText ? hintId : undefined}
+          disabled={effectiveDisabled}
+          required={props.required ?? (fieldCtx?.required || undefined)}
+          aria-invalid={effectiveInvalid || undefined}
+          aria-describedby={effectiveDescribedBy}
           className="ui-field__input"
           onChange={(e) => {
             setCurrentValue(e.target.value);
@@ -112,10 +129,10 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
           onKeyDown={handleKeyDown}
           {...props}
         />
-        {clearable && hasValue && !disabled && (
+        {clearable && hasValue && !effectiveDisabled && (
           <button
             type="button"
-            aria-label={`Clear ${label}`}
+            aria-label={`Clear ${label ?? 'field'}`}
             className="ui-field__clear"
             onClick={handleClear}
           >

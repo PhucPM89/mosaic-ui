@@ -438,7 +438,8 @@ const TOOLS = [
 ];
 
 const RESOURCES = [
-  { uri: 'mosaic://registry', name: 'Mosaic UI AST Registry v2', mimeType: 'application/json' },
+  { uri: 'mosaic://registry/index', name: 'Mosaic UI Compact Registry Index (~5KB)', mimeType: 'application/json' },
+  { uri: 'mosaic://registry', name: 'Mosaic UI Full AST Registry v2', mimeType: 'application/json' },
   { uri: 'mosaic://tokens', name: 'Mosaic UI W3C DTCG Design Tokens', mimeType: 'application/json' },
   { uri: 'mosaic://agents', name: 'AGENTS.md Rules & Constraints', mimeType: 'text/markdown' },
   { uri: 'mosaic://llms', name: 'llms.txt Concise Component Index', mimeType: 'text/plain' },
@@ -508,7 +509,27 @@ export function handleRpcRequest(req) {
       const uri = params.uri;
       let text;
       let mimeType = 'text/plain';
-      if (uri === 'mosaic://registry') {
+      if (uri === 'mosaic://registry/index') {
+        const reg = loadRegistry();
+        text = JSON.stringify(
+          {
+            name: reg.name,
+            version: reg.version,
+            subpathExports: reg.subpathExports,
+            totalPrimitives: reg.primitives.length,
+            primitives: reg.primitives.map((p) => ({
+              name: p.name,
+              kind: p.kind,
+              imports: p.imports,
+              supportsRef: p.supportsRef,
+              cli: p.cliCommand,
+            })),
+          },
+          null,
+          2,
+        );
+        mimeType = 'application/json';
+      } else if (uri === 'mosaic://registry') {
         text = readDocText('mosaic.registry.json');
         mimeType = 'application/json';
       } else if (uri === 'mosaic://tokens') {

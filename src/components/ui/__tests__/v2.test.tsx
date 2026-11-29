@@ -170,9 +170,8 @@ describe('v2.0 Enterprise I18n, Safe Markdown & Virtualization', () => {
     render(
       <MosaicI18nProvider locale="vi">
         <Dialog open title="Xác nhận" onClose={vi.fn()}>
-          Nội dung
+          <Pagination page={2} totalPages={5} onPageChange={vi.fn()} />
         </Dialog>
-        <Pagination page={2} totalPages={5} onPageChange={vi.fn()} />
       </MosaicI18nProvider>
     );
 
