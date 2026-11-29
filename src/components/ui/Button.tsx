@@ -11,6 +11,7 @@ import { Check, ChevronDown, Copy } from 'lucide-react';
 import { DropdownMenu, type MenuItem } from './DropdownMenu';
 import { Slot } from './core/Slot';
 import { useClipboard } from './core/hooks';
+import { useMosaicLocale } from './core/i18n';
 
 export type ButtonVariant =
   | 'primary'
@@ -239,11 +240,12 @@ export interface CopyButtonProps {
 
 export function CopyButton({
   value,
-  label = 'Copy',
-  copiedLabel = 'Copied',
+  label,
+  copiedLabel,
   variant = 'secondary',
   size = 'sm',
 }: CopyButtonProps) {
+  const { messages } = useMosaicLocale();
   const { copy, copied } = useClipboard();
 
   return (
@@ -253,7 +255,7 @@ export function CopyButton({
       leftIcon={copied ? <Check size={14} /> : <Copy size={14} />}
       onClick={() => copy(value)}
     >
-      {copied ? copiedLabel : label}
+      {copied ? (copiedLabel ?? messages.copied) : (label ?? messages.copy)}
     </Button>
   );
 }
@@ -321,12 +323,14 @@ export interface HoldToConfirmButtonProps {
 
 export function HoldToConfirmButton({
   label,
-  holdingLabel = 'Keep holding...',
+  holdingLabel,
   holdDurationMs = 950,
   onConfirm,
   size = 'md',
   disabled = false,
 }: HoldToConfirmButtonProps) {
+  const { messages } = useMosaicLocale();
+  const resolvedHoldingLabel = holdingLabel ?? messages.keepHolding;
   const [holding, setHolding] = useState(false);
   const [progress, setProgress] = useState(0);
   const rafRef = useRef<number | null>(null);
@@ -392,7 +396,7 @@ export function HoldToConfirmButton({
         style={{ width: `${progress}%` }}
       />
       <span style={{ position: 'relative', zIndex: 1 }}>
-        {holding ? holdingLabel : label}
+        {holding ? resolvedHoldingLabel : label}
       </span>
     </button>
   );

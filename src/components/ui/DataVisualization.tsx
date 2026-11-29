@@ -2,6 +2,7 @@
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Check, Copy, TrendingDown, TrendingUp } from 'lucide-react';
 import { useClipboard } from './core/hooks';
+import { isRtlElement } from './core/rtl';
 import { Button } from './Button';
 
 export interface StatCardProps {
@@ -74,7 +75,11 @@ export function StatCard({
             onMouseMove={(e) => {
               const rect = e.currentTarget.getBoundingClientRect();
               if (rect.width <= 0) return;
-              const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+              const rtl = isRtlElement(e.currentTarget);
+              const rawRatio = rtl
+                ? (rect.right - e.clientX) / rect.width
+                : (e.clientX - rect.left) / rect.width;
+              const ratio = Math.min(1, Math.max(0, rawRatio));
               setHoverIdx(Math.round(ratio * (chart.points.length - 1)));
             }}
           >

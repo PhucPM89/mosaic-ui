@@ -1,7 +1,8 @@
 'use client';
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Portal } from './core/Portal';
 import { useOverlayEscape } from './core/overlayStack';
+import { isRtlElement } from './core/rtl';
 import type { MenuItem } from './DropdownMenu';
 
 export interface ContextMenuProps {
@@ -11,6 +12,7 @@ export interface ContextMenuProps {
 
 export function ContextMenu({ items, children }: ContextMenuProps) {
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const [clampedPos, setClampedPos] = useState<{ x: number; y: number } | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const menuRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -20,6 +22,22 @@ export function ContextMenu({ items, children }: ContextMenuProps) {
     .filter((idx) => idx !== -1);
 
   useOverlayEscape(pos !== null, () => setPos(null));
+
+  useLayoutEffect(() => {
+    if (!pos) {
+      setClampedPos(null);
+      return;
+    }
+    const menuEl = menuRef.current;
+    const margin = 8;
+    const menuW = menuEl?.offsetWidth || 224;
+    const menuH = menuEl?.offsetHeight || 220;
+    const rtl = isRtlElement(menuEl);
+    const preferredX = rtl ? pos.x - menuW : pos.x;
+    const x = Math.max(margin, Math.min(preferredX, window.innerWidth - menuW - margin));
+    const y = Math.max(margin, Math.min(pos.y, window.innerHeight - menuH - margin));
+    setClampedPos({ x: Math.round(x), y: Math.round(y) });
+  }, [pos, items.length]);
 
   useEffect(() => {
     if (!pos) return;
@@ -60,11 +78,9 @@ export function ContextMenu({ items, children }: ContextMenuProps) {
     <div
       onContextMenu={(e) => {
         e.preventDefault();
-        const maxLeft = window.innerWidth - 224;
-        const maxTop = window.innerHeight - 220;
         setPos({
-          x: Math.max(8, Math.min(e.clientX, maxLeft)),
-          y: Math.max(8, Math.min(e.clientY, maxTop)),
+          x: e.clientX,
+          y: e.clientY,
         });
       }}
     >
@@ -75,7 +91,7 @@ export function ContextMenu({ items, children }: ContextMenuProps) {
             ref={menuRef}
             role="menu"
             className="ui-floating-menu ui-menu"
-            style={{ top: pos.y, left: pos.x }}
+            style={{ top: (clampedPos ?? pos).y, left: (clampedPos ?? pos).x }}
             onKeyDown={handleKeyDown}
           >
             {items.map((item, idx) => (

@@ -1,6 +1,7 @@
 'use client';
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
+import { useMosaicLocale } from './core/i18n';
 
 export interface AccordionItem {
   id: string;
@@ -123,11 +124,12 @@ export function Progress({ label, value, max = 100 }: ProgressProps) {
   );
 }
 
-export function Spinner({ size = 'md', label = 'Loading' }: { size?: 'sm' | 'md' | 'lg'; label?: string }) {
+export function Spinner({ size = 'md', label }: { size?: 'sm' | 'md' | 'lg'; label?: string }) {
+  const { messages } = useMosaicLocale();
   return (
     <span
       role="status"
-      aria-label={label}
+      aria-label={label ?? messages.loading}
       className={`ui-spinner ${size !== 'sm' ? `ui-spinner--${size}` : ''}`.trim()}
     />
   );

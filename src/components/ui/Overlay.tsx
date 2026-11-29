@@ -1,17 +1,22 @@
 'use client';
 import {
+  cloneElement,
   createContext,
+  isValidElement,
   useContext,
   useEffect,
   useId,
+  useMemo,
   useRef,
   useState,
   type PointerEvent,
+  type ReactElement,
   type ReactNode,
 } from 'react';
 import { Portal } from './core/Portal';
 import { useOverlayEscape } from './core/overlayStack';
 import { useFloatingPosition } from './core/useFloatingPosition';
+import { useMosaicLocale } from './core/i18n';
 
 interface TooltipGroupContextValue {
   delayMs: number;
@@ -33,16 +38,19 @@ export function TooltipProvider({
 }) {
   const lastClosedAtRef = useRef<number>(0);
 
-  const value: TooltipGroupContextValue = {
-    delayMs,
-    isWarmed: () => Date.now() - lastClosedAtRef.current < cooldownMs,
-    markOpened: () => {
-      lastClosedAtRef.current = Date.now() + 60000;
-    },
-    markClosed: () => {
-      lastClosedAtRef.current = Date.now();
-    },
-  };
+  const value = useMemo<TooltipGroupContextValue>(
+    () => ({
+      delayMs,
+      isWarmed: () => Date.now() - lastClosedAtRef.current < cooldownMs,
+      markOpened: () => {
+        lastClosedAtRef.current = Date.now() + 60000;
+      },
+      markClosed: () => {
+        lastClosedAtRef.current = Date.now();
+      },
+    }),
+    [cooldownMs, delayMs]
+  );
 
   return (
     <TooltipGroupContext.Provider value={value}>
@@ -88,16 +96,31 @@ export function Tooltip({ content, children, delayMs }: TooltipProps) {
     setVisible(false);
   };
 
+  useOverlayEscape(visible, hide);
+
   useEffect(() => () => {
     if (timerRef.current) window.clearTimeout(timerRef.current);
   }, []);
+
+  const childWithDescribedBy = isValidElement(children)
+    ? cloneElement(children as ReactElement<{ 'aria-describedby'?: string }>, {
+        'aria-describedby': visible
+          ? [
+              (children.props as { 'aria-describedby'?: string })['aria-describedby'],
+              id,
+            ]
+              .filter(Boolean)
+              .join(' ')
+          : (children.props as { 'aria-describedby'?: string })['aria-describedby'],
+      })
+    : children;
 
   return (
     <>
       <span
         ref={triggerRef}
         style={{ display: 'inline-flex' }}
-        aria-describedby={visible ? id : undefined}
+        aria-describedby={!isValidElement(children) && visible ? id : undefined}
         onPointerEnter={show}
         onPointerLeave={hide}
         onFocus={() => {
@@ -106,7 +129,7 @@ export function Tooltip({ content, children, delayMs }: TooltipProps) {
         }}
         onBlur={hide}
       >
-        {children}
+        {childWithDescribedBy}
       </span>
       {visible && (
         <Portal>
@@ -126,6 +149,7 @@ export function Tooltip({ content, children, delayMs }: TooltipProps) {
 }
 
 export interface PopoverProps {
+  ariaLabel?: string;
   trigger: (props: {
     onClick: () => void;
     'aria-expanded': boolean;
@@ -134,7 +158,8 @@ export interface PopoverProps {
   children: (close: () => void) => ReactNode;
 }
 
-export function Popover({ trigger, children }: PopoverProps) {
+export function Popover({ ariaLabel, trigger, children }: PopoverProps) {
+  const { messages } = useMosaicLocale();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLSpanElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
@@ -175,6 +200,7 @@ export function Popover({ trigger, children }: PopoverProps) {
           <div
             ref={popRef}
             role="dialog"
+            aria-label={ariaLabel ?? messages.popover}
             className="ui-popover"
             style={{ top: coords.top, left: coords.left }}
           >

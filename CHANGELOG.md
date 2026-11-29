@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.2.0
+
+### Phase 1 — Production Ironclad (Portal RTL, Behavioral RTL Parity, WCAG 1.4.13, Open-Overlay Browser Gate & CI Matrix)
+- **Portal & Theme Parity**: Updated `Portal` (`src/components/ui/core/Portal.tsx`) to inherit `dir`, `data-perceptual`, `data-theme`, and surface inline token overrides; added first-class `[data-theme='dark']` alias alongside `[data-surface='dark']` in `src/styles/tokens.css` and aligned `AGENTS.md`.
+- **React 18 + 19 `Slot` Ref Forwarding**: Converted `Slot` (`src/components/ui/core/Slot.tsx`) to `forwardRef` for full React 18 and React 19 parity.
+- **Full Behavioral RTL Parity**: Added `isRtlElement` (`src/components/ui/core/rtl.ts`) and fixed RTL pointer geometry, visual fill/thumb anchoring, and `ArrowLeft`/`ArrowRight` direction across `Slider`, `ResizableSplit`, `SegmentedControl`, `Tabs`, `useFloatingPosition`, `ContextMenu`, and `StatCard` Sparkline.
+- **WCAG 1.4.13 Tooltip & Live-Measured Floating Engine**: Wired `Tooltip` to attach `aria-describedby` directly onto focusable child elements and dismiss on `Escape`; added `useMemo` to `TooltipProvider`, accessible `aria-label` to `Popover`, `ResizeObserver` tracking to `useFloatingPosition`, and real DOM bounding measurement to `ContextMenu`.
+- **Open-Overlay WCAG AA Fixes**: Fixed `aria-required-children` in `Select` (separated search bar outside `role="listbox"`) and `DatePicker` (proper `role="grid"` -> `role="row"` -> `role="gridcell"` calendar grid), plus removed low-contrast `opacity: 0.55` on `.ui-calendar__day--outside`.
+- **100% UI String Localization**: Moved all 16 remaining hardcoded English UI/ARIA defaults (`CopyButton`, `HoldToConfirmButton`, `Select`, `Combobox`, `CommandPalette`, `DataTable`, `DatePicker`, `Spinner`, `SearchInput`, `EditableText`, `FileDropzone`, `Popover`) into `MosaicI18nProvider`.
+- **CLI Path Safety & Real Consumer Verification**: Fixed `bin/mosaic-ui.mjs` custom `--dest` token placement (added `--tokens-dir`, preventing writes outside project root) and added `scripts/verify-consumer-smoke.mjs` (`npm run verify:smoke`) testing both CLI copy-own and `npm pack` tarball subpath imports under strict TypeScript.
+- **Expanded Browser Gate & CI Matrix**: Extended `scripts/verify-browser-a11y.mjs` to audit **14 open-overlay portals** (`Dialog`, `Select`, `Combobox`, `DatePicker`, `DropdownMenu`, `Popover`, `CommandPalette` x Light & Dark), real-browser RTL Portal inheritance, real `Tab` focus-trap cycling, and RTL `Slider` keyboard inversion; upgraded `.github/workflows/ci.yml` with `verify:smoke`, `build:vscode-ext`, `browser-a11y`, and a **React 18.3 / React 19.1** compatibility matrix.
+
 ## 2.1.0
 
 ### Hardening & Convergence Sprint (Zero-Crash Auto-Knobs, 100% RTL, Full I18n, 26/26 Browser WCAG)

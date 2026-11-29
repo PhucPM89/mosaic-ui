@@ -50,6 +50,22 @@ export interface MosaicMessages {
   hour: string;
   minute: string;
   hierarchy: string;
+  popover: string;
+  copy: string;
+  copied: string;
+  keepHolding: string;
+  chooseOption: string;
+  searchOrSelect: string;
+  noMatchingOptions: string;
+  noMatchingCommands: string;
+  selectAllRows: string;
+  selectDate: string;
+  loading: string;
+  search: string;
+  searchPlaceholder: string;
+  untitled: string;
+  editText: string;
+  dropFilesPrompt: string;
 }
 
 export const MOSAIC_MESSAGES_EN: MosaicMessages = {
@@ -99,6 +115,22 @@ export const MOSAIC_MESSAGES_EN: MosaicMessages = {
   hour: 'Hour',
   minute: 'Minute',
   hierarchy: 'Hierarchy',
+  popover: 'Popover',
+  copy: 'Copy',
+  copied: 'Copied',
+  keepHolding: 'Keep holding...',
+  chooseOption: 'Choose an option',
+  searchOrSelect: 'Search or select...',
+  noMatchingOptions: 'No matching options',
+  noMatchingCommands: 'No matching commands',
+  selectAllRows: 'Select all rows',
+  selectDate: 'Select date',
+  loading: 'Loading',
+  search: 'Search',
+  searchPlaceholder: 'Search...',
+  untitled: 'Untitled workspace',
+  editText: 'Edit text',
+  dropFilesPrompt: 'Drop files here or click to browse',
 };
 
 export const MOSAIC_MESSAGES_VI: MosaicMessages = {
@@ -148,6 +180,22 @@ export const MOSAIC_MESSAGES_VI: MosaicMessages = {
   hour: 'Giờ',
   minute: 'Phút',
   hierarchy: 'Cây phân cấp',
+  popover: 'Cửa sổ nổi',
+  copy: 'Sao chép',
+  copied: 'Đã sao chép',
+  keepHolding: 'Giữ để xác nhận...',
+  chooseOption: 'Chọn một mục',
+  searchOrSelect: 'Tìm kiếm hoặc chọn...',
+  noMatchingOptions: 'Không có tùy chọn phù hợp',
+  noMatchingCommands: 'Không tìm thấy lệnh phù hợp',
+  selectAllRows: 'Chọn tất cả các dòng',
+  selectDate: 'Chọn ngày',
+  loading: 'Đang tải',
+  search: 'Tìm kiếm',
+  searchPlaceholder: 'Tìm kiếm...',
+  untitled: 'Không gian chưa đặt tên',
+  editText: 'Chỉnh sửa văn bản',
+  dropFilesPrompt: 'Kéo thả tệp vào đây hoặc bấm để chọn',
 };
 
 interface MosaicI18nContextValue {

@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { isRtlElement } from './core/rtl';
 
 export interface SegmentedOption<T extends string> {
   value: T;
@@ -59,12 +60,13 @@ export function SegmentedControl<T extends string>({
       .filter((idx) => idx !== -1);
     if (enabledIndices.length === 0) return;
 
+    const rtl = isRtlElement(rootRef.current);
     const currentPos = enabledIndices.indexOf(index);
     let nextIdx: number | undefined;
 
-    if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+    if (event.key === 'ArrowDown' || (event.key === 'ArrowRight' && !rtl) || (event.key === 'ArrowLeft' && rtl)) {
       nextIdx = enabledIndices[(currentPos + 1) % enabledIndices.length];
-    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+    } else if (event.key === 'ArrowUp' || (event.key === 'ArrowLeft' && !rtl) || (event.key === 'ArrowRight' && rtl)) {
       nextIdx = enabledIndices[(currentPos - 1 + enabledIndices.length) % enabledIndices.length];
     } else if (event.key === 'Home') {
       nextIdx = enabledIndices[0];

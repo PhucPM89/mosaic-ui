@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { isRtlElement } from './rtl';
 
 export type FloatingPlacement = 'bottom-start' | 'bottom-end' | 'top-center' | 'bottom-center';
 
@@ -53,9 +54,12 @@ export function useFloatingPosition(
       actualPlacement = 'top-center';
     }
 
+    const rtl = isRtlElement(trigger);
     let left = rect.left;
-    if (placement === 'bottom-end') {
-      left = rect.right - floatWidth;
+    if (placement === 'bottom-start') {
+      left = rtl ? rect.right - floatWidth : rect.left;
+    } else if (placement === 'bottom-end') {
+      left = rtl ? rect.left : rect.right - floatWidth;
     } else if (placement === 'top-center' || placement === 'bottom-center') {
       left = rect.left + rect.width / 2 - floatWidth / 2;
     }
@@ -91,15 +95,24 @@ export function useFloatingPosition(
     measure();
     window.addEventListener('resize', scheduleMeasure, { passive: true });
     window.addEventListener('scroll', scheduleMeasure, { capture: true, passive: true });
+
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(scheduleMeasure);
+      if (triggerRef.current) ro.observe(triggerRef.current);
+      if (floatingRef.current) ro.observe(floatingRef.current);
+    }
+
     return () => {
       if (rafRef.current !== null) {
         window.cancelAnimationFrame(rafRef.current);
         rafRef.current = null;
       }
+      ro?.disconnect();
       window.removeEventListener('resize', scheduleMeasure);
       window.removeEventListener('scroll', scheduleMeasure, { capture: true });
     };
-  }, [measure, open, scheduleMeasure]);
+  }, [floatingRef, measure, open, scheduleMeasure, triggerRef]);
 
   return coords;
 }

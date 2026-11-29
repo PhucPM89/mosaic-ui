@@ -15,7 +15,7 @@
 
 1. Import `@mosaic/ui/styles.css` once at your app entrypoint (`main.tsx`). It wraps tokens in `@layer mosaic.tokens` and components in `@layer mosaic.components`, so Tailwind v4 or custom app layers win cleanly without `!important` battles.
 2. Wrap your app root with `<TooltipProvider>`, `<ToastProvider>`, and `<ConfirmProvider>` when using tooltips, `useToast()`, or `useConfirm()`.
-3. Customize themes by overriding CSS custom properties (`--accent`, `--accent-hover`, `--accent-text`, `--text-on-accent`, `--radius-md`, `--bg-surface`, `--text-primary`) or `data-theme="dark"` on any ancestor container. Portals inherit both `data-theme` and inline custom token overrides from the anchor ancestor.
+3. Customize themes by overriding CSS custom properties (`--accent`, `--accent-hover`, `--accent-text`, `--text-on-accent`, `--radius-md`, `--bg-surface`, `--text-primary`) or setting `data-surface="dark"` (alias `data-theme="dark"` is also supported) on any ancestor container. Portals automatically inherit `data-surface`, `data-theme`, `data-accent`, `data-radius`, `data-perceptual`, `dir` (`ltr`/`rtl`), and inline custom token overrides from the anchor ancestor.
 
 ## Strict Coding Rules & Negative Constraints
 

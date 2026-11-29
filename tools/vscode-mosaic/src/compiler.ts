@@ -453,6 +453,7 @@ export function buildLivePreviewPayload(
   const tokensPath = findFirstExisting(workspaceRoot, [
     'src/styles/tokens.css',
     'styles/tokens.css',
+    resolve(dirname(absActive), 'styles/tokens.css'),
     resolve(dirname(absActive), '../../styles/tokens.css'),
   ]);
   const uiCssPath = findFirstExisting(workspaceRoot, [

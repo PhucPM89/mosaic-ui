@@ -1,0 +1,198 @@
+import { execFileSync, execSync } from 'node:child_process';
+import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const rootDir = resolve(__dirname, '..');
+const workDir = mkdtempSync(join(tmpdir(), 'mosaic-smoke-'));
+let tarballPath = null;
+
+function run(cmd, cwd) {
+  execSync(cmd, { cwd, stdio: 'pipe', encoding: 'utf8' });
+}
+
+try {
+  console.log(`Consumer smoke workspace: ${workDir}`);
+
+  // 1. Test `npx mosaic-ui add` with custom --dest (must NOT escape project root)
+  const cliProj = join(workDir, 'cli-copy-own');
+  mkdirSync(cliProj, { recursive: true });
+  execFileSync(
+    process.execPath,
+    [
+      resolve(rootDir, 'bin/mosaic-ui.mjs'),
+      'add',
+      'Button',
+      'Dialog',
+      'Select',
+      'Slider',
+      'AgentUI',
+      '--dest',
+      'components/ui',
+    ],
+    { cwd: cliProj, stdio: 'pipe' },
+  );
+
+  const expectedTokens = join(cliProj, 'components/ui/styles/tokens.css');
+  const escapedTokens = join(workDir, 'styles/tokens.css');
+  if (!existsSync(expectedTokens)) {
+    throw new Error(`CLI copy-own did not write tokens.css inside custom --dest: ${expectedTokens}`);
+  }
+  if (existsSync(escapedTokens)) {
+    throw new Error(`CLI copy-own escaped project root and wrote ${escapedTokens}`);
+  }
+  console.log('CLI custom --dest path isolation OK.');
+
+  // Typecheck copied primitives directly against workspace node_modules
+  writeFileSync(
+    join(cliProj, 'tsconfig.json'),
+    JSON.stringify(
+      {
+        compilerOptions: {
+          target: 'ES2022',
+          module: 'ESNext',
+          moduleResolution: 'bundler',
+          jsx: 'react-jsx',
+          strict: true,
+          noEmit: true,
+          skipLibCheck: true,
+          typeRoots: [resolve(rootDir, 'node_modules/@types')],
+          paths: {
+            react: [resolve(rootDir, 'node_modules/@types/react/index.d.ts')],
+            'react-dom': [resolve(rootDir, 'node_modules/@types/react-dom/index.d.ts')],
+            'lucide-react': [resolve(rootDir, 'node_modules/lucide-react/dist/lucide-react.d.ts')],
+          },
+        },
+        include: ['components/ui/**/*.ts', 'components/ui/**/*.tsx', 'consumer.tsx'],
+      },
+      null,
+      2,
+    ),
+  );
+  writeFileSync(
+    join(cliProj, 'consumer.tsx'),
+    `import { Button } from './components/ui/Button';
+import { Dialog } from './components/ui/Dialog';
+import { Select } from './components/ui/Select';
+import { Slider } from './components/ui/Slider';
+import { StreamingMessage } from './components/ui/AgentUI';
+export function App() {
+  return (
+    <div>
+      <Button variant="primary">Run</Button>
+      <Dialog open={false} title="Confirm" onClose={() => {}}>Body</Dialog>
+      <Select label="Role" options={[{ value: 'dev', label: 'Dev' }]} />
+      <Slider label="Opacity" defaultValue={40} />
+      <StreamingMessage role="assistant" content="**Hello**" markdown />
+    </div>
+  );
+}
+`,
+  );
+  const tscBin = resolve(rootDir, 'node_modules/typescript/bin/tsc');
+  execFileSync(process.execPath, [tscBin, '-p', join(cliProj, 'tsconfig.json')], {
+    cwd: cliProj,
+    stdio: 'pipe',
+  });
+  console.log('CLI copy-own TypeScript strict check PASSED.');
+
+  // 2. Test `npm pack` tarball consumer import + typecheck
+  const packOut = execSync('npm pack --silent', { cwd: rootDir, encoding: 'utf8' }).trim();
+  const tgzName = packOut.split(/\r?\n/).pop();
+  if (!tgzName) throw new Error('npm pack did not output a tarball name');
+  tarballPath = resolve(rootDir, tgzName);
+
+  const npmProj = join(workDir, 'npm-consumer');
+  mkdirSync(join(npmProj, 'node_modules/@mosaic'), { recursive: true });
+  run(`tar -xzf "${tarballPath}" -C "${npmProj}"`, npmProj);
+  // Rename extracted `package/` -> `node_modules/@mosaic/ui`
+  const extractedPkg = join(npmProj, 'package');
+  const installedPkg = join(npmProj, 'node_modules/@mosaic/ui');
+  run(
+    process.platform === 'win32'
+      ? `node -e "require('node:fs').renameSync(process.argv[1], process.argv[2])" "${extractedPkg}" "${installedPkg}"`
+      : `mv "${extractedPkg}" "${installedPkg}"`,
+    npmProj,
+  );
+
+  // Verify package exports exist physically inside packed tarball
+  const requiredInTarball = [
+    'dist-lib/mosaic-ui.js',
+    'dist-lib/button.js',
+    'dist-lib/data-table.js',
+    'dist-lib/agent.js',
+    'dist-lib/styles.css',
+    'dist-lib/types/lib.d.ts',
+    'bin/mosaic-ui.mjs',
+    'bin/mosaic-mcp.mjs',
+    'mosaic.registry.json',
+    'llms.txt',
+    'AGENTS.md',
+  ];
+  for (const rel of requiredInTarball) {
+    if (!existsSync(join(installedPkg, rel))) {
+      throw new Error(`Packed tarball missing required file: ${rel}`);
+    }
+  }
+
+  writeFileSync(
+    join(npmProj, 'tsconfig.json'),
+    JSON.stringify(
+      {
+        compilerOptions: {
+          target: 'ES2022',
+          module: 'ESNext',
+          moduleResolution: 'bundler',
+          jsx: 'react-jsx',
+          strict: true,
+          noEmit: true,
+          skipLibCheck: true,
+          typeRoots: [resolve(rootDir, 'node_modules/@types')],
+          paths: {
+            react: [resolve(rootDir, 'node_modules/@types/react/index.d.ts')],
+            'react-dom': [resolve(rootDir, 'node_modules/@types/react-dom/index.d.ts')],
+            'lucide-react': [resolve(rootDir, 'node_modules/lucide-react/dist/lucide-react.d.ts')],
+          },
+        },
+        include: ['consumer.tsx'],
+      },
+      null,
+      2,
+    ),
+  );
+  writeFileSync(
+    join(npmProj, 'consumer.tsx'),
+    `import { MosaicI18nProvider, TooltipProvider, Dialog, Select } from '@mosaic/ui';
+import { Button } from '@mosaic/ui/button';
+import { DataTable } from '@mosaic/ui/data-table';
+import { StreamingMessage, ToolCallCard } from '@mosaic/ui/agent';
+
+export function ConsumerApp() {
+  return (
+    <MosaicI18nProvider locale="vi">
+      <TooltipProvider>
+        <Button asChild><a href="#ok">Link</a></Button>
+        <Dialog open={false} title="Hi" onClose={() => {}}>Content</Dialog>
+        <Select label="Plan" options={[{ value: 'pro', label: 'Pro' }]} />
+        <DataTable rows={[{ id: '1', name: 'A' }]} getRowKey={(r) => r.id} columns={[{ key: 'name', header: 'Name', render: (r) => r.name }]} />
+        <StreamingMessage role="assistant" content="Ready" markdown />
+        <ToolCallCard toolName="audit_ui_code" status="queued" />
+      </TooltipProvider>
+    </MosaicI18nProvider>
+  );
+}
+`,
+  );
+  execFileSync(process.execPath, [tscBin, '-p', join(npmProj, 'tsconfig.json')], {
+    cwd: npmProj,
+    stdio: 'pipe',
+  });
+  console.log('NPM packed tarball subpath imports + TypeScript strict check PASSED.');
+} finally {
+  if (tarballPath && existsSync(tarballPath)) {
+    rmSync(tarballPath, { force: true });
+  }
+  rmSync(workDir, { recursive: true, force: true });
+}

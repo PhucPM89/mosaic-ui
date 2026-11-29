@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
+import { isRtlElement } from './core/rtl';
 
 export interface TabItem<T extends string> {
   id: T;
@@ -67,12 +68,13 @@ export function Tabs<T extends string>({
       .filter((idx) => idx !== -1);
     if (enabled.length === 0) return;
 
+    const rtl = isRtlElement(listRef.current);
     const pos = enabled.indexOf(index);
     let nextIdx: number | undefined;
 
-    if (event.key === 'ArrowRight') {
+    if ((event.key === 'ArrowRight' && !rtl) || (event.key === 'ArrowLeft' && rtl)) {
       nextIdx = enabled[(pos + 1) % enabled.length];
-    } else if (event.key === 'ArrowLeft') {
+    } else if ((event.key === 'ArrowLeft' && !rtl) || (event.key === 'ArrowRight' && rtl)) {
       nextIdx = enabled[(pos - 1 + enabled.length) % enabled.length];
     } else if (event.key === 'Home') {
       nextIdx = enabled[0];

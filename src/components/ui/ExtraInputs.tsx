@@ -17,14 +17,16 @@ export interface SearchInputProps {
 
 export function SearchInput({
   label,
-  ariaLabel = 'Search',
+  ariaLabel,
   value,
   defaultValue = '',
   onChange,
-  placeholder = 'Search...',
+  placeholder,
   shortcutHint,
 }: SearchInputProps) {
   const { messages } = useMosaicLocale();
+  const resolvedAriaLabel = ariaLabel ?? messages.search;
+  const resolvedPlaceholder = placeholder ?? messages.searchPlaceholder;
   const [current, setCurrent] = useControllableState({
     value,
     defaultValue,
@@ -44,9 +46,9 @@ export function SearchInput({
         <input
           id={id}
           type="search"
-          aria-label={!label ? ariaLabel : undefined}
+          aria-label={!label ? resolvedAriaLabel : undefined}
           value={current}
-          placeholder={placeholder}
+          placeholder={resolvedPlaceholder}
           className="ui-field__input"
           onChange={(e) => setCurrent(e.target.value)}
           onKeyDown={(e) => {
@@ -82,14 +84,15 @@ export interface EditableTextProps {
 
 export function EditableText({
   value,
-  defaultValue = 'Untitled workspace',
+  defaultValue,
   onSave,
-  ariaLabel = 'Edit text',
+  ariaLabel,
 }: EditableTextProps) {
   const { messages } = useMosaicLocale();
+  const resolvedAriaLabel = ariaLabel ?? messages.editText;
   const [current, setCurrent] = useControllableState({
     value,
-    defaultValue,
+    defaultValue: defaultValue ?? messages.untitled,
     onChange: onSave,
   });
   const [editing, setEditing] = useState(false);
@@ -108,7 +111,7 @@ export function EditableText({
         <input
           type="text"
           autoFocus
-          aria-label={ariaLabel}
+          aria-label={resolvedAriaLabel}
           value={draft}
           className="ui-editable-input"
           onChange={(e) => setDraft(e.target.value)}
@@ -139,7 +142,7 @@ export function EditableText({
     <button
       type="button"
       className="ui-editable-display"
-      aria-label={`${ariaLabel}: ${current}`}
+      aria-label={`${resolvedAriaLabel}: ${current}`}
       onClick={() => {
         setDraft(current);
         setEditing(true);

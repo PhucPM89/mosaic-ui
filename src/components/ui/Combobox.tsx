@@ -13,6 +13,7 @@ import { Portal } from './core/Portal';
 import { isComposingEvent, useOverlayEscape } from './core/overlayStack';
 import { useControllableState } from './core/useControllableState';
 import { useFloatingPosition } from './core/useFloatingPosition';
+import { useMosaicLocale } from './core/i18n';
 
 export interface ComboboxOption {
   value: string;
@@ -40,9 +41,11 @@ export function Combobox({
   defaultValue = [],
   onChange,
   onCreateOption,
-  placeholder = 'Search or select...',
+  placeholder,
   disabled = false,
 }: ComboboxProps) {
+  const { messages } = useMosaicLocale();
+  const resolvedPlaceholder = placeholder ?? messages.searchOrSelect;
   const [selected, setSelected] = useControllableState<string[]>({
     value,
     defaultValue,
@@ -238,7 +241,7 @@ export function Combobox({
             aria-activedescendant={activeOptionId}
             disabled={disabled}
             value={query}
-            placeholder={selected.length === 0 ? placeholder : ''}
+            placeholder={selected.length === 0 ? resolvedPlaceholder : ''}
             className="ui-combobox__input"
             onFocus={() => setOpen(true)}
             onChange={(e) => {
@@ -273,7 +276,7 @@ export function Combobox({
             style={{ top: coords.top, left: coords.left, minWidth: coords.width }}
           >
             {filtered.length === 0 && !canCreate ? (
-              <div className="ui-select__empty">No matching options</div>
+              <div className="ui-select__empty">{messages.noMatchingOptions}</div>
             ) : (
               <>
                 {filtered.map((opt, idx) => {

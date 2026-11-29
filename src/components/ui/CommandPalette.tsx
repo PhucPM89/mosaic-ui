@@ -114,7 +114,7 @@ export function CommandPalette({
           </div>
           <div className="ui-cmd-list" role="listbox" aria-label={messages.matchingCommands}>
             {filtered.length === 0 ? (
-              <div className="ui-select__empty">No matching commands</div>
+              <div className="ui-select__empty">{messages.noMatchingCommands}</div>
             ) : (
               filtered.map((cmd, idx) => {
                 const prevGroup = idx > 0 ? filtered[idx - 1].group : undefined;

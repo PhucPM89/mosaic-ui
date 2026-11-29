@@ -45,17 +45,29 @@ const browser = await chromium.launch({
 
 const failures = [];
 
+async function prepStage(page, captureId, surface = 'light', dir = 'ltr') {
+  await page.goto(`${baseUrl}/?capture=${captureId}`, { waitUntil: 'networkidle' });
+  await page.waitForSelector('[data-capture-stage]');
+  await page.addStyleTag({
+    content: '*, *::before, *::after { transition: none !important; animation: none !important; }',
+  });
+  await page.addScriptTag({ content: axeSource });
+  await page.evaluate(
+    ({ s, d }) => {
+      const stage = document.querySelector('[data-capture-stage]');
+      stage?.setAttribute('data-surface', s);
+      stage?.setAttribute('dir', d);
+    },
+    { s: surface, d: dir },
+  );
+}
+
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 
+  // 1. Full 26-group static surface matrix (Light & Dark)
   for (const captureId of allComponentIds) {
-    await page.goto(`${baseUrl}/?capture=${captureId}`, { waitUntil: 'networkidle' });
-    await page.waitForSelector('[data-capture-stage]');
-    // Disable CSS transitions during measurement so surface flips are 100% deterministic
-    await page.addStyleTag({
-      content: '*, *::before, *::after { transition: none !important; animation: none !important; }',
-    });
-    await page.addScriptTag({ content: axeSource });
+    await prepStage(page, captureId, 'light', 'ltr');
 
     for (const surface of ['light', 'dark']) {
       await page.evaluate((s) => {
@@ -82,10 +94,95 @@ try {
     `Full-Matrix Browser WCAG AA + color-contrast checked: ${allComponentIds.length} groups x 2 surfaces (${allComponentIds.length * 2} surfaces).`,
   );
 
-  // Mobile 375px Portal Dialog viewport bounds check
+  // 2. Open-Overlay Portal WCAG AA + contrast checks (Light & Dark)
+  const overlayChecks = [
+    { id: 'dialog', trigger: '[data-capture-stage] button', portalTarget: '.ui-portal-root [role="dialog"]' },
+    { id: 'select', trigger: '[data-capture-stage] .ui-select__trigger', portalTarget: '.ui-portal-root [role="listbox"]' },
+    { id: 'combobox', trigger: '[data-capture-stage] .ui-combobox__input', portalTarget: '.ui-portal-root [role="listbox"]' },
+    { id: 'date-picker', trigger: '[data-capture-stage] .ui-datepicker-trigger', portalTarget: '.ui-portal-root [role="dialog"]' },
+    { id: 'dropdown-menu', trigger: '[data-capture-stage] [aria-haspopup="menu"]', portalTarget: '.ui-portal-root [role="menu"]' },
+    { id: 'overlay', trigger: '[data-capture-stage] [aria-haspopup="dialog"]', portalTarget: '.ui-portal-root [role="dialog"]' },
+    { id: 'command-palette', trigger: '[data-capture-stage] button', portalTarget: '.ui-portal-root [role="dialog"]' },
+  ];
+
+  let openOverlayChecksPassed = 0;
+  for (const check of overlayChecks) {
+    for (const surface of ['light', 'dark']) {
+      await prepStage(page, check.id, surface, 'ltr');
+      await page.locator(check.trigger).first().click();
+      await page.waitForSelector(check.portalTarget, { timeout: 5000 });
+
+      const report = await page.evaluate(async (sel) => {
+        const node = document.querySelector(sel);
+        if (!node) return { violations: [{ id: 'missing-portal', nodes: [1], help: `Missing ${sel}` }] };
+        // @ts-expect-error axe injected globally
+        return window.axe.run(node, { runOnly: ['wcag2a', 'wcag2aa'] });
+      }, check.portalTarget);
+
+      if (report.violations.length > 0) {
+        failures.push(
+          `[open-portal:${surface}:${check.id}] ${report.violations
+            .map((v) => `${v.id} (${v.nodes.length}): ${v.help}`)
+            .join('; ')}`,
+        );
+      } else {
+        openOverlayChecksPassed++;
+      }
+    }
+  }
+  console.log(`Open-Overlay Portal WCAG AA + contrast checks passed: ${openOverlayChecksPassed}/${overlayChecks.length * 2}.`);
+
+  // 3. Real-browser Focus Trap Tab Cycling + Escape Dismissal on Dialog
+  await prepStage(page, 'dialog', 'dark', 'rtl');
+  await page.locator('[data-capture-stage] button').first().click();
+  await page.waitForSelector('.ui-portal-root [role="dialog"]');
+
+  const portalAttrs = await page.evaluate(() => {
+    const root = document.querySelector('.ui-portal-root');
+    return {
+      dir: root?.getAttribute('dir'),
+      surface: root?.getAttribute('data-surface'),
+    };
+  });
+  if (portalAttrs.dir !== 'rtl' || portalAttrs.surface !== 'dark') {
+    failures.push(`[rtl-portal] Expected dir="rtl" & data-surface="dark", got ${JSON.stringify(portalAttrs)}`);
+  }
+
+  for (let i = 0; i < 6; i++) {
+    await page.keyboard.press('Tab');
+    const insideDialog = await page.evaluate(() => {
+      const dialog = document.querySelector('.ui-portal-root [role="dialog"]');
+      return Boolean(dialog && dialog.contains(document.activeElement));
+    });
+    if (!insideDialog) {
+      failures.push(`[focus-trap] Tab #${i + 1} escaped modal dialog focus trap.`);
+      break;
+    }
+  }
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.ui-portal-root [role="dialog"]', { state: 'detached', timeout: 3000 });
+  console.log('Real-browser RTL Portal inheritance, Tab focus-trap cycling, and Escape dismissal OK.');
+
+  // 4. Real-browser RTL Slider keyboard inversion check
+  await prepStage(page, 'slider', 'light', 'rtl');
+  const sliderEl = page.locator('[data-capture-stage] [role="slider"]').first();
+  await sliderEl.focus();
+  const initialVal = Number(await sliderEl.getAttribute('aria-valuenow'));
+  await page.keyboard.press('ArrowLeft');
+  const afterLeft = Number(await sliderEl.getAttribute('aria-valuenow'));
+  await page.keyboard.press('ArrowRight');
+  const afterRight = Number(await sliderEl.getAttribute('aria-valuenow'));
+  if (!(afterLeft > initialVal && afterRight === initialVal)) {
+    failures.push(
+      `[rtl-slider] Expected ArrowLeft to increment in RTL (${initialVal} -> ${afterLeft} -> ${afterRight})`,
+    );
+  } else {
+    console.log(`Real-browser RTL Slider keyboard inversion OK (${initialVal} -> ${afterLeft} -> ${afterRight}).`);
+  }
+
+  // 5. Mobile 375px Portal Dialog viewport bounds check
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto(`${baseUrl}/?capture=dialog`, { waitUntil: 'networkidle' });
-  await page.waitForSelector('[data-capture-stage] button');
+  await prepStage(page, 'dialog', 'light', 'ltr');
   await page.locator('[data-capture-stage] button').first().click();
   await page.waitForSelector('[role="dialog"]');
   const box = await page.locator('[role="dialog"]').boundingBox();
@@ -107,4 +204,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log('Full 26-component WCAG AA contrast + mobile viewport gate PASSED.');
+console.log('Full 26-component + Open-Overlay Portal + RTL + Focus-Trap + Mobile gate PASSED.');

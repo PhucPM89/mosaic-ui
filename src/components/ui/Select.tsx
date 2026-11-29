@@ -36,12 +36,13 @@ export function Select<T extends string = string>({
   value,
   defaultValue = '',
   onChange,
-  placeholder = 'Choose an option',
+  placeholder,
   searchable = false,
   disabled = false,
   error,
 }: SelectProps<T>) {
   const { messages } = useMosaicLocale();
+  const resolvedPlaceholder = placeholder ?? messages.chooseOption;
   const [currentValue, setCurrentValue] = useControllableState<T | ''>({
     value,
     defaultValue,
@@ -201,7 +202,7 @@ export function Select<T extends string = string>({
           onClick={() => setOpen((prev) => !prev)}
         >
           <span className={selected ? undefined : 'ui-select__placeholder'}>
-            {selected ? selected.label : placeholder}
+            {selected ? selected.label : resolvedPlaceholder}
           </span>
           <ChevronDown
             size={16}
@@ -217,9 +218,6 @@ export function Select<T extends string = string>({
           <Portal>
             <div
               ref={menuRef}
-              id={listboxId}
-              role="listbox"
-              aria-label={label ?? ariaLabel}
               className="ui-floating-menu"
               style={{
                 top: coords.top,
@@ -242,38 +240,50 @@ export function Select<T extends string = string>({
                   />
                 </div>
               )}
-              {filtered.length === 0 ? (
-                <div className="ui-select__empty">No matching options</div>
-              ) : (
-                filtered.map((opt, idx) => {
-                  const isSelected = opt.value === currentValue;
-                  const isActive = idx === activeIndex;
-                  const prevGroup = idx > 0 ? filtered[idx - 1].group : undefined;
-                  const showGroup = opt.group && opt.group !== prevGroup;
-                  return (
-                    <div key={opt.value}>
-                      {showGroup && <div className="ui-select__group-label">{opt.group}</div>}
-                      <button
-                        ref={(el) => {
-                          optionRefs.current[idx] = el;
-                        }}
-                        type="button"
-                        role="option"
-                        aria-selected={isSelected}
-                        disabled={opt.disabled}
-                        className={`ui-select__option ${
-                          isActive ? 'ui-select__option--active' : ''
-                        }`.trim()}
-                        onMouseEnter={() => setActiveIndex(idx)}
-                        onClick={() => selectOption(opt)}
-                      >
-                        <span>{opt.label}</span>
-                        {isSelected && <Check size={15} aria-hidden="true" />}
-                      </button>
-                    </div>
-                  );
-                })
-              )}
+              <div
+                id={listboxId}
+                role="listbox"
+                aria-label={label ?? ariaLabel}
+              >
+                {filtered.length === 0 ? (
+                  <div className="ui-select__empty" role="status">
+                    {messages.noMatchingOptions}
+                  </div>
+                ) : (
+                  filtered.map((opt, idx) => {
+                    const isSelected = opt.value === currentValue;
+                    const isActive = idx === activeIndex;
+                    const prevGroup = idx > 0 ? filtered[idx - 1].group : undefined;
+                    const showGroup = opt.group && opt.group !== prevGroup;
+                    return (
+                      <div key={opt.value} role="none">
+                        {showGroup && (
+                          <div role="presentation" className="ui-select__group-label">
+                            {opt.group}
+                          </div>
+                        )}
+                        <button
+                          ref={(el) => {
+                            optionRefs.current[idx] = el;
+                          }}
+                          type="button"
+                          role="option"
+                          aria-selected={isSelected}
+                          disabled={opt.disabled}
+                          className={`ui-select__option ${
+                            isActive ? 'ui-select__option--active' : ''
+                          }`.trim()}
+                          onMouseEnter={() => setActiveIndex(idx)}
+                          onClick={() => selectOption(opt)}
+                        >
+                          <span>{opt.label}</span>
+                          {isSelected && <Check size={15} aria-hidden="true" />}
+                        </button>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
             </div>
           </Portal>
         )}

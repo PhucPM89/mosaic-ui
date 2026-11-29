@@ -21,5 +21,37 @@ jobs:
       - run: npm run build:lib
       - run: npm run verify:arch
       - run: npm run verify:size
+      - run: npm run verify:smoke
       - run: npm run build
+      - run: npm run build:vscode-ext
       - run: node bin/mosaic-ui.mjs list
+
+  browser-a11y:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium for Playwright
+        run: npx playwright-core install chromium --with-deps
+      - run: npm run verify:browser
+
+  react-compat:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        react: ['18.3.1', '19.1.0']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Install React ${{ matrix.react }}
+        if: matrix.react != '19.1.0'
+        run: npm install --no-save react@${{ matrix.react }} react-dom@${{ matrix.react }}
+      - run: npm test

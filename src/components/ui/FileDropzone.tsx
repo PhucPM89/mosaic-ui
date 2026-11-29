@@ -1,6 +1,7 @@
 'use client';
 import { useId, useRef, useState, type DragEvent } from 'react';
 import { FileText, Upload, X } from 'lucide-react';
+import { useMosaicLocale } from './core/i18n';
 
 export interface UploadedFileItem {
   id: string;
@@ -50,10 +51,11 @@ export function FileDropzone({
   maxSizeBytes = 10 * 1024 * 1024,
   maxFiles,
   multiple = true,
-  files,
+  files = [],
   onFilesAdded,
   onRemoveFile,
 }: FileDropzoneProps) {
+  const { messages } = useMosaicLocale();
   const [dragging, setDragging] = useState(false);
   const [rejection, setRejection] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -136,7 +138,7 @@ export function FileDropzone({
         <div className="ui-dropzone__icon">
           <Upload size={20} aria-hidden="true" />
         </div>
-        <div className="ui-dropzone__title">Drop files here or click to browse</div>
+        <div className="ui-dropzone__title">{messages.dropFilesPrompt}</div>
         <div className="ui-dropzone__hint tabular-nums">
           {accept ? `Supported: ${accept}` : 'Any file type'} up to {formatBytes(maxSizeBytes)}
         </div>

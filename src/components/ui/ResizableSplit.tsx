@@ -2,6 +2,7 @@
 import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { useControllableState } from './core/useControllableState';
 import { useMosaicLocale } from './core/i18n';
+import { isRtlElement } from './core/rtl';
 
 export interface ResizableSplitProps {
   left: ReactNode;
@@ -38,7 +39,9 @@ export function ResizableSplit({
     const el = containerRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const pct = ((clientX - rect.left) / rect.width) * 100;
+    if (rect.width <= 0) return;
+    const rtl = isRtlElement(el);
+    const pct = ((rtl ? rect.right - clientX : clientX - rect.left) / rect.width) * 100;
     setCurrentRatio(clamp(pct));
   };
 
@@ -53,12 +56,13 @@ export function ResizableSplit({
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const rtl = isRtlElement(containerRef.current);
     if (e.key === 'ArrowLeft') {
       e.preventDefault();
-      setCurrentRatio(clamp(currentRatio - 3));
+      setCurrentRatio(clamp(currentRatio + (rtl ? 3 : -3)));
     } else if (e.key === 'ArrowRight') {
       e.preventDefault();
-      setCurrentRatio(clamp(currentRatio + 3));
+      setCurrentRatio(clamp(currentRatio + (rtl ? -3 : 3)));
     } else if (e.key === 'Home') {
       e.preventDefault();
       setCurrentRatio(minRatio);

@@ -2,6 +2,7 @@
 import {
   Children,
   cloneElement,
+  forwardRef,
   isValidElement,
   type HTMLAttributes,
   type ReactElement,
@@ -52,7 +53,6 @@ function mergeProps(
 
 export interface SlotProps extends HTMLAttributes<HTMLElement> {
   children?: ReactNode;
-  ref?: Ref<HTMLElement>;
 }
 
 /**
@@ -60,7 +60,10 @@ export interface SlotProps extends HTMLAttributes<HTMLElement> {
  * EN: Enables `asChild` polymorphism so Button/Trigger components render as Router Links or anchors.
  * VI: Gộp props, sự kiện, class và ref vào phần tử con duy nhất để hỗ trợ `asChild` với Link/<a>.
  */
-export function Slot({ children, ref, ...slotProps }: SlotProps) {
+export const Slot = forwardRef<HTMLElement, SlotProps>(function Slot(
+  { children, ...slotProps },
+  ref
+) {
   if (!isValidElement(children)) {
     return null;
   }
@@ -75,4 +78,4 @@ export function Slot({ children, ref, ...slotProps }: SlotProps) {
     ...mergeProps(slotProps, childProps),
     ref: mergeRefs(ref, childRef),
   });
-}
+});

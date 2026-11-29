@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, resolve, basename } from 'node:path';
+import { dirname, relative, resolve, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const CSS_DOMAIN_MAP = {
@@ -84,9 +84,10 @@ function printUsage() {
   console.log(`mosaic-ui CLI
 
 Usage:
-  mosaic-ui list                  List all copy-ownable primitive modules
-  mosaic-ui add <name...>         Copy component source, relative core/ hooks, ui.css, and tokens.css
-  mosaic-ui add <name> --dest DIR Target UI directory (default: src/components/ui)
+  mosaic-ui list                                List all copy-ownable primitive modules
+  mosaic-ui add <name...>                       Copy component source, core/ hooks, modular CSS, and tokens.css
+  mosaic-ui add <name> --dest DIR               Target UI directory (default: src/components/ui)
+  mosaic-ui add <name> --tokens-dir DIR         Target tokens.css directory (default: <dest>/styles or src/styles)
 `);
 }
 
@@ -109,20 +110,31 @@ if (cmd === 'list') {
 }
 
 if (cmd === 'add') {
-  const destFlagIndex = args.indexOf('--dest');
-  let destUiDir = resolve(process.cwd(), 'src/components/ui');
+  const cwd = process.cwd();
+  const defaultDestUiDir = resolve(cwd, 'src/components/ui');
+  let destUiDir = defaultDestUiDir;
+  let customTokensDir = null;
   const names = [];
   for (let i = 1; i < args.length; i++) {
-    if (i === destFlagIndex) {
+    if (args[i] === '--dest') {
       const next = args[i + 1];
       if (next) {
-        destUiDir = resolve(process.cwd(), next);
+        destUiDir = resolve(cwd, next);
+        i++;
+      }
+      continue;
+    }
+    if (args[i] === '--tokens-dir') {
+      const next = args[i + 1];
+      if (next) {
+        customTokensDir = resolve(cwd, next);
         i++;
       }
       continue;
     }
     names.push(args[i]);
   }
+  const customDest = destUiDir !== defaultDestUiDir;
 
   if (names.length === 0) {
     console.error('Error: Specify at least one module name, or run `mosaic-ui list`.');
@@ -179,15 +191,22 @@ if (cmd === 'add') {
   copiedCount++;
   console.log(`updated -> ui.css (${mergedSlices.length} modular slices)`);
 
-  const destStylesDir = resolve(destUiDir, '../../styles');
+  const destStylesDir = customTokensDir
+    ? customTokensDir
+    : customDest
+      ? resolve(destUiDir, 'styles')
+      : resolve(cwd, 'src/styles');
   if (existsSync(sourceTokens)) {
     mkdirSync(destStylesDir, { recursive: true });
-    copyFileSync(sourceTokens, resolve(destStylesDir, basename(sourceTokens)));
+    const tokensOut = resolve(destStylesDir, basename(sourceTokens));
+    copyFileSync(sourceTokens, tokensOut);
     copiedCount++;
-    console.log('copied -> ../../styles/tokens.css');
+    console.log(`copied -> ${relative(cwd, tokensOut).replace(/\\/g, '/')}`);
   }
 
-  console.log(`\nDone (${copiedCount} files written). Import styles/tokens.css and ui.css in your app root.`);
+  const tokensImportRel = relative(cwd, resolve(destStylesDir, 'tokens.css')).replace(/\\/g, '/');
+  const uiCssImportRel = relative(cwd, destUiCss).replace(/\\/g, '/');
+  console.log(`\nDone (${copiedCount} files written). Import ${tokensImportRel} and ${uiCssImportRel} in your app root.`);
   process.exit(0);
 }
 

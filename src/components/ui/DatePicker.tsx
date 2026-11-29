@@ -183,10 +183,13 @@ export function Calendar({
   };
 
   const today = startOfDay(new Date());
+  const weeks = Array.from({ length: Math.ceil(days.length / 7) }, (_, w) =>
+    days.slice(w * 7, w * 7 + 7)
+  );
 
   return (
     <div className="ui-calendar-wrap">
-      <div className="ui-calendar" role="grid" aria-label={messages.calendar}>
+      <div className="ui-calendar">
         <div className="ui-calendar__header">
           <button
             type="button"
@@ -242,59 +245,66 @@ export function Calendar({
           </button>
         </div>
 
-        <div className="ui-calendar__weekdays" role="row">
-          {weekdays.map((d, i) => (
-            <span key={`${d}-${i}`} role="columnheader" className="ui-calendar__weekday">
-              {d}
-            </span>
-          ))}
-        </div>
+        <div className="ui-calendar__grid-region" role="grid" aria-label={messages.calendar}>
+          <div className="ui-calendar__weekdays" role="row">
+            {weekdays.map((d, i) => (
+              <span key={`${d}-${i}`} role="columnheader" className="ui-calendar__weekday">
+                {d}
+              </span>
+            ))}
+          </div>
 
-        <div className="ui-calendar__grid">
-          {days.map(({ date, inMonth, disabled }) => {
-            const iso = date.toISOString();
-            const isSingleSelected = mode === 'single' && isSameDay(date, selected);
-            const isRangeEdge =
-              mode === 'range' &&
-              (isSameDay(date, range.start) || isSameDay(date, range.end));
+          <div className="ui-calendar__grid" role="rowgroup">
+            {weeks.map((week, wIdx) => (
+              <div key={wIdx} className="ui-calendar__week" role="row">
+                {week.map(({ date, inMonth, disabled }) => {
+                  const iso = date.toISOString();
+                  const isSingleSelected = mode === 'single' && isSameDay(date, selected);
+                  const isRangeEdge =
+                    mode === 'range' &&
+                    (isSameDay(date, range.start) || isSameDay(date, range.end));
 
-            const effectiveEnd =
-              range.end ??
-              (range.start && hoverDate && hoverDate >= range.start ? hoverDate : null);
-            const inRange =
-              mode === 'range' &&
-              range.start !== null &&
-              effectiveEnd !== null &&
-              date > range.start &&
-              date < effectiveEnd;
+                  const effectiveEnd =
+                    range.end ??
+                    (range.start && hoverDate && hoverDate >= range.start ? hoverDate : null);
+                  const inRange =
+                    mode === 'range' &&
+                    range.start !== null &&
+                    effectiveEnd !== null &&
+                    date > range.start &&
+                    date < effectiveEnd;
 
-            const isToday = isSameDay(date, today);
-            const isFocused = isSameDay(date, focusedDate);
+                  const isToday = isSameDay(date, today);
+                  const isFocused = isSameDay(date, focusedDate);
 
-            return (
-              <button
-                key={iso}
-                ref={(el) => {
-                  dayRefs.current[iso] = el;
-                }}
-                type="button"
-                disabled={disabled}
-                tabIndex={isFocused ? 0 : -1}
-                aria-label={formatDate(date, locale)}
-                aria-pressed={isSingleSelected || isRangeEdge}
-                className={`ui-calendar__day tabular-nums ${
-                  !inMonth ? 'ui-calendar__day--outside' : ''
-                } ${isSingleSelected || isRangeEdge ? 'ui-calendar__day--selected' : ''} ${
-                  inRange ? 'ui-calendar__day--in-range' : ''
-                } ${isToday ? 'ui-calendar__day--today' : ''}`.trim()}
-                onMouseEnter={() => mode === 'range' && setHoverDate(date)}
-                onClick={() => handleDayClick(date)}
-                onKeyDown={(e) => handleDayKeyDown(e, date)}
-              >
-                {date.getDate()}
-              </button>
-            );
-          })}
+                  return (
+                    <div key={iso} role="gridcell" className="ui-calendar__cell">
+                      <button
+                        ref={(el) => {
+                          dayRefs.current[iso] = el;
+                        }}
+                        type="button"
+                        disabled={disabled}
+                        tabIndex={isFocused ? 0 : -1}
+                        aria-label={formatDate(date, locale)}
+                        aria-pressed={isSingleSelected || isRangeEdge}
+                        className={`ui-calendar__day tabular-nums ${
+                          !inMonth ? 'ui-calendar__day--outside' : ''
+                        } ${isSingleSelected || isRangeEdge ? 'ui-calendar__day--selected' : ''} ${
+                          inRange ? 'ui-calendar__day--in-range' : ''
+                        } ${isToday ? 'ui-calendar__day--today' : ''}`.trim()}
+                        onMouseEnter={() => mode === 'range' && setHoverDate(date)}
+                        onClick={() => handleDayClick(date)}
+                        onKeyDown={(e) => handleDayKeyDown(e, date)}
+                      >
+                        {date.getDate()}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -365,10 +375,11 @@ export function DatePicker({
   rangeValue,
   defaultRangeValue = { start: null, end: null },
   onRangeChange,
-  placeholder = 'Select date',
+  placeholder,
   disabled = false,
 }: DatePickerProps) {
   const { locale: ctxLocale, messages } = useMosaicLocale();
+  const resolvedPlaceholder = placeholder ?? messages.selectDate;
   const locale = localeProp ?? (ctxLocale === 'vi' ? 'vi-VN' : 'en-US');
   const [open, setOpen] = useState(false);
   const [single, setSingle] = useControllableState<Date | null>({
@@ -458,7 +469,7 @@ export function DatePicker({
             className={displayValue ? 'tabular-nums' : 'ui-select__placeholder'}
           >
             <CalendarIcon size={15} aria-hidden="true" />
-            {displayValue || placeholder}
+            {displayValue || resolvedPlaceholder}
           </span>
         </button>
 

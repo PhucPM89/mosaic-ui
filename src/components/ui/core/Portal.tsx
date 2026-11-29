@@ -6,7 +6,14 @@ export interface PortalProps {
   children: ReactNode;
 }
 
-const THEME_ATTRS = ['data-surface', 'data-accent', 'data-radius'] as const;
+const THEME_ATTRS = [
+  'data-surface',
+  'data-theme',
+  'data-accent',
+  'data-radius',
+  'data-perceptual',
+  'dir',
+] as const;
 
 export function Portal({ children }: PortalProps) {
   const anchorRef = useRef<HTMLSpanElement>(null);
@@ -39,9 +46,14 @@ export function Portal({ children }: PortalProps) {
         for (const prop of [
           '--accent',
           '--accent-hover',
+          '--accent-soft',
           '--accent-text',
           '--text-on-accent',
           '--focus-ring',
+          '--bg-surface',
+          '--text-primary',
+          '--text-muted',
+          '--border-hairline',
           '--radius-sm',
           '--radius-md',
           '--radius-lg',

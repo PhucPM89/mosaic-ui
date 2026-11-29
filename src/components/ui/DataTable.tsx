@@ -389,7 +389,7 @@ export function DataTable<T>({
                 <th style={{ width: 44 }}>
                   <Checkbox
                     label=""
-                    ariaLabel="Select all rows"
+                    ariaLabel={messages.selectAllRows}
                     checked={allSelected}
                     indeterminate={someSelected}
                     onChange={(checked) => {
@@ -405,7 +405,7 @@ export function DataTable<T>({
                 </th>
               )}
               {visibleColumns.map((col) => (
-                <th key={col.key} style={col.numeric ? { textAlign: 'right' } : undefined}>
+                <th key={col.key} style={col.numeric ? { textAlign: 'end' } : undefined}>
                   {col.sortable ? (
                     <button
                       type="button"
