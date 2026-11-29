@@ -1,6 +1,6 @@
-# @mosaic/ui (v5.5)
+# @mosaic/ui (v6.0)
 
-**Agent-Verified, Enterprise-Scale Zero-Runtime React 18/19 UI System** — combining CSS Cascade Layers (`@layer mosaic.base, mosaic.tokens, mosaic.components`), dual distribution (tree-shaken NPM subpaths + Copy-Own CLI v2), headless behavior primitives (`@mosaic/ui/primitives`), W3C DTCG -> Tailwind v4 Token Compiler, virtualized enterprise lists/tables, visual pixel regression testing, a CSP-hardened zero-server VS Code Live Preview, and a closed-loop **Headless Chromium MCP Verifier (`verify_ui_live`)**.
+**Agent-Verified, Enterprise-Scale Zero-Runtime React 18/19 UI System & Generative UI Protocol** — combining CSS Cascade Layers (`@layer mosaic.base, mosaic.tokens, mosaic.components`), dual distribution (tree-shaken NPM subpaths + modular per-domain `.css` + Copy-Own CLI v2), unified headless primitives (`@mosaic/ui/primitives`), Compound APIs (`Dialog.*`, `Tabs.*`), safe streaming schema runtime (`@mosaic/ui/protocol` + `McpAppHost`), W3C DTCG -> Tailwind v4 Token Compiler, virtualized enterprise lists/tables, OS-partitioned visual pixel regression testing, a CSP-hardened zero-server VS Code Live Preview, and a closed-loop **Headless Chromium MCP Verifier (`verify_ui_live`)**.
 
 Thư viện React 18/19 UI mã nguồn mở dành cho kỷ nguyên AI Agent & Enterprise: **0 CSS-in-JS runtime**, cài qua NPM (12 subpath tree-shaken `preserveModules`) hoặc copy mã nguồn (`mosaic-ui init/add/diff/update/doctor`), biên dịch W3C DTCG tokens sang CSS + Tailwind v4 `@theme`, tự động ảo hóa danh sách 5.000+ mục (`Select`/`Combobox`/`DataTable`), kiểm thử hồi quy pixel (`verify:visual`), xem trước trực tiếp trong VS Code không cần bật server, và tích hợp **MCP Server v4 kiểm chứng WCAG AA + tương phản + RTL + mobile 375px trực tiếp trên Chromium thật**.
 
@@ -11,7 +11,7 @@ Thư viện React 18/19 UI mã nguồn mở dành cho kỷ nguyên AI Agent & En
 - **True Module-Level Tree-Shaking (`preserveModules: true`)**: Verified via transitive import-graph size budgets ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)):
   - `Form` (`Field`, `Fieldset`, `FormErrorSummary`): **`3.19 KB` gzip**
   - `@mosaic/ui/primitives` (zero-styling headless hooks): **`7.18 KB` gzip**
-  - `@mosaic/ui/button`: **`7.55 KB` gzip** · `@mosaic/ui/agent`: **`13.65 KB` gzip** · `@mosaic/ui/data-table`: **`15.19 KB` gzip**
+  - `@mosaic/ui/button`: **`7.55 KB` gzip** · `@mosaic/ui/agent`: **`13.65 KB` gzip** · `@mosaic/ui/data-table`: **`15.19 KB` gzip** · `@mosaic/ui/protocol`: **`20.61 KB` gzip**
   - Full `@mosaic/ui/styles.css` (all 8 modular CSS slices + tokens): **`9.19 KB` gzip** (or standalone modular slices: `@mosaic/ui/actions.css` **`2.58 KB`** · `@mosaic/ui/agent.css` **`3.09 KB` gzip**)
 - **Real-Browser Accessibility & RTL Parity**: `52/52` static Light/Dark surfaces + `14/14` Open-Overlay Portals (`66` total surfaces) verified with `0` WCAG 2.1 AA / `color-contrast` violations, ref-counted modal `inert` isolation, full behavioral RTL geometry & keyboard inversion, and SSR hydration safety.
 - **First-Class Native Forms**: `forwardRef` on interactive form controls, `FieldContext` (zero duplicate `<label>`), uncontrolled `defaultChecked`/`defaultValue`, `FormData`, and native `<form>` `reset()` across custom inputs.
@@ -26,7 +26,7 @@ Thư viện React 18/19 UI mã nguồn mở dành cho kỷ nguyên AI Agent & En
 1. **Zero-Server IDE Live Preview (VS Code / Antigravity / Cursor — strict `blob:` CSP, zero `'unsafe-eval'`)**:
    - Download the latest `.vsix` from [GitHub Releases](https://github.com/PhucPM89/mosaic-ui/releases) or build it locally (`npm run build:vscode-ext` -> `npx @vscode/vsce package` in `tools/vscode-mosaic`):
      ```sh
-     code --install-extension tools/vscode-mosaic/mosaic-ui-preview-5.5.0.vsix
+     code --install-extension tools/vscode-mosaic/mosaic-ui-preview-6.0.0.vsix
      ```
    - Supports **Colocated Stories (`*.preview.tsx` e.g. [AgentUI.preview.tsx](src/components/ui/AgentUI.preview.tsx))**, **Universal Standalone Auto-Knobs** (recursive AST fixture synthesis for arbitrary consumer components), and **Catalog Playground** with `Light | Dark`, `LTR | RTL`, `VI | EN`, JSON knob editor, and **Pin** mode (`Ctrl+Shift+M` / `Cmd+Shift+M`).
 2. **Offline Interactive Workbench (`file://`)**: Download `workbench-offline.html` from [GitHub Releases](https://github.com/PhucPM89/mosaic-ui/releases) or run `npm run build:offline` locally to open `docs/workbench-offline.html` in any browser with zero dev server.
@@ -69,6 +69,8 @@ import { Dialog, TooltipProvider, ConfirmProvider } from '@mosaic/ui/overlays';
 import { ToastProvider } from '@mosaic/ui/feedback';
 import { DataTable, StatCard } from '@mosaic/ui/data';
 import { StreamingMessage, ToolCallCard, PromptComposer } from '@mosaic/ui/agent';
+// Safe streaming LLM schema -> UI renderer & MCP App postMessage bridge:
+// import { MosaicRenderer, McpAppHost, validateUiProtocol } from '@mosaic/ui/protocol';
 // Zero-styling headless hooks for Tailwind v4 / custom CSS:
 // import { useDialog, useSlider, useListbox, Portal, Slot } from '@mosaic/ui/primitives';
 ```
@@ -81,9 +83,9 @@ See the complete runnable starter in **[examples/vite-ai-workspace/](examples/vi
 
 - **[AGENTS.md](AGENTS.md)** — Non-negotiable coding constraints, CSS layer rules, theme attributes (`data-surface="dark"` / `data-theme="dark"`), and MCP reference.
 - **[.agents/skills/mosaic-ui/SKILL.md](.agents/skills/mosaic-ui/SKILL.md)** — Agent composition skill manual.
-- **[mosaic.registry.json](mosaic.registry.json)** & **[mosaic.tokens.json](mosaic.tokens.json)** & **[llms.txt](llms.txt)** — Machine-readable AST registry (`97` primitives) + W3C DTCG tokens.
+- **[mosaic.registry.json](mosaic.registry.json)** & **[mosaic.tokens.json](mosaic.tokens.json)** & **[llms.txt](llms.txt)** — Machine-readable AST registry (`103` primitives) + W3C DTCG tokens.
 - **[bin/mosaic-mcp.mjs](bin/mosaic-mcp.mjs)** (`npx mosaic-ui-mcp`, configured in [.vscode/mcp.json](.vscode/mcp.json)):
-  - **Tools (7)**: `list_components`, `get_component_spec`, `search_tokens`, `audit_ui_code`, `validate_theme_contrast`, `compose_screen`, `verify_ui_live` (sandboxed offline Chromium + `axe-core`).
+  - **Tools (8)**: `list_components`, `get_component_spec`, `search_tokens`, `audit_ui_code` (TypeScript AST), `validate_theme_contrast`, `compose_screen`, `validate_ui_protocol`, `verify_ui_live` (sandboxed offline Chromium + `axe-core`).
   - **Resources (5)**: `mosaic://registry/index` (compact LLM index), `mosaic://registry`, `mosaic://tokens`, `mosaic://agents`, `mosaic://llms`.
 
 ---

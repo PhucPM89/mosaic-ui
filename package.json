@@ -1,6 +1,6 @@
 {
   "name": "@mosaic/ui",
-  "version": "5.5.0",
+  "version": "6.0.0",
   "description": "Agent-native, token-driven React 18/19 UI primitives and bilingual workbench with zero runtime CSS-in-JS.",
   "license": "Apache-2.0",
   "type": "module",
@@ -62,6 +62,10 @@
     "./primitives": {
       "types": "./dist-lib/types/subpaths/primitives.d.ts",
       "import": "./dist-lib/primitives.js"
+    },
+    "./protocol": {
+      "types": "./dist-lib/types/subpaths/protocol.d.ts",
+      "import": "./dist-lib/protocol.js"
     },
     "./styles.css": "./dist-lib/styles.css",
     "./tokens.css": "./dist-lib/tokens.css",

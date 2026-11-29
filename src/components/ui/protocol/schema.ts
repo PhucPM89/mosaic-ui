@@ -1,0 +1,342 @@
+export interface MosaicActionSpec {
+  name: string;
+  payload?: Record<string, unknown>;
+}
+
+export interface MosaicActionEvent {
+  action: string;
+  component: string;
+  nodeId?: string;
+  payload?: Record<string, unknown>;
+}
+
+export interface MosaicUiNode {
+  type: string;
+  id?: string;
+  props?: Record<string, unknown>;
+  text?: string;
+  children?: MosaicUiNode[];
+  action?: MosaicActionSpec;
+}
+
+export interface ProtocolIssue {
+  path: string;
+  rule: string;
+  severity: 'error' | 'warning';
+  message: string;
+}
+
+export interface ProtocolValidationResult {
+  valid: boolean;
+  sanitizedNode: MosaicUiNode | null;
+  issues: ProtocolIssue[];
+  nodeCount: number;
+}
+
+export interface StreamingJsonResult {
+  node: MosaicUiNode | null;
+  complete: boolean;
+  repaired: boolean;
+  error?: string;
+}
+
+export const PROTOCOL_COMPONENTS = [
+  'Stack',
+  'Grid',
+  'Divider',
+  'EmptyState',
+  'Heading',
+  'Text',
+  'Kbd',
+  'Blockquote',
+  'Button',
+  'CopyButton',
+  'Alert',
+  'Banner',
+  'Progress',
+  'Skeleton',
+  'Tag',
+  'StatCard',
+  'CodeBlock',
+  'Timeline',
+  'StreamingMessage',
+  'ToolCallCard',
+  'DiffViewer',
+] as const;
+
+const ALLOWED_SET = new Set<string>(PROTOCOL_COMPONENTS);
+const POISON_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+const BLOCKED_PROP_KEYS = new Set(['dangerouslySetInnerHTML', 'innerHTML', 'outerHTML']);
+
+export function isSafeProtocolHref(raw: unknown): boolean {
+  if (typeof raw !== 'string') return false;
+  const clean = raw.trim();
+  return /^(https?:\/\/|mailto:|\/|#)/i.test(clean);
+}
+
+/**
+ * Deterministically parses partial/incomplete JSON emitted mid-stream by LLMs
+ * by balancing unclosed strings, objects, and arrays without throwing SyntaxError.
+ */
+export function parseStreamingUiJson(rawText: string): StreamingJsonResult {
+  const trimmed = rawText.trim();
+  if (!trimmed) {
+    return { node: null, complete: false, repaired: false };
+  }
+
+  try {
+    const parsed = JSON.parse(trimmed) as unknown;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return { node: parsed as MosaicUiNode, complete: true, repaired: false };
+    }
+    return {
+      node: null,
+      complete: true,
+      repaired: false,
+      error: 'Root protocol payload must be a JSON object.',
+    };
+  } catch {
+    // Attempt balanced bracket/quote repair for streaming prefixes
+  }
+
+  const stack: string[] = [];
+  let inString = false;
+  let escaped = false;
+
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed[i];
+    if (inString) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inString = true;
+    } else if (ch === '{') {
+      stack.push('}');
+    } else if (ch === '[') {
+      stack.push(']');
+    } else if ((ch === '}' || ch === ']') && stack[stack.length - 1] === ch) {
+      stack.pop();
+    }
+  }
+
+  let candidate = trimmed;
+  if (inString) {
+    if (escaped) candidate = candidate.slice(0, -1);
+    candidate += '"';
+  }
+
+  // Strip dangling trailing comma or key: before closing brackets
+  candidate = candidate
+    .replace(/,\s*$/, '')
+    .replace(/,\s*"[^"]*"\s*:\s*$/, '')
+    .replace(/:\s*$/, ': null');
+
+  for (let i = stack.length - 1; i >= 0; i--) {
+    candidate = candidate.replace(/,\s*$/, '') + stack[i];
+  }
+
+  try {
+    const parsed = JSON.parse(candidate) as unknown;
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return { node: parsed as MosaicUiNode, complete: false, repaired: true };
+    }
+    return { node: null, complete: false, repaired: false };
+  } catch (err) {
+    return {
+      node: null,
+      complete: false,
+      repaired: false,
+      error: err instanceof Error ? err.message : 'Unable to parse streaming UI JSON.',
+    };
+  }
+}
+
+function sanitizeProps(
+  rawProps: Record<string, unknown> | undefined,
+  path: string,
+  issues: ProtocolIssue[],
+): Record<string, unknown> | undefined {
+  if (!rawProps || typeof rawProps !== 'object' || Array.isArray(rawProps)) {
+    return undefined;
+  }
+  const clean: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(rawProps)) {
+    if (POISON_KEYS.has(k) || BLOCKED_PROP_KEYS.has(k) || /^on[A-Z]/.test(k)) {
+      issues.push({
+        path: `${path}.props.${k}`,
+        rule: 'blocked-prop',
+        severity: 'error',
+        message: `Unsafe or non-serializable prop "${k}" stripped by UI protocol sanitizer.`,
+      });
+      continue;
+    }
+    if (typeof v === 'function') {
+      issues.push({
+        path: `${path}.props.${k}`,
+        rule: 'non-serializable-prop',
+        severity: 'error',
+        message: `Function prop "${k}" is not permitted in JSON protocol.`,
+      });
+      continue;
+    }
+    if ((k === 'href' || k === 'url') && typeof v === 'string' && !isSafeProtocolHref(v)) {
+      issues.push({
+        path: `${path}.props.${k}`,
+        rule: 'unsafe-url',
+        severity: 'error',
+        message: `Unsafe URL "${v}" blocked in "${k}" prop.`,
+      });
+      continue;
+    }
+    if (k === 'citations' && Array.isArray(v)) {
+      clean[k] = v.map((item) => {
+        if (item && typeof item === 'object' && 'href' in item && item.href && !isSafeProtocolHref(item.href)) {
+          issues.push({
+            path: `${path}.props.citations`,
+            rule: 'unsafe-url',
+            severity: 'error',
+            message: `Unsafe citation URL "${String(item.href)}" blocked.`,
+          });
+          return { label: String((item as { label?: unknown }).label ?? 'Source') };
+        }
+        return item;
+      });
+      continue;
+    }
+    clean[k] = v;
+  }
+  return clean;
+}
+
+/**
+ * Validates and sanitizes an untrusted LLM/Agent JSON UI tree against the allowlisted
+ * Mosaic protocol catalog, blocking prototype pollution, XSS URLs, inline JS handlers,
+ * and excessive depth/node budgets.
+ */
+export function validateUiProtocol(
+  input: MosaicUiNode | string,
+  { maxDepth = 12, maxNodes = 250 }: { maxDepth?: number; maxNodes?: number } = {},
+): ProtocolValidationResult {
+  const issues: ProtocolIssue[] = [];
+  let rootObj: MosaicUiNode | null = null;
+
+  if (typeof input === 'string') {
+    const parsed = parseStreamingUiJson(input);
+    if (!parsed.node) {
+      issues.push({
+        path: '$',
+        rule: 'invalid-json',
+        severity: 'error',
+        message: parsed.error ?? 'Failed to parse UI protocol JSON payload.',
+      });
+      return { valid: false, sanitizedNode: null, issues, nodeCount: 0 };
+    }
+    rootObj = parsed.node;
+  } else if (input && typeof input === 'object' && !Array.isArray(input)) {
+    rootObj = input;
+  } else {
+    issues.push({
+      path: '$',
+      rule: 'invalid-root',
+      severity: 'error',
+      message: 'UI protocol payload must be an object.',
+    });
+    return { valid: false, sanitizedNode: null, issues, nodeCount: 0 };
+  }
+
+  let nodeCount = 0;
+
+  const walk = (raw: unknown, path: string, depth: number): MosaicUiNode | null => {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      issues.push({
+        path,
+        rule: 'invalid-node',
+        severity: 'error',
+        message: 'Node must be an object.',
+      });
+      return null;
+    }
+    if (depth > maxDepth) {
+      issues.push({
+        path,
+        rule: 'max-depth-exceeded',
+        severity: 'error',
+        message: `Tree depth ${depth} exceeds maxDepth (${maxDepth}).`,
+      });
+      return null;
+    }
+    nodeCount += 1;
+    if (nodeCount > maxNodes) {
+      issues.push({
+        path,
+        rule: 'max-nodes-exceeded',
+        severity: 'error',
+        message: `Total node count exceeded maxNodes (${maxNodes}).`,
+      });
+      return null;
+    }
+
+    const rec = raw as Record<string, unknown>;
+    const typeName = typeof rec.type === 'string' ? rec.type.trim() : '';
+    if (!typeName || !ALLOWED_SET.has(typeName)) {
+      issues.push({
+        path: `${path}.type`,
+        rule: 'unknown-component',
+        severity: 'error',
+        message: `Component "${typeName || '(missing)'}" is not in @mosaic/ui/protocol allowlist.`,
+      });
+      return null;
+    }
+
+    const sanitizedProps = sanitizeProps(
+      rec.props as Record<string, unknown> | undefined,
+      path,
+      issues,
+    );
+
+    const actionRaw = rec.action as Record<string, unknown> | undefined;
+    const action =
+      actionRaw && typeof actionRaw === 'object' && typeof actionRaw.name === 'string'
+        ? {
+            name: actionRaw.name,
+            ...(actionRaw.payload && typeof actionRaw.payload === 'object' && !Array.isArray(actionRaw.payload)
+              ? { payload: actionRaw.payload as Record<string, unknown> }
+              : {}),
+          }
+        : undefined;
+
+    let sanitizedChildren: MosaicUiNode[] | undefined;
+    if (Array.isArray(rec.children)) {
+      sanitizedChildren = [];
+      for (let i = 0; i < rec.children.length; i++) {
+        const child = walk(rec.children[i], `${path}.children[${i}]`, depth + 1);
+        if (child) sanitizedChildren.push(child);
+      }
+    }
+
+    return {
+      type: typeName,
+      ...(typeof rec.id === 'string' ? { id: rec.id } : {}),
+      ...(sanitizedProps ? { props: sanitizedProps } : {}),
+      ...(typeof rec.text === 'string' ? { text: rec.text } : {}),
+      ...(action ? { action } : {}),
+      ...(sanitizedChildren ? { children: sanitizedChildren } : {}),
+    };
+  };
+
+  const sanitizedNode = walk(rootObj, '$', 1);
+  return {
+    valid: issues.every((i) => i.severity !== 'error') && sanitizedNode !== null,
+    sanitizedNode,
+    issues,
+    nodeCount,
+  };
+}

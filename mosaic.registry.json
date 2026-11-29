@@ -1,7 +1,7 @@
 {
   "$schema": "https://mosaic-ui.dev/schema/registry.v2.json",
   "name": "@mosaic/ui",
-  "version": "5.5.0",
+  "version": "6.0.0",
   "description": "Agent-native, token-driven React 18/19 UI primitives and bilingual workbench with zero runtime CSS-in-JS.",
   "reactPeer": "^18.0.0 || ^19.0.0",
   "stylesImport": "@mosaic/ui/styles.css",
@@ -23,6 +23,7 @@
     "./data",
     "./layout",
     "./primitives",
+    "./protocol",
     "./styles.css",
     "./tokens.css",
     "./actions.css",
@@ -36,9 +37,9 @@
     "./styles/*.css",
     "./tokens.json"
   ],
-  "totalRuntimeExports": 97,
-  "totalTypeExports": 109,
-  "totalAstPrimitives": 97,
+  "totalRuntimeExports": 103,
+  "totalTypeExports": 117,
+  "totalAstPrimitives": 103,
   "tokens": [
     {
       "name": "--font-sans",
@@ -857,6 +858,27 @@
       ],
       "types": [
         "HotkeyBinding"
+      ]
+    },
+    {
+      "module": "./protocol",
+      "exports": [
+        "McpAppHost",
+        "MosaicRenderer",
+        "PROTOCOL_COMPONENTS",
+        "isSafeProtocolHref",
+        "parseStreamingUiJson",
+        "validateUiProtocol"
+      ],
+      "types": [
+        "McpAppHostProps",
+        "MosaicActionEvent",
+        "MosaicActionSpec",
+        "MosaicRendererProps",
+        "MosaicUiNode",
+        "ProtocolIssue",
+        "ProtocolValidationResult",
+        "StreamingJsonResult"
       ]
     }
   ],
@@ -4509,6 +4531,138 @@
       "imports": [
         "@mosaic/ui"
       ]
+    },
+    {
+      "name": "McpAppHost",
+      "kind": "component",
+      "sourcePath": "src/components/ui/protocol/McpAppHost.tsx",
+      "imports": [
+        "@mosaic/ui"
+      ],
+      "cliCommand": "npx mosaic-ui add McpAppHost",
+      "description": "Sandboxed MCP App host container subscribing to `mosaic:render` / `mosaic:theme`\n`postMessage` frames and emitting structured `mosaic:action` events back to the host.",
+      "props": [
+        {
+          "name": "initialNode",
+          "type": "MosaicUiNode | null | undefined",
+          "required": false,
+          "defaultValue": "null"
+        },
+        {
+          "name": "initialPartialJson",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "streaming",
+          "type": "boolean",
+          "required": false,
+          "defaultValue": "false"
+        },
+        {
+          "name": "targetOrigin",
+          "type": "string",
+          "required": false,
+          "defaultValue": "'*'",
+          "description": "Origin filter for postMessage MCP App bridge (`*` allows parent/webview host in dev)."
+        },
+        {
+          "name": "surface",
+          "type": "\"light\" | \"dark\"",
+          "required": false,
+          "defaultValue": "'light'"
+        },
+        {
+          "name": "dir",
+          "type": "\"ltr\" | \"rtl\"",
+          "required": false,
+          "defaultValue": "'ltr'"
+        },
+        {
+          "name": "onAction",
+          "type": "(event: MosaicActionEvent) => void",
+          "required": false
+        }
+      ]
+    },
+    {
+      "name": "MosaicRenderer",
+      "kind": "component",
+      "sourcePath": "src/components/ui/protocol/MosaicRenderer.tsx",
+      "imports": [
+        "@mosaic/ui"
+      ],
+      "cliCommand": "npx mosaic-ui add MosaicRenderer",
+      "description": "Sandboxed Generative UI Renderer consuming validated or mid-stream JSON protocol trees.",
+      "props": [
+        {
+          "name": "node",
+          "type": "MosaicUiNode | null | undefined",
+          "required": false
+        },
+        {
+          "name": "partialJson",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "streaming",
+          "type": "boolean",
+          "required": false,
+          "defaultValue": "false"
+        },
+        {
+          "name": "onAction",
+          "type": "(event: MosaicActionEvent) => void",
+          "required": false
+        },
+        {
+          "name": "maxDepth",
+          "type": "number",
+          "required": false,
+          "defaultValue": "12"
+        },
+        {
+          "name": "maxNodes",
+          "type": "number",
+          "required": false,
+          "defaultValue": "250"
+        }
+      ]
+    },
+    {
+      "name": "PROTOCOL_COMPONENTS",
+      "kind": "utility",
+      "sourcePath": "src/components/ui/protocol/schema.ts",
+      "imports": [
+        "@mosaic/ui"
+      ]
+    },
+    {
+      "name": "isSafeProtocolHref",
+      "kind": "utility",
+      "sourcePath": "src/components/ui/protocol/schema.ts",
+      "imports": [
+        "@mosaic/ui"
+      ]
+    },
+    {
+      "name": "parseStreamingUiJson",
+      "kind": "utility",
+      "sourcePath": "src/components/ui/protocol/schema.ts",
+      "imports": [
+        "@mosaic/ui"
+      ],
+      "description": "Deterministically parses partial/incomplete JSON emitted mid-stream by LLMs\nby balancing unclosed strings, objects, and arrays without throwing SyntaxError."
+    },
+    {
+      "name": "validateUiProtocol",
+      "kind": "utility",
+      "sourcePath": "src/components/ui/protocol/schema.ts",
+      "imports": [
+        "@mosaic/ui"
+      ],
+      "description": "Validates and sanitizes an untrusted LLM/Agent JSON UI tree against the allowlisted\nMosaic protocol catalog, blocking prototype pollution, XSS URLs, inline JS handlers,\nand excessive depth/node budgets."
     }
   ],
   "components": [

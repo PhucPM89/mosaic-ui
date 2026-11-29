@@ -131,6 +131,7 @@ export function App() {
     'dist-lib/data.js',
     'dist-lib/layout.js',
     'dist-lib/primitives.js',
+    'dist-lib/protocol.js',
     'dist-lib/styles.css',
     'dist-lib/actions.css',
     'dist-lib/agent.css',
@@ -342,6 +343,7 @@ createRoot(document.getElementById('root')!).render(<ConsumerApp />);
         '@mosaic/ui/data',
         '@mosaic/ui/layout',
         '@mosaic/ui/primitives',
+        '@mosaic/ui/protocol',
       ];
       for (const spec of entries) {
         const mod = await import(spec);
@@ -352,7 +354,7 @@ createRoot(document.getElementById('root')!).render(<ConsumerApp />);
     ],
     { cwd: npmProj, stdio: 'pipe' },
   );
-  console.log('Pure Node/SSR evaluation across all 12 packed ESM subpaths (RSC-safe module load) PASSED.');
+  console.log('Pure Node/SSR evaluation across all 13 packed ESM subpaths (RSC-safe module load) PASSED.');
 } finally {
   if (tarballPath && existsSync(tarballPath)) {
     rmSync(tarballPath, { force: true });

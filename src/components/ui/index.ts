@@ -216,3 +216,19 @@ export {
   useMediaQuery,
   type HotkeyBinding,
 } from './core/hooks';
+export {
+  McpAppHost,
+  MosaicRenderer,
+  PROTOCOL_COMPONENTS,
+  isSafeProtocolHref,
+  parseStreamingUiJson,
+  validateUiProtocol,
+  type McpAppHostProps,
+  type MosaicActionEvent,
+  type MosaicActionSpec,
+  type MosaicRendererProps,
+  type MosaicUiNode,
+  type ProtocolIssue,
+  type ProtocolValidationResult,
+  type StreamingJsonResult,
+} from './protocol';

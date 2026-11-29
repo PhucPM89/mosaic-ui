@@ -57,6 +57,7 @@ export function buildMosaicAliasMap() {
     '@mosaic/ui/data': resolvePackageEntry('data.js', 'src/subpaths/data.ts'),
     '@mosaic/ui/layout': resolvePackageEntry('layout.js', 'src/subpaths/layout.ts'),
     '@mosaic/ui/primitives': resolvePackageEntry('primitives.js', 'src/subpaths/primitives.ts'),
+    '@mosaic/ui/protocol': resolvePackageEntry('protocol.js', 'src/subpaths/protocol.ts'),
   };
 }
 
@@ -168,7 +169,7 @@ export async function closeVerifyBrowser() {
  * - Reuses a warm Chromium instance with an unref'd idle TTL for fast repeat calls
  */
 const ALLOWED_SNIPPET_SPECIFIER =
-  /^(?:react(?:\/jsx-(?:dev-)?runtime)?|react-dom(?:\/client)?|lucide-react|@mosaic\/ui(?:\/(?:button|data-table|agent|actions|inputs|navigation|overlays|feedback|data|layout|primitives|styles.*\.css))?)$/;
+  /^(?:react(?:\/jsx-(?:dev-)?runtime)?|react-dom(?:\/client)?|lucide-react|@mosaic\/ui(?:\/(?:button|data-table|agent|actions|inputs|navigation|overlays|feedback|data|layout|primitives|protocol|styles.*\.css))?)$/;
 
 export async function verifyUiLive({
   code,

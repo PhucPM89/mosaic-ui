@@ -17,6 +17,26 @@ try {
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(__dirname, '..');
 
+let protocolSchema = null;
+const protocolDistPath = resolve(rootDir, 'dist-lib/components/ui/protocol/schema.js');
+if (existsSync(protocolDistPath)) {
+  try {
+    protocolSchema = await import(`file://${protocolDistPath.replace(/\\/g, '/')}`);
+  } catch {
+    protocolSchema = null;
+  }
+}
+
+export function validateUiProtocolTool({ payload, maxDepth = 12, maxNodes = 250 } = {}) {
+  if (payload === undefined || payload === null) {
+    throw new Error('Parameter "payload" (MosaicUiNode object or JSON string) is required.');
+  }
+  if (!protocolSchema?.validateUiProtocol) {
+    throw new Error('Protocol validator unavailable; run `npm run build:lib` first.');
+  }
+  return protocolSchema.validateUiProtocol(payload, { maxDepth, maxNodes });
+}
+
 function loadRegistry() {
   return JSON.parse(readFileSync(resolve(rootDir, 'mosaic.registry.json'), 'utf8'));
 }
@@ -417,6 +437,10 @@ export function composeScreen({ intent = '', locale = 'en' } = {}) {
     add('@mosaic/ui/agent', ['StreamingMessage', 'ToolCallCard', 'PromptComposer', 'DiffViewer'], ['AgentUI', 'Productivity']);
     sections.push('Agent conversation thread with StreamingMessage, ToolCallCard approval gates, DiffViewer review, and IME-safe PromptComposer.');
   }
+  if (/(protocol|generative|schema|json-ui|mcp app)/.test(q)) {
+    add('@mosaic/ui/protocol', ['MosaicRenderer', 'McpAppHost', 'validateUiProtocol'], ['protocol']);
+    sections.push('Sandboxed Generative UI schema renderer (MosaicRenderer + streaming partial JSON repair) and postMessage McpAppHost bridge.');
+  }
   if (/(table|grid|crud|list|billing|invoice|user|log|audit|csv|analytics|dashboard|kpi|metric)/.test(q)) {
     add('@mosaic/ui/data', ['DataTable', 'StatCard', 'BarList'], ['DataTable', 'DataVisualization']);
     sections.push('KPI header using StatCard + virtualized DataTable with search, column toggle, and formula-safe CSV export.');
@@ -569,6 +593,19 @@ const TOOLS = [
       },
     },
   },
+  {
+    name: 'validate_ui_protocol',
+    description: 'Validate and sanitize an LLM/Agent JSON UI tree or streaming partial JSON against the allowlisted @mosaic/ui/protocol catalog (depth/node budgets, URL safety, prototype & handler stripping).',
+    inputSchema: {
+      type: 'object',
+      required: ['payload'],
+      properties: {
+        payload: { description: 'MosaicUiNode JSON object or raw/streaming JSON string.' },
+        maxDepth: { type: 'number', default: 12 },
+        maxNodes: { type: 'number', default: 250 },
+      },
+    },
+  },
 ];
 
 const RESOURCES = [
@@ -619,6 +656,7 @@ export function handleRpcRequest(req) {
       else if (toolName === 'audit_ui_code') payload = auditUiCode(args);
       else if (toolName === 'validate_theme_contrast') payload = validateThemeContrast(args);
       else if (toolName === 'compose_screen') payload = composeScreen(args);
+      else if (toolName === 'validate_ui_protocol') payload = validateUiProtocolTool(args);
       else {
         return {
           jsonrpc: '2.0',

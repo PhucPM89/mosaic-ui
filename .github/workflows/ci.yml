@@ -17,8 +17,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm test
       - run: npm run build:lib
+      - run: npm test
       - run: npm run verify:arch
       - run: npm run verify:size
       - run: npm run verify:smoke

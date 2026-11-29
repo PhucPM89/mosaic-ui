@@ -1,4 +1,4 @@
-# @mosaic/ui v5.5.0 — Empirical Benchmarks & Verification Proof
+# @mosaic/ui v6.0.0 — Empirical Benchmarks & Verification Proof
 
 > Auto-generated directly from `dist-lib/` transitive ESM graphs and live Headless Chromium verification (`scripts/generate-benchmarks.mjs`).
 
@@ -17,13 +17,13 @@ Every gzip figure below measures the **full transitive local dependency graph** 
 | `agent.js` | 14 | 51.04 KB | **13.65 KB** |
 | `data-table.js` | 19 | 55.41 KB | **15.19 KB** |
 | `overlays.js` | 20 | 53.98 KB | **14.67 KB** |
-| `mosaic-ui.js` | 50 | 205.17 KB | **49.27 KB** |
+| `mosaic-ui.js` | 53 | 222.38 KB | **53.79 KB** |
 | `styles.css` | 1 | 57.05 KB | **9.19 KB** |
 
 ## 2. Architecture & Accessibility Guarantees
 
 - **Zero Runtime CSS-in-JS**: 100% native CSS Cascade Layers (`@layer mosaic.base, mosaic.tokens, mosaic.components`), `0` hardcoded color literals, `0` hardcoded numeric `z-index`, `0` physical directional RTL CSS, `0` `transition: all`.
-- **AST Registry & Tokens**: `97` typed AST primitives, `72` semantic light/dark design tokens exported in W3C DTCG (`mosaic.tokens.json`) with Tailwind v4 `@theme` compiler (`mosaic-ui tokens build`).
+- **AST Registry & Tokens**: `103` typed AST primitives, `72` semantic light/dark design tokens exported in W3C DTCG (`mosaic.tokens.json`) with Tailwind v4 `@theme` compiler (`mosaic-ui tokens build`).
 - **Real-Browser WCAG 2.1 AA Matrix**: `26` component groups × Light/Dark (`52` static surfaces) + `14` Open-Overlay Portals (`66` surfaces total) + RTL Portal inheritance + Tab focus-trap cycling + Mobile `375px` bounds = **0 violations**.
 
 ## 3. Closed-Loop MCP Live Browser Verification (`verify_ui_live`)
@@ -33,4 +33,4 @@ Live esbuild + Headless Chromium + `axe-core` verification probe (`surface="dark
 - **Status**: `PASS`
 - **Violations**: `0`
 - **Horizontal Overflow**: `0px`
-- **End-to-End Compile + Mount + Axe Time**: **`2287ms`**
+- **End-to-End Compile + Mount + Axe Time**: **`2381ms`**

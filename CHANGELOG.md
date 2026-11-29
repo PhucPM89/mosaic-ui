@@ -1,5 +1,15 @@
 # Changelog
 
+## 6.0.0
+
+### Agentic Generative UI Protocol (`@mosaic/ui/protocol`), MCP App Host & Ecosystem Launch Readiness
+- **Safe Generative & Streaming Schema UI Runtime (`@mosaic/ui/protocol`)**: Added `src/components/ui/protocol/` (`schema.ts`, `MosaicRenderer.tsx`, `McpAppHost.tsx`) exported cleanly via `@mosaic/ui/protocol` (`dist-lib/protocol.js`).
+  - `parseStreamingUiJson()`: deterministically balances incomplete quotes/braces/brackets emitted mid-stream by LLMs so `<MosaicRenderer partialJson={...} streaming />` streams smoothly with `<Skeleton>` fallbacks and zero `SyntaxError` crashes.
+  - `validateUiProtocol()`: allowlist validation across 21 Mosaic components, prototype-pollution (`__proto__`/`constructor`) stripping, `on*`/inline-HTML/dangerous-URL blocking (`javascript:`/`vbscript:`/`data:text/html`), and `maxDepth` (`12`) / `maxNodes` (`250`) DoS caps, backed by a React `ErrorBoundary` fallback.
+  - Declarative action events (`onAction`) on `Button`, `ToolCallCard` (`approve`/`reject`), and `DiffViewer` (`accept_hunk`/`reject_hunk`), plus `<McpAppHost>` `postMessage` bridge (`mosaic:render` / `mosaic:theme` / `mosaic:action`) for MCP Apps & IDE Webviews.
+- **MCP `validate_ui_protocol` Tool (`bin/mosaic-mcp.mjs`)**: Added real-time protocol validation (`validate_ui_protocol`) and `@mosaic/ui/protocol` screen blueprints in `compose_screen`, plus `@mosaic/ui/protocol` aliasing inside `bin/verify-ui-live.mjs` sandbox.
+- **NPM Provenance & GitHub Pages Path Safety**: Added configurable `VITE_BASE_PATH` in `vite.config.ts` and `npm publish --provenance --access public` + CI `build:lib`-before-`test` alignment in `.github/workflows/ci.yml` and `.github/workflows/release.yml`.
+
 ## 5.5.0
 
 ### Unified Headless Core (`useListbox`), Compound APIs & Modular Per-Domain CSS Subpaths

@@ -84,6 +84,7 @@ describe('Agent-Native AST Registry v2 & Stdio MCP Server', () => {
       'validate_theme_contrast',
       'compose_screen',
       'verify_ui_live',
+      'validate_ui_protocol',
     ]);
 
     const dtSpec = JSON.parse(responses[2].result.content[0].text);
