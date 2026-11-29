@@ -419,7 +419,24 @@ function extractPrimitivesAst(root, guides, subpathMap, examples) {
       while (ts.isAsExpression(init) || ts.isParenthesizedExpression(init)) {
         init = init.expression;
       }
-      if (ts.isCallExpression(init) && init.expression.getText().includes('forwardRef')) {
+      if (
+        ts.isCallExpression(init) &&
+        init.expression.getText() === 'Object.assign' &&
+        init.arguments.length > 0 &&
+        ts.isIdentifier(init.arguments[0])
+      ) {
+        const baseSym = checker.getSymbolAtLocation(init.arguments[0]);
+        const baseDecl = baseSym?.valueDeclaration;
+        if (baseDecl && (ts.isFunctionDeclaration(baseDecl) || ts.isFunctionExpression(baseDecl) || ts.isArrowFunction(baseDecl))) {
+          init = baseDecl;
+        }
+      }
+      if (init && (ts.isFunctionDeclaration(init) || ts.isFunctionExpression(init) || ts.isArrowFunction(init))) {
+        defaults = extractDefaultsFromFn(init);
+        if (init.parameters.length > 0) {
+          propsType = checker.getTypeAtLocation(init.parameters[0]);
+        }
+      } else if (init && ts.isCallExpression(init) && init.expression.getText().includes('forwardRef')) {
         supportsRef = true;
         const innerArg = init.arguments[0];
         let innerFn = innerArg;

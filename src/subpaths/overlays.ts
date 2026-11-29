@@ -1,5 +1,12 @@
 'use client';
-export { Dialog, type DialogProps } from '../components/ui/Dialog';
+export {
+  Dialog,
+  type DialogCloseProps,
+  type DialogContentProps,
+  type DialogProps,
+  type DialogRootProps,
+  type DialogTriggerProps,
+} from '../components/ui/Dialog';
 export { ConfirmProvider, useConfirm, type ConfirmOptions } from '../components/ui/ConfirmDialog';
 export { DropdownMenu, type DropdownMenuProps, type MenuItem } from '../components/ui/DropdownMenu';
 export { ContextMenu, type ContextMenuProps } from '../components/ui/ContextMenu';

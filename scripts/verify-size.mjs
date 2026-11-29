@@ -33,6 +33,8 @@ const budgets = [
   { file: 'primitives.js', maxGzipKB: 10 },
   { file: 'components/ui/Form.js', maxGzipKB: 6 },
   { file: 'styles.css', maxGzipKB: 25, singleFile: true },
+  { file: 'actions.css', maxGzipKB: 4.5, singleFile: true },
+  { file: 'agent.css', maxGzipKB: 5.5, singleFile: true },
 ];
 
 let failed = false;

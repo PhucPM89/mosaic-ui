@@ -18,6 +18,7 @@ import { useMosaicLocale } from './core/i18n';
 import { useFormReset } from './core/useFormReset';
 import { mergeRefs } from './core/mergeRefs';
 import { useFieldContext } from './core/fieldContext';
+import { useListbox } from './primitives/useListbox';
 
 export interface ComboboxOption {
   value: string;
@@ -40,10 +41,6 @@ export interface ComboboxProps {
   /** Row height in px when virtualized. Defaults to 38. */
   itemHeight?: number;
 }
-
-const VIRTUAL_VIEWPORT_HEIGHT = 260;
-const VIRTUAL_OVERSCAN = 4;
-const VIRTUAL_AUTO_THRESHOLD = 100;
 
 export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Combobox(
   {
@@ -73,8 +70,6 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   });
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [scrollTop, setScrollTop] = useState(0);
 
   const wrapRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -82,7 +77,6 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const autoInputId = useId();
   const inputId = fieldCtx?.controlId ?? autoInputId;
-  const listboxId = useId();
 
   useFormReset(wrapRef, () => {
     setSelected(initialRef.current);
@@ -96,34 +90,58 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
       options.filter((o) => o.label.toLowerCase().includes(query.trim().toLowerCase())),
     [options, query]
   );
-  const isVirtualized = virtualized ?? filtered.length > VIRTUAL_AUTO_THRESHOLD;
-  const visibleCount = Math.max(1, Math.ceil(VIRTUAL_VIEWPORT_HEIGHT / itemHeight));
-  const startIdx = isVirtualized
-    ? Math.max(0, Math.floor(scrollTop / itemHeight) - VIRTUAL_OVERSCAN)
-    : 0;
-  const endIdx = isVirtualized
-    ? Math.min(filtered.length, startIdx + visibleCount + VIRTUAL_OVERSCAN * 2)
-    : filtered.length;
-  const renderedOptions = isVirtualized ? filtered.slice(startIdx, endIdx) : filtered;
-  const topSpacerHeight = isVirtualized ? startIdx * itemHeight : 0;
-  const bottomSpacerHeight = isVirtualized ? Math.max(0, (filtered.length - endIdx) * itemHeight) : 0;
 
   const exactMatch = options.some(
     (o) => o.label.toLowerCase() === query.trim().toLowerCase()
   );
   const canCreate = Boolean(onCreateOption && query.trim().length > 0 && !exactMatch);
-  const totalCount = filtered.length + (canCreate ? 1 : 0);
-  const activeOptionId =
-    open && activeIndex >= 0 && activeIndex < totalCount
-      ? `${listboxId}-opt-${activeIndex}`
-      : undefined;
+
+  const toggleValue = (val: string) => {
+    if (selected.includes(val)) {
+      setSelected(selected.filter((v) => v !== val));
+    } else {
+      setSelected([...selected, val]);
+    }
+    inputRef.current?.focus();
+  };
+
+  const {
+    listboxId,
+    activeIndex,
+    activeOptionId,
+    setActiveIndex,
+    handleKeyDown: handleListboxKeyDown,
+    isVirtualized,
+    handleScroll,
+    resetScroll,
+    syncScrollToIndex,
+    startIdx,
+    renderedOptions,
+    topSpacerHeight,
+    bottomSpacerHeight,
+  } = useListbox<ComboboxOption>({
+    options: filtered,
+    selectedValues: selected,
+    onSelect: (opt) => toggleValue(opt.value),
+    extraItemCount: canCreate ? 1 : 0,
+    onSelectExtra: () => {
+      if (canCreate && onCreateOption) {
+        onCreateOption(query.trim());
+        setQuery('');
+      }
+    },
+    multiselectable: true,
+    initialActiveIndex: 0,
+    virtualized,
+    itemHeight,
+  });
 
   useOverlayEscape(open && !disabled, () => setOpen(false));
 
   useEffect(() => {
-    setScrollTop(0);
-    if (menuRef.current) menuRef.current.scrollTop = 0;
-  }, [query, open]);
+    resetScroll(menuRef.current);
+    setActiveIndex(0);
+  }, [query, open, resetScroll, setActiveIndex]);
 
   useEffect(() => {
     if (!open) return;
@@ -143,39 +161,14 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   }, [open]);
 
   useEffect(() => {
-    setActiveIndex(0);
-  }, [query, open]);
-
-  useEffect(() => {
     if (open) {
-      if (isVirtualized && menuRef.current) {
-        const effectiveIndex = Math.min(activeIndex, filtered.length);
-        const itemTop = effectiveIndex * itemHeight;
-        const itemBottom = itemTop + itemHeight;
-        const viewTop = menuRef.current.scrollTop;
-        const viewBottom = viewTop + VIRTUAL_VIEWPORT_HEIGHT;
-        if (itemTop < viewTop) {
-          menuRef.current.scrollTop = itemTop;
-          setScrollTop(itemTop);
-        } else if (itemBottom > viewBottom) {
-          const next = itemBottom - VIRTUAL_VIEWPORT_HEIGHT;
-          menuRef.current.scrollTop = next;
-          setScrollTop(next);
-        }
+      if (isVirtualized) {
+        syncScrollToIndex(menuRef.current, activeIndex);
       } else {
         optionRefs.current[activeIndex]?.scrollIntoView?.({ block: 'nearest' });
       }
     }
-  }, [activeIndex, open, isVirtualized, itemHeight, filtered.length]);
-
-  const toggleValue = (val: string) => {
-    if (selected.includes(val)) {
-      setSelected(selected.filter((v) => v !== val));
-    } else {
-      setSelected([...selected, val]);
-    }
-    inputRef.current?.focus();
-  };
+  }, [activeIndex, open, isVirtualized, syncScrollToIndex]);
 
   const handlePaste = (event: ClipboardEvent<HTMLInputElement>) => {
     const raw = event.clipboardData.getData('text');
@@ -222,24 +215,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
       return;
     }
 
-    if (totalCount === 0) return;
-
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      setActiveIndex((p) => (p + 1) % totalCount);
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      setActiveIndex((p) => (p - 1 + totalCount) % totalCount);
-    } else if (event.key === 'Enter' && open) {
-      event.preventDefault();
-      if (activeIndex < filtered.length) {
-        const opt = filtered[activeIndex];
-        if (!opt.disabled) toggleValue(opt.value);
-      } else if (canCreate && onCreateOption) {
-        onCreateOption(query.trim());
-        setQuery('');
-      }
-    }
+    handleListboxKeyDown(event);
   };
 
   return (
@@ -304,7 +280,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
             role="combobox"
             aria-expanded={open}
             aria-controls={listboxId}
-            aria-activedescendant={activeOptionId}
+            aria-activedescendant={open ? activeOptionId : undefined}
             aria-invalid={fieldCtx?.invalid || undefined}
             aria-describedby={fieldCtx?.describedBy}
             disabled={effectiveDisabled}
@@ -348,7 +324,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
               minWidth: coords.width,
               maxWidth: coords.maxWidth,
             }}
-            onScroll={isVirtualized ? (e) => setScrollTop(e.currentTarget.scrollTop) : undefined}
+            onScroll={isVirtualized ? handleScroll : undefined}
           >
             {filtered.length === 0 && !canCreate ? (
               <div className="ui-select__empty">{messages.noMatchingOptions}</div>

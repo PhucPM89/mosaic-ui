@@ -1,6 +1,8 @@
 'use client';
 import {
+  createContext,
   useCallback,
+  useContext,
   useId,
   useLayoutEffect,
   useRef,
@@ -9,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { isRtlElement } from './core/rtl';
+import { useControllableState } from './core/useControllableState';
 
 export interface TabItem<T extends string> {
   id: T;
@@ -24,7 +27,186 @@ export interface TabsProps<T extends string> {
   onChange: (id: T) => void;
 }
 
-export function Tabs<T extends string>({
+interface TabsCompoundContextValue {
+  baseId: string;
+  activeValue: string;
+  setActiveValue: (val: string) => void;
+}
+
+const TabsCompoundContext = createContext<TabsCompoundContextValue | null>(null);
+
+function useTabsCompoundContext(component: string) {
+  const ctx = useContext(TabsCompoundContext);
+  if (!ctx) {
+    throw new Error(`<${component}> must be rendered inside <Tabs.Root>.`);
+  }
+  return ctx;
+}
+
+export interface TabsRootProps {
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
+  children: ReactNode;
+}
+
+function TabsRoot({
+  value,
+  defaultValue = '',
+  onValueChange,
+  children,
+}: TabsRootProps) {
+  const baseId = useId();
+  const [activeValue, setActiveValue] = useControllableState({
+    value,
+    defaultValue,
+    onChange: onValueChange,
+  });
+
+  return (
+    <TabsCompoundContext.Provider value={{ baseId, activeValue, setActiveValue }}>
+      <div>{children}</div>
+    </TabsCompoundContext.Provider>
+  );
+}
+
+export interface TabsListProps {
+  ariaLabel: string;
+  children: ReactNode;
+  className?: string;
+}
+
+function TabsList({ ariaLabel, children, className = '' }: TabsListProps) {
+  const { activeValue, setActiveValue } = useTabsCompoundContext('Tabs.List');
+  const listRef = useRef<HTMLDivElement>(null);
+  const [bar, setBar] = useState<{ x: number; w: number; ready: boolean }>({
+    x: 0,
+    w: 0,
+    ready: false,
+  });
+
+  const syncBar = useCallback(() => {
+    const activeEl = listRef.current?.querySelector<HTMLButtonElement>(
+      '[role="tab"][aria-selected="true"]'
+    );
+    if (!activeEl || activeEl.offsetWidth === 0) return;
+    const x = activeEl.offsetLeft;
+    const w = activeEl.offsetWidth;
+    setBar((prev) =>
+      prev.ready && prev.x === x && prev.w === w ? prev : { x, w, ready: true }
+    );
+  }, []);
+
+  useLayoutEffect(() => {
+    syncBar();
+    if (typeof ResizeObserver === 'undefined' || !listRef.current) return;
+    const ro = new ResizeObserver(syncBar);
+    ro.observe(listRef.current);
+    return () => ro.disconnect();
+  }, [activeValue, syncBar]);
+
+  const handleListKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const tabs = Array.from(
+      listRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)') ?? []
+    );
+    if (tabs.length === 0) return;
+    const current = tabs.findIndex((t) => t === document.activeElement);
+    const pos = current >= 0 ? current : tabs.findIndex((t) => t.getAttribute('aria-selected') === 'true');
+    const rtl = isRtlElement(listRef.current);
+    let nextEl: HTMLButtonElement | undefined;
+
+    if ((event.key === 'ArrowRight' && !rtl) || (event.key === 'ArrowLeft' && rtl)) {
+      nextEl = tabs[(Math.max(0, pos) + 1) % tabs.length];
+    } else if ((event.key === 'ArrowLeft' && !rtl) || (event.key === 'ArrowRight' && rtl)) {
+      nextEl = tabs[(Math.max(0, pos) - 1 + tabs.length) % tabs.length];
+    } else if (event.key === 'Home') {
+      nextEl = tabs[0];
+    } else if (event.key === 'End') {
+      nextEl = tabs[tabs.length - 1];
+    }
+
+    if (nextEl) {
+      event.preventDefault();
+      const val = nextEl.getAttribute('data-tab-value');
+      if (val !== null) setActiveValue(val);
+      nextEl.focus();
+    }
+  };
+
+  return (
+    <div
+      ref={listRef}
+      role="tablist"
+      aria-label={ariaLabel}
+      className={`ui-tabs__list ${bar.ready ? 'ui-tabs__list--animated' : ''} ${className}`.trim()}
+      onKeyDown={handleListKeyDown}
+    >
+      {bar.ready && (
+        <span
+          aria-hidden="true"
+          className="ui-tabs__indicator"
+          style={{
+            width: bar.w,
+            transform: `translate3d(${bar.x}px, 0, 0)`,
+          }}
+        />
+      )}
+      {children}
+    </div>
+  );
+}
+
+export interface TabsTriggerProps {
+  value: string;
+  disabled?: boolean;
+  children: ReactNode;
+}
+
+function TabsTrigger({ value, disabled = false, children }: TabsTriggerProps) {
+  const { baseId, activeValue, setActiveValue } = useTabsCompoundContext('Tabs.Trigger');
+  const selected = activeValue === value;
+
+  return (
+    <button
+      type="button"
+      role="tab"
+      id={`${baseId}-tab-${value}`}
+      data-tab-value={value}
+      aria-selected={selected}
+      aria-controls={`${baseId}-panel-${value}`}
+      disabled={disabled}
+      tabIndex={selected ? 0 : -1}
+      className="ui-tabs__tab"
+      onClick={() => setActiveValue(value)}
+    >
+      {children}
+    </button>
+  );
+}
+
+export interface TabsContentProps {
+  value: string;
+  children: ReactNode;
+  className?: string;
+}
+
+function TabsContent({ value, children, className = '' }: TabsContentProps) {
+  const { baseId, activeValue } = useTabsCompoundContext('Tabs.Content');
+  if (activeValue !== value) return null;
+
+  return (
+    <div
+      role="tabpanel"
+      id={`${baseId}-panel-${value}`}
+      aria-labelledby={`${baseId}-tab-${value}`}
+      className={`ui-tabs__panel ${className}`.trim()}
+    >
+      {children}
+    </div>
+  );
+}
+
+function TabsBase<T extends string>({
   ariaLabel,
   items = [],
   activeId,
@@ -142,3 +324,10 @@ export function Tabs<T extends string>({
     </div>
   );
 }
+
+export const Tabs = Object.assign(TabsBase, {
+  Root: TabsRoot,
+  List: TabsList,
+  Trigger: TabsTrigger,
+  Content: TabsContent,
+});

@@ -1,0 +1,37 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import esbuild from 'esbuild';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const rootDir = resolve(__dirname, '..');
+const distLib = resolve(rootDir, 'dist-lib');
+const uiStylesDir = resolve(rootDir, 'src/components/ui/styles');
+
+const tokensCss = readFileSync(resolve(rootDir, 'src/styles/tokens.css'), 'utf8');
+const baseCss = readFileSync(resolve(uiStylesDir, 'base.css'), 'utf8');
+
+const DOMAIN_BUNDLES = {
+  'tokens.css': [tokensCss],
+  'actions.css': [tokensCss, baseCss, readFileSync(resolve(uiStylesDir, 'actions.css'), 'utf8')],
+  'inputs.css': [tokensCss, baseCss, readFileSync(resolve(uiStylesDir, 'inputs.css'), 'utf8')],
+  'navigation.css': [tokensCss, baseCss, readFileSync(resolve(uiStylesDir, 'navigation.css'), 'utf8')],
+  'overlays.css': [tokensCss, baseCss, readFileSync(resolve(uiStylesDir, 'overlays.css'), 'utf8')],
+  'feedback.css': [tokensCss, baseCss, readFileSync(resolve(uiStylesDir, 'feedback.css'), 'utf8')],
+  'data.css': [tokensCss, baseCss, readFileSync(resolve(uiStylesDir, 'data.css'), 'utf8')],
+  'agent.css': [tokensCss, baseCss, readFileSync(resolve(uiStylesDir, 'productivity.css'), 'utf8')],
+  'layout.css': [tokensCss, baseCss, readFileSync(resolve(uiStylesDir, 'productivity.css'), 'utf8')],
+};
+
+if (!existsSync(distLib)) mkdirSync(distLib, { recursive: true });
+
+for (const [filename, parts] of Object.entries(DOMAIN_BUNDLES)) {
+  const combined = parts.join('\n');
+  const minified = esbuild.transformSync(combined, {
+    loader: 'css',
+    minify: true,
+  });
+  writeFileSync(resolve(distLib, filename), minified.code, 'utf8');
+}
+
+console.log(`Built ${Object.keys(DOMAIN_BUNDLES).length} standalone modular CSS entrypoints in dist-lib/.`);

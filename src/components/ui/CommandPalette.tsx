@@ -1,11 +1,11 @@
 'use client';
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { Portal } from './core/Portal';
-import { isComposingEvent } from './core/overlayStack';
 import { useFocusTrap, useScrollLock } from './core/useFocusTrap';
 import { usePresence } from './core/usePresence';
 import { useMosaicLocale } from './core/i18n';
+import { useListbox } from './primitives/useListbox';
 
 export interface CommandEntry {
   id: string;
@@ -30,7 +30,6 @@ export function CommandPalette({
 }: CommandPaletteProps) {
   const { messages } = useMosaicLocale();
   const [query, setQuery] = useState('');
-  const [activeIndex, setActiveIndex] = useState(0);
   const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -39,11 +38,26 @@ export function CommandPalette({
   useFocusTrap(dialogRef, mounted && open, onClose);
   useScrollLock(mounted);
 
-  const filtered = commands.filter(
-    (cmd) =>
-      cmd.label.toLowerCase().includes(query.trim().toLowerCase()) ||
-      cmd.group.toLowerCase().includes(query.trim().toLowerCase())
+  const filtered = useMemo(
+    () =>
+      commands
+        .filter(
+          (cmd) =>
+            cmd.label.toLowerCase().includes(query.trim().toLowerCase()) ||
+            cmd.group.toLowerCase().includes(query.trim().toLowerCase())
+        )
+        .map((cmd) => ({ ...cmd, value: cmd.id })),
+    [commands, query]
   );
+
+  const { listboxId, activeIndex, setActiveIndex, handleKeyDown, getListboxProps } = useListbox({
+    options: filtered,
+    onSelect: (cmd) => {
+      cmd.onSelect();
+      onClose();
+    },
+    initialActiveIndex: 0,
+  });
 
   useEffect(() => {
     if (open) {
@@ -51,33 +65,17 @@ export function CommandPalette({
       setActiveIndex(0);
       requestAnimationFrame(() => inputRef.current?.focus());
     }
-  }, [open]);
+  }, [open, setActiveIndex]);
 
   useEffect(() => {
     setActiveIndex(0);
-  }, [query]);
+  }, [query, setActiveIndex]);
 
   useEffect(() => {
     itemRefs.current[activeIndex]?.scrollIntoView?.({ block: 'nearest' });
   }, [activeIndex]);
 
   if (!mounted) return null;
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (isComposingEvent(event)) return;
-    if (filtered.length === 0) return;
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      setActiveIndex((prev) => (prev + 1) % filtered.length);
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      setActiveIndex((prev) => (prev - 1 + filtered.length) % filtered.length);
-    } else if (event.key === 'Enter' && filtered[activeIndex]) {
-      event.preventDefault();
-      filtered[activeIndex].onSelect();
-      onClose();
-    }
-  };
 
   return (
     <Portal>
@@ -112,7 +110,11 @@ export function CommandPalette({
               onChange={(e) => setQuery(e.target.value)}
             />
           </div>
-          <div className="ui-cmd-list" role="listbox" aria-label={messages.matchingCommands}>
+          <div
+            {...getListboxProps(messages.matchingCommands)}
+            onKeyDown={undefined}
+            className="ui-cmd-list"
+          >
             {filtered.length === 0 ? (
               <div className="ui-select__empty">{messages.noMatchingCommands}</div>
             ) : (
@@ -127,6 +129,7 @@ export function CommandPalette({
                       </div>
                     )}
                     <button
+                      id={`${listboxId}-opt-${idx}`}
                       ref={(el) => {
                         itemRefs.current[idx] = el;
                       }}

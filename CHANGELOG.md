@@ -1,5 +1,12 @@
 # Changelog
 
+## 5.5.0
+
+### Unified Headless Core (`useListbox`), Compound APIs & Modular Per-Domain CSS Subpaths
+- **Unified `useListbox` Engine (`src/components/ui/primitives/useListbox.ts`)**: Upgraded `useListbox` with IME composition safety (`isComposingEvent`), optional buffered `typeahead`, `extraItemCount` (trailing dynamic actions), and cumulative-offset window virtualization supporting grouped headers — then migrated `Select`, `Combobox`, and `CommandPalette` to consume `useListbox` directly (zero duplicated listbox/virtualization logic).
+- **Compound Component APIs (`Dialog.*` & `Tabs.*`)**: Added ergonomic, backward-compatible compound sub-components (`Dialog.Root`, `Dialog.Trigger`, `Dialog.Content`, `Dialog.Header`, `Dialog.Title`, `Dialog.Description`, `Dialog.Body`, `Dialog.Footer`, `Dialog.Close`, and `Tabs.Root`, `Tabs.List`, `Tabs.Trigger`, `Tabs.Content`) while keeping the concise `<Dialog title=... />` and `<Tabs items=... />` shorthands 100% intact.
+- **Standalone Modular CSS Subpaths (`scripts/build-domain-css.mjs`, `dist-lib/*.css`)**: Emitted minified standalone domain stylesheets (`@mosaic/ui/actions.css`, `@mosaic/ui/inputs.css`, `@mosaic/ui/navigation.css`, `@mosaic/ui/overlays.css`, `@mosaic/ui/feedback.css`, `@mosaic/ui/data.css`, `@mosaic/ui/agent.css`, `@mosaic/ui/layout.css`, `@mosaic/ui/tokens.css`) pre-bundled with tokens, box-sizing, and `prefers-reduced-motion`, enforced via `verify:size` budgets.
+
 ## 5.1.0
 
 ### Zero-Illusion Hardening (CSS Reduced Motion, RTL Parity, Bundle Sandbox, AST Audit & Real Contrast)

@@ -19,6 +19,7 @@ import { useMosaicLocale } from './core/i18n';
 import { useFormReset } from './core/useFormReset';
 import { mergeRefs } from './core/mergeRefs';
 import { useFieldContext } from './core/fieldContext';
+import { useListbox } from './primitives/useListbox';
 
 export interface SelectOption<T extends string = string> {
   value: T;
@@ -44,11 +45,6 @@ export interface SelectProps<T extends string = string> {
   /** Row height in px when virtualized. Defaults to 38. */
   itemHeight?: number;
 }
-
-const VIRTUAL_VIEWPORT_HEIGHT = 260;
-const VIRTUAL_OVERSCAN = 4;
-const VIRTUAL_AUTO_THRESHOLD = 100;
-const GROUP_LABEL_HEIGHT = 28;
 
 function SelectInner<T extends string = string>(
   {
@@ -83,22 +79,17 @@ function SelectInner<T extends string = string>(
   });
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [activeIndex, setActiveIndex] = useState(-1);
-  const [scrollTop, setScrollTop] = useState(0);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const listboxRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const typeaheadRef = useRef('');
-  const typeaheadTimerRef = useRef<number | null>(null);
 
   useFormReset(triggerRef, () => {
     setCurrentValue(initialRef.current);
     setQuery('');
   });
   const triggerId = useId();
-  const listboxId = useId();
 
   const coords = useFloatingPosition(triggerRef, menuRef, open, 'bottom-start', 6);
 
@@ -113,56 +104,39 @@ function SelectInner<T extends string = string>(
     [options, query, searchable]
   );
 
-  const isVirtualized = virtualized ?? filtered.length > VIRTUAL_AUTO_THRESHOLD;
-  const virtualMetrics = useMemo(() => {
-    if (!isVirtualized) return null;
-    const tops = new Array<number>(filtered.length);
-    const heights = new Array<number>(filtered.length);
-    let y = 0;
-    for (let i = 0; i < filtered.length; i++) {
-      const prevGroup = i > 0 ? filtered[i - 1].group : undefined;
-      const showGroup = Boolean(filtered[i].group && filtered[i].group !== prevGroup);
-      const h = itemHeight + (showGroup ? GROUP_LABEL_HEIGHT : 0);
-      tops[i] = y;
-      heights[i] = h;
-      y += h;
-    }
-    return { tops, heights, totalHeight: y };
-  }, [filtered, isVirtualized, itemHeight]);
+  const selectOption = (opt: SelectOption<T>) => {
+    if (opt.disabled) return;
+    setCurrentValue(opt.value);
+    setOpen(false);
+    triggerRef.current?.focus();
+  };
 
-  let startIdx = 0;
-  let endIdx = filtered.length;
-  let topSpacerHeight = 0;
-  let bottomSpacerHeight = 0;
-
-  if (isVirtualized && virtualMetrics && filtered.length > 0) {
-    const { tops, heights, totalHeight } = virtualMetrics;
-    let lo = 0;
-    let hi = filtered.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (tops[mid] + heights[mid] <= scrollTop) lo = mid + 1;
-      else hi = mid;
-    }
-    startIdx = Math.max(0, lo - VIRTUAL_OVERSCAN);
-    let last = lo;
-    const bottomEdge = scrollTop + VIRTUAL_VIEWPORT_HEIGHT;
-    while (last < filtered.length && tops[last] < bottomEdge) {
-      last++;
-    }
-    endIdx = Math.min(filtered.length, last + VIRTUAL_OVERSCAN);
-    topSpacerHeight = tops[startIdx] ?? 0;
-    const lastRenderedBottom =
-      endIdx > 0 ? tops[endIdx - 1] + heights[endIdx - 1] : 0;
-    bottomSpacerHeight = Math.max(0, totalHeight - lastRenderedBottom);
-  }
-
-  const renderedOptions = isVirtualized ? filtered.slice(startIdx, endIdx) : filtered;
+  const {
+    listboxId,
+    activeIndex,
+    setActiveIndex,
+    handleKeyDown: handleListboxKeyDown,
+    isVirtualized,
+    handleScroll,
+    resetScroll,
+    syncScrollToIndex,
+    startIdx,
+    renderedOptions,
+    topSpacerHeight,
+    bottomSpacerHeight,
+  } = useListbox<SelectOption<T>>({
+    options: filtered,
+    selectedValues: currentValue ? [currentValue] : [],
+    onSelect: selectOption,
+    initialActiveIndex: -1,
+    typeahead: !searchable,
+    virtualized,
+    itemHeight,
+  });
 
   useEffect(() => {
-    setScrollTop(0);
-    if (listboxRef.current) listboxRef.current.scrollTop = 0;
-  }, [query, open]);
+    resetScroll(listboxRef.current);
+  }, [query, open, resetScroll]);
 
   useOverlayEscape(open, () => {
     setOpen(false);
@@ -200,44 +174,19 @@ function SelectInner<T extends string = string>(
     } else {
       setQuery('');
     }
-    // Reset only when popover open transition changes
+    // Reset active item when popover opens/closes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, searchable]);
 
   useEffect(() => {
     if (open && activeIndex >= 0) {
-      if (isVirtualized && virtualMetrics && listboxRef.current && activeIndex < filtered.length) {
-        const itemTop = virtualMetrics.tops[activeIndex];
-        const itemBottom = itemTop + virtualMetrics.heights[activeIndex];
-        const viewTop = listboxRef.current.scrollTop;
-        const viewBottom = viewTop + VIRTUAL_VIEWPORT_HEIGHT;
-        if (itemTop < viewTop) {
-          listboxRef.current.scrollTop = itemTop;
-          setScrollTop(itemTop);
-        } else if (itemBottom > viewBottom) {
-          const next = itemBottom - VIRTUAL_VIEWPORT_HEIGHT;
-          listboxRef.current.scrollTop = next;
-          setScrollTop(next);
-        }
+      if (isVirtualized) {
+        syncScrollToIndex(listboxRef.current, activeIndex);
       } else {
         optionRefs.current[activeIndex]?.scrollIntoView?.({ block: 'nearest' });
       }
     }
-  }, [activeIndex, open, isVirtualized, virtualMetrics, filtered.length]);
-
-  useEffect(
-    () => () => {
-      if (typeaheadTimerRef.current) window.clearTimeout(typeaheadTimerRef.current);
-    },
-    []
-  );
-
-  const selectOption = (opt: SelectOption<T>) => {
-    if (opt.disabled) return;
-    setCurrentValue(opt.value);
-    setOpen(false);
-    triggerRef.current?.focus();
-  };
+  }, [activeIndex, open, isVirtualized, syncScrollToIndex]);
 
   const handleKeyDown = (event: KeyboardEvent) => {
     if (isComposingEvent(event)) return;
@@ -248,42 +197,7 @@ function SelectInner<T extends string = string>(
       }
       return;
     }
-
-    const enabledIndices = filtered
-      .map((opt, idx) => (!opt.disabled ? idx : -1))
-      .filter((idx) => idx !== -1);
-    if (enabledIndices.length === 0) return;
-
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      const pos = enabledIndices.indexOf(activeIndex);
-      setActiveIndex(enabledIndices[(pos + 1) % enabledIndices.length]);
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      const pos = enabledIndices.indexOf(activeIndex);
-      setActiveIndex(
-        enabledIndices[(pos - 1 + enabledIndices.length) % enabledIndices.length]
-      );
-    } else if (event.key === 'Home') {
-      event.preventDefault();
-      setActiveIndex(enabledIndices[0]);
-    } else if (event.key === 'End') {
-      event.preventDefault();
-      setActiveIndex(enabledIndices[enabledIndices.length - 1]);
-    } else if (event.key === 'Enter' && activeIndex >= 0 && filtered[activeIndex]) {
-      event.preventDefault();
-      selectOption(filtered[activeIndex]);
-    } else if (!searchable && event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
-      if (typeaheadTimerRef.current) window.clearTimeout(typeaheadTimerRef.current);
-      typeaheadRef.current += event.key.toLowerCase();
-      const match = filtered.findIndex(
-        (opt) => !opt.disabled && opt.label.toLowerCase().startsWith(typeaheadRef.current)
-      );
-      if (match >= 0) setActiveIndex(match);
-      typeaheadTimerRef.current = window.setTimeout(() => {
-        typeaheadRef.current = '';
-      }, 500);
-    }
+    handleListboxKeyDown(event);
   };
 
   const resolvedTriggerId = fieldCtx?.controlId ?? triggerId;
@@ -358,7 +272,7 @@ function SelectInner<T extends string = string>(
                 aria-label={label ?? ariaLabel}
                 data-virtualized={isVirtualized ? 'true' : undefined}
                 className={isVirtualized ? 'ui-select__listbox--scroll' : undefined}
-                onScroll={isVirtualized ? (e) => setScrollTop(e.currentTarget.scrollTop) : undefined}
+                onScroll={isVirtualized ? handleScroll : undefined}
               >
                 {filtered.length === 0 ? (
                   <div className="ui-select__empty" role="status">

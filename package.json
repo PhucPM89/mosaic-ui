@@ -1,6 +1,6 @@
 {
   "name": "@mosaic/ui",
-  "version": "5.1.0",
+  "version": "5.5.0",
   "description": "Agent-native, token-driven React 18/19 UI primitives and bilingual workbench with zero runtime CSS-in-JS.",
   "license": "Apache-2.0",
   "type": "module",
@@ -64,6 +64,15 @@
       "import": "./dist-lib/primitives.js"
     },
     "./styles.css": "./dist-lib/styles.css",
+    "./tokens.css": "./dist-lib/tokens.css",
+    "./actions.css": "./dist-lib/actions.css",
+    "./inputs.css": "./dist-lib/inputs.css",
+    "./navigation.css": "./dist-lib/navigation.css",
+    "./overlays.css": "./dist-lib/overlays.css",
+    "./feedback.css": "./dist-lib/feedback.css",
+    "./data.css": "./dist-lib/data.css",
+    "./agent.css": "./dist-lib/agent.css",
+    "./layout.css": "./dist-lib/layout.css",
     "./styles/*.css": "./src/components/ui/styles/*.css",
     "./tokens.json": "./mosaic.tokens.json"
   },
@@ -87,7 +96,7 @@
     "build:offline": "node scripts/build-offline.mjs",
     "build:vscode-ext": "node scripts/build-vscode-ext.mjs",
     "build": "tsc -b && vite build",
-    "build:lib": "vite build --config vite.lib.config.ts && tsc -p tsconfig.lib.json",
+    "build:lib": "vite build --config vite.lib.config.ts && tsc -p tsconfig.lib.json && node scripts/build-domain-css.mjs",
     "verify:arch": "node scripts/verify-architecture.mjs",
     "verify:browser": "node scripts/verify-browser-a11y.mjs",
     "verify:visual": "node scripts/verify-visual.mjs",

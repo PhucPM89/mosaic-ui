@@ -1,7 +1,7 @@
 {
   "$schema": "https://mosaic-ui.dev/schema/registry.v2.json",
   "name": "@mosaic/ui",
-  "version": "5.1.0",
+  "version": "5.5.0",
   "description": "Agent-native, token-driven React 18/19 UI primitives and bilingual workbench with zero runtime CSS-in-JS.",
   "reactPeer": "^18.0.0 || ^19.0.0",
   "stylesImport": "@mosaic/ui/styles.css",
@@ -24,11 +24,20 @@
     "./layout",
     "./primitives",
     "./styles.css",
+    "./tokens.css",
+    "./actions.css",
+    "./inputs.css",
+    "./navigation.css",
+    "./overlays.css",
+    "./feedback.css",
+    "./data.css",
+    "./agent.css",
+    "./layout.css",
     "./styles/*.css",
     "./tokens.json"
   ],
   "totalRuntimeExports": 97,
-  "totalTypeExports": 101,
+  "totalTypeExports": 109,
   "totalAstPrimitives": 97,
   "tokens": [
     {
@@ -405,7 +414,11 @@
       ],
       "types": [
         "TabItem",
-        "TabsProps"
+        "TabsContentProps",
+        "TabsListProps",
+        "TabsProps",
+        "TabsRootProps",
+        "TabsTriggerProps"
       ]
     },
     {
@@ -535,7 +548,11 @@
         "Dialog"
       ],
       "types": [
-        "DialogProps"
+        "DialogCloseProps",
+        "DialogContentProps",
+        "DialogProps",
+        "DialogRootProps",
+        "DialogTriggerProps"
       ]
     },
     {
@@ -4450,7 +4467,7 @@
       "imports": [
         "@mosaic/ui"
       ],
-      "description": "Headless WAI-ARIA Listbox keyboard & selection state machine.\nHandles ArrowUp/ArrowDown/Home/End/Enter/Space while skipping disabled items\nand exposing deterministic `aria-activedescendant` IDs."
+      "description": "Headless WAI-ARIA Listbox state machine with IME composition safety,\noptional typeahead, and cumulative-offset virtualization (including grouped headers)."
     },
     {
       "name": "useSlider",

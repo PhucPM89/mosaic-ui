@@ -25,7 +25,15 @@ export {
   type SegmentedControlProps,
   type SegmentedOption,
 } from './SegmentedControl';
-export { Tabs, type TabItem, type TabsProps } from './Tabs';
+export {
+  Tabs,
+  type TabItem,
+  type TabsContentProps,
+  type TabsListProps,
+  type TabsProps,
+  type TabsRootProps,
+  type TabsTriggerProps,
+} from './Tabs';
 export {
   NumberField,
   Textarea,
@@ -67,7 +75,14 @@ export {
 } from './SelectionControls';
 export { Slider, type SliderProps } from './Slider';
 export { Stepper, type StepItem, type StepperProps } from './Stepper';
-export { Dialog, type DialogProps } from './Dialog';
+export {
+  Dialog,
+  type DialogCloseProps,
+  type DialogContentProps,
+  type DialogProps,
+  type DialogRootProps,
+  type DialogTriggerProps,
+} from './Dialog';
 export { ConfirmProvider, useConfirm, type ConfirmOptions } from './ConfirmDialog';
 export { DropdownMenu, type DropdownMenuProps, type MenuItem } from './DropdownMenu';
 export { ContextMenu, type ContextMenuProps } from './ContextMenu';
