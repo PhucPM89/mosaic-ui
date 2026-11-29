@@ -3,7 +3,7 @@
 > **Xem trực quan ngay trong VS Code / IDE hoặc GitHub — không cần chạy server.**
 >
 > **VS Code / Cursor / Antigravity**: Mở file này và nhấn `Ctrl+Shift+V` (`Cmd+Shift+V` trên macOS) để xem toàn bộ ảnh chụp thật của từng component kèm hướng dẫn song ngữ **English / Tiếng Việt**.
-> **Browser (Offline HTML)**: Mở trực tiếp file [docs/visual-gallery.html](visual-gallery.html) bằng trình duyệt mà không cần `npm run dev`.
+> **Live Editor Preview**: Cài [mosaic-ui-preview-1.0.0.vsix](../tools/vscode-mosaic/mosaic-ui-preview-1.0.0.vsix) hoặc mở trực tiếp [docs/workbench-offline.html](workbench-offline.html).
 
 ## Quick Index / Mục lục nhanh
 

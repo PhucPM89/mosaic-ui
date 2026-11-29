@@ -1,6 +1,6 @@
 {
   "name": "@mosaic/ui",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Agent-native, token-driven React 18/19 UI primitives and bilingual workbench with zero runtime CSS-in-JS.",
   "license": "Apache-2.0",
   "type": "module",
@@ -8,7 +8,8 @@
     "**/*.css"
   ],
   "bin": {
-    "mosaic-ui": "./bin/mosaic-ui.mjs"
+    "mosaic-ui": "./bin/mosaic-ui.mjs",
+    "mosaic-ui-mcp": "./bin/mosaic-mcp.mjs"
   },
   "main": "./dist-lib/mosaic-ui.js",
   "module": "./dist-lib/mosaic-ui.js",
@@ -54,6 +55,7 @@
     "build:lib": "vite build --config vite.lib.config.ts && tsc -p tsconfig.lib.json",
     "verify:arch": "node scripts/verify-architecture.mjs",
     "verify:size": "node scripts/verify-size.mjs",
+    "mcp": "node bin/mosaic-mcp.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest"

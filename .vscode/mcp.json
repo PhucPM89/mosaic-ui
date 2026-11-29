@@ -1,0 +1,9 @@
+{
+  "servers": {
+    "mosaic-ui": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["bin/mosaic-mcp.mjs"]
+    }
+  }
+}

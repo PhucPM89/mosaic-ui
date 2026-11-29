@@ -1,11 +1,11 @@
-# @mosaic/ui (v1.1.0)
+# @mosaic/ui (v1.2.0)
 
 > Agent-native, token-driven React 18/19 UI primitives and bilingual workbench with zero runtime CSS-in-JS.
-> Dual-distribution: NPM (@mosaic/ui) + Copy-own CLI (npx mosaic-ui add <component>) + Bilingual (EN/VI) local workbench.
+> Dual-distribution: NPM (@mosaic/ui) + Copy-own CLI (npx mosaic-ui add <component>) + Zero-Server IDE Preview + MCP Server (bin/mosaic-mcp.mjs).
 
 ## Quick Setup
 
-- CSS: `import "@mosaic/ui/styles.css";` (uses `@layer mosaic.tokens, mosaic.components`)
+- CSS: `import "@mosaic/ui/styles.css";` (uses `@layer mosaic.base, mosaic.tokens, mosaic.components`)
 - Providers: Wrap root with `<TooltipProvider><ToastProvider><ConfirmProvider>{children}</ConfirmProvider></ToastProvider></TooltipProvider>`
 - Exports (86 runtime, 85 types): Button, ButtonGroup, CopyButton, FileTriggerButton, HoldToConfirmButton, IconButton, SplitButton, ToggleButton, ToggleGroup, SegmentedControl, Tabs, NumberField, Textarea, TextField, ColorPicker, EditableText, SearchInput, TagInput, Select, Combobox, Calendar, DatePicker, TimePicker, FileDropzone, PinInput, Checkbox, RadioGroup, Switch, Slider, Stepper, Dialog, ConfirmProvider, useConfirm, DropdownMenu, ContextMenu, Alert, Banner, ToastProvider, useToast, DataTable, sanitizeCsvCell, HoverCard, Popover, Tooltip, TooltipProvider, Accordion, Progress, ProgressRing, Skeleton, Spinner, Breadcrumbs, Pagination, Avatar, AvatarGroup, Tag, CommandPalette, TreeView, ResizableSplit, BarList, CodeBlock, DescriptionList, StatCard, Timeline, Divider, EmptyState, Grid, ScrollArea, Stack, Blockquote, Heading, Kbd, Text, DiffViewer, FilterBuilder, PromptComposer, StreamingMessage, ToolCallCard, Portal, Slot, useControllableState, isComposingEvent, useOverlayEscape, useClipboard, useDisclosure, useHotkeys, useMediaQuery
 - Subpaths: ., ./button, ./data-table, ./agent, ./styles.css, ./styles/*.css
@@ -168,8 +168,9 @@
 - Avoid when: For simple single-keyword filtering, use SearchInput.
 - A11y: StreamingMessage marks live updates with aria-live="polite", ToolCallCard buttons use explicit aria-labels, and PromptComposer ignores Enter during IME composition.
 
-## Agent Contracts
+## Agent Contracts & Tools
 
 - Coding rules & negative constraints: AGENTS.md
-- Machine-readable full catalog: mosaic.registry.json
+- Machine-readable AST registry (v2 with props & defaults): mosaic.registry.json
+- Stdio MCP Server: `node bin/mosaic-mcp.mjs` (`mosaic-ui-mcp`)
 - Skill instructions: .agents/skills/mosaic-ui/SKILL.md

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+### Pillar 2 — TypeScript AST Registry v2 & Zero-Dep Stdio MCP Server
+- Upgraded `scripts/generate-agent-docs.mjs` to walk the full TypeScript `Program` & `TypeChecker`, emitting `mosaic.registry.json` v2 with `86` AST primitives (custom `props[]` with expanded union types, `required` flags, destructured default values, `supportsRef`, inherited HTML attribute interfaces, subpath imports, `cssSlice`, JSDoc, runnable JSX examples, and `57` semantic light/dark CSS tokens).
+- Added zero-dependency stdio MCP Server (`bin/mosaic-mcp.mjs`, exported as `mosaic-ui-mcp` bin and preconfigured in `.vscode/mcp.json`) exposing tools `list_components`, `get_component_spec`, `search_tokens`, `audit_ui_code` and resources `mosaic://registry`, `mosaic://agents`, `mosaic://llms`.
+- Added end-to-end Vitest integration suite `src/components/ui/__tests__/agent-mcp.test.tsx` spawning the stdio MCP server process cleanly.
+
 ## 1.1.0
 
 ### Pillar 1 — Foundation Hardening & Modularity

@@ -1,10 +1,49 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { resolve, dirname, basename } from 'node:path';
+import { resolve, dirname, basename, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(__dirname, '..');
+
+const CSS_DOMAIN_MAP = {
+  Button: 'styles/actions.css',
+  SegmentedControl: 'styles/navigation.css',
+  Tabs: 'styles/navigation.css',
+  Pagination: 'styles/navigation.css',
+  Stepper: 'styles/navigation.css',
+  TextField: 'styles/inputs.css',
+  Select: 'styles/inputs.css',
+  SelectionControls: 'styles/inputs.css',
+  Slider: 'styles/inputs.css',
+  DatePicker: 'styles/inputs.css',
+  Combobox: 'styles/inputs.css',
+  FileDropzone: 'styles/inputs.css',
+  PinInput: 'styles/inputs.css',
+  ExtraInputs: 'styles/inputs.css',
+  TimePicker: 'styles/inputs.css',
+  DropdownMenu: 'styles/overlays.css',
+  Dialog: 'styles/overlays.css',
+  CommandPalette: 'styles/overlays.css',
+  Overlay: 'styles/overlays.css',
+  ContextMenu: 'styles/overlays.css',
+  ConfirmDialog: 'styles/overlays.css',
+  Feedback: 'styles/feedback.css',
+  Disclosure: 'styles/feedback.css',
+  Avatar: 'styles/feedback.css',
+  DataTable: 'styles/data.css',
+  TreeView: 'styles/data.css',
+  ResizableSplit: 'styles/data.css',
+  DataVisualization: 'styles/data.css',
+  Layout: 'styles/productivity.css',
+  Typography: 'styles/productivity.css',
+  Productivity: 'styles/productivity.css',
+  AgentUI: 'styles/productivity.css',
+};
+
+function toPosix(p) {
+  return p.replace(/\\/g, '/');
+}
 
 function extractExportsFromIndex(indexPath) {
   const sourceText = readFileSync(indexPath, 'utf8');
@@ -36,16 +75,26 @@ function extractExportsFromIndex(indexPath) {
   return modules;
 }
 
-function evalObjectProperty(node) {
+function evalStringLiteral(node) {
   if (!node) return undefined;
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
     return node.text;
   }
+  return undefined;
+}
+
+function evalObjectProperty(node) {
+  if (!node) return undefined;
+  const str = evalStringLiteral(node);
+  if (str !== undefined) return str;
   if (ts.isObjectLiteralExpression(node)) {
     const obj = {};
     for (const prop of node.properties) {
       if (ts.isPropertyAssignment(prop)) {
-        const key = ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name) ? prop.name.text : prop.name.getText();
+        const key =
+          ts.isIdentifier(prop.name) || ts.isStringLiteral(prop.name)
+            ? prop.name.text
+            : prop.name.getText();
         obj[key] = evalObjectProperty(prop.initializer);
       }
     }
@@ -79,28 +128,342 @@ function extractGuides(guidesPath) {
   return guides;
 }
 
+function extractCatalogExamples(catalogPath) {
+  const sourceText = readFileSync(catalogPath, 'utf8');
+  const sf = ts.createSourceFile(catalogPath, sourceText, ts.ScriptTarget.Latest, true);
+  const fnExamples = {};
+  const idToFn = {};
+
+  function templateToExample(node) {
+    if (!node) return undefined;
+    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+      return node.text;
+    }
+    if (ts.isTemplateExpression(node)) {
+      let out = node.head.text;
+      for (const span of node.templateSpans) {
+        const expr = span.expression;
+        const exprText = expr.getText();
+        let fallback = `{${exprText}}`;
+        if (exprText === 'variant') fallback = 'primary';
+        else if (exprText === 'size') fallback = 'md';
+        else if (ts.isConditionalExpression(expr)) {
+          fallback = evalStringLiteral(expr.whenFalse) ?? evalStringLiteral(expr.whenTrue) ?? '';
+        }
+        out += fallback + span.literal.text;
+      }
+      return out.replace(/\n{3,}/g, '\n\n').trim();
+    }
+    return undefined;
+  }
+
+  sf.forEachChild((node) => {
+    if (ts.isFunctionDeclaration(node) && node.name) {
+      const fnName = node.name.text;
+      const findCode = (n) => {
+        if (
+          ts.isPropertyAssignment(n) &&
+          ts.isIdentifier(n.name) &&
+          n.name.text === 'code'
+        ) {
+          const text = templateToExample(n.initializer);
+          if (text && !fnExamples[fnName]) fnExamples[fnName] = text;
+        }
+        ts.forEachChild(n, findCode);
+      };
+      findCode(node);
+    }
+  });
+
+  const walkCatalog = (node) => {
+    if (ts.isObjectLiteralExpression(node)) {
+      let idVal;
+      let fnVal;
+      for (const prop of node.properties) {
+        if (ts.isPropertyAssignment(prop) && ts.isIdentifier(prop.name)) {
+          if (prop.name.text === 'id') idVal = evalStringLiteral(prop.initializer);
+          if (prop.name.text === 'renderPlayground' && ts.isIdentifier(prop.initializer)) {
+            fnVal = prop.initializer.text;
+          }
+        }
+      }
+      if (idVal && fnVal) idToFn[idVal] = fnVal;
+    }
+    ts.forEachChild(node, walkCatalog);
+  };
+  walkCatalog(sf);
+
+  const examples = {};
+  for (const [id, fn] of Object.entries(idToFn)) {
+    if (fnExamples[fn]) examples[id] = fnExamples[fn];
+  }
+  return examples;
+}
+
+function extractCssTokens(tokensPath) {
+  const raw = readFileSync(tokensPath, 'utf8');
+  const rootBlockMatch = raw.match(/:root\s*\{([\s\S]*?)\n\s*\}/);
+  const darkBlockMatch = raw.match(/\[data-surface='dark'\]\s*\{([\s\S]*?)\n\s*\}/);
+  const parseVars = (block) => {
+    const map = new Map();
+    if (!block) return map;
+    const re = /(--[a-z0-9-]+)\s*:\s*([^;]+);/gi;
+    let m;
+    while ((m = re.exec(block)) !== null) {
+      map.set(m[1], m[2].replace(/\s+/g, ' ').trim());
+    }
+    return map;
+  };
+  const lightMap = parseVars(rootBlockMatch?.[1]);
+  const darkMap = parseVars(darkBlockMatch?.[1]);
+  const names = new Set([...lightMap.keys(), ...darkMap.keys()]);
+  return [...names].map((name) => ({
+    name,
+    light: lightMap.get(name),
+    ...(darkMap.has(name) ? { dark: darkMap.get(name) } : {}),
+  }));
+}
+
+function buildSubpathReverseMap(root) {
+  const map = new Map();
+  const subpathFiles = [
+    ['@mosaic/ui/button', resolve(root, 'src/subpaths/button.ts')],
+    ['@mosaic/ui/data-table', resolve(root, 'src/subpaths/data-table.ts')],
+    ['@mosaic/ui/agent', resolve(root, 'src/subpaths/agent.ts')],
+  ];
+  for (const [subpath, file] of subpathFiles) {
+    const mods = extractExportsFromIndex(file);
+    for (const m of mods) {
+      for (const exp of m.exports) {
+        const list = map.get(exp) ?? ['@mosaic/ui'];
+        if (!list.includes(subpath)) list.push(subpath);
+        map.set(exp, list);
+      }
+    }
+  }
+  return map;
+}
+
+function extractDefaultsFromFn(fnLike) {
+  const defaults = new Map();
+  if (!fnLike || !fnLike.parameters || fnLike.parameters.length === 0) return defaults;
+  const firstParam = fnLike.parameters[0];
+  if (ts.isObjectBindingPattern(firstParam.name)) {
+    for (const el of firstParam.name.elements) {
+      if (ts.isBindingElement(el) && ts.isIdentifier(el.name) && el.initializer) {
+        const propName =
+          el.propertyName && ts.isIdentifier(el.propertyName)
+            ? el.propertyName.text
+            : el.name.text;
+        defaults.set(propName, el.initializer.getText().replace(/\s+/g, ' ').trim());
+      }
+    }
+  }
+  return defaults;
+}
+
+function formatExpandedType(checker, type) {
+  if (!type) return 'unknown';
+  const nonUndefined = type.isUnion()
+    ? type.types.filter((t) => !(t.flags & ts.TypeFlags.Undefined))
+    : [type];
+
+  if (
+    nonUndefined.length === 2 &&
+    nonUndefined.every((t) => t.flags & ts.TypeFlags.BooleanLiteral)
+  ) {
+    return 'boolean';
+  }
+
+  if (nonUndefined.length > 1 && nonUndefined.length <= 12) {
+    const allSimple = nonUndefined.every(
+      (t) =>
+        t.flags &
+        (ts.TypeFlags.StringLiteral |
+          ts.TypeFlags.NumberLiteral |
+          ts.TypeFlags.BooleanLiteral |
+          ts.TypeFlags.Null),
+    );
+    if (allSimple) {
+      return nonUndefined.map((t) => checker.typeToString(t)).join(' | ');
+    }
+  }
+
+  return checker.typeToString(
+    nonUndefined.length === 1 && type.isUnion() ? nonUndefined[0] : type,
+    undefined,
+    ts.TypeFormatFlags.NoTruncation,
+  );
+}
+
+function extractPrimitivesAst(root, guides, subpathMap, examples) {
+  const tsconfigPath = resolve(root, 'tsconfig.lib.json');
+  const configFile = ts.readConfigFile(tsconfigPath, (p) => readFileSync(p, 'utf8'));
+  const parsed = ts.parseJsonConfigFileContent(configFile.config, ts.sys, root);
+  const program = ts.createProgram({ rootNames: parsed.fileNames, options: parsed.options });
+  const checker = program.getTypeChecker();
+
+  const indexPath = resolve(root, 'src/components/ui/index.ts');
+  const indexSf = program.getSourceFile(indexPath);
+  if (!indexSf) throw new Error('Unable to load src/components/ui/index.ts into TS program');
+  const indexSym = checker.getSymbolAtLocation(indexSf);
+  const exports = indexSym ? checker.getExportsOfModule(indexSym) : [];
+
+  // Map source file basename -> guideId
+  const fileToGuide = new Map();
+  for (const [guideId, entry] of Object.entries(guides)) {
+    const parts = String(entry.sourcePath ?? '')
+      .split(',')
+      .map((s) => basename(s.trim()));
+    for (const p of parts) {
+      if (p && !fileToGuide.has(p)) fileToGuide.set(p, guideId);
+    }
+  }
+
+  const primitives = [];
+  const uiNormRoot = toPosix(resolve(root, 'src/components/ui')).toLowerCase();
+
+  for (const rawSym of exports) {
+    const sym = rawSym.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(rawSym) : rawSym;
+    const decl = sym.valueDeclaration ?? sym.declarations?.[0];
+    if (!decl) continue;
+    // Skip pure type exports
+    if (
+      ts.isInterfaceDeclaration(decl) ||
+      ts.isTypeAliasDeclaration(decl) ||
+      ts.isTypeParameterDeclaration(decl)
+    ) {
+      continue;
+    }
+
+    const name = rawSym.name;
+    const declSf = decl.getSourceFile();
+    const relSource = toPosix(relative(root, declSf.fileName));
+    const modBase = basename(declSf.fileName, '.tsx');
+    const isHook = name.startsWith('use');
+    const isUpper = /^[A-Z]/.test(name);
+    const kind = isHook ? 'hook' : isUpper ? 'component' : 'utility';
+
+    const doc = ts.displayPartsToString(sym.getDocumentationComment(checker)).trim() || undefined;
+    const cssSlice = CSS_DOMAIN_MAP[modBase];
+    const guideId = fileToGuide.get(basename(declSf.fileName));
+    const imports = subpathMap.get(name) ?? ['@mosaic/ui'];
+    const cliCommand = declSf.fileName.endsWith('.tsx') ? `npx mosaic-ui add ${modBase}` : undefined;
+
+    let supportsRef = false;
+    let defaults = new Map();
+    let propsType;
+
+    if (ts.isFunctionDeclaration(decl) || ts.isFunctionExpression(decl) || ts.isArrowFunction(decl)) {
+      defaults = extractDefaultsFromFn(decl);
+      if (decl.parameters.length > 0) {
+        propsType = checker.getTypeAtLocation(decl.parameters[0]);
+      }
+    } else if (ts.isVariableDeclaration(decl) && decl.initializer) {
+      let init = decl.initializer;
+      if (ts.isCallExpression(init) && init.expression.getText().includes('forwardRef')) {
+        supportsRef = true;
+        const innerFn = init.arguments[0];
+        if (ts.isFunctionExpression(innerFn) || ts.isArrowFunction(innerFn)) {
+          defaults = extractDefaultsFromFn(innerFn);
+        }
+        if (init.typeArguments && init.typeArguments.length >= 2) {
+          propsType = checker.getTypeFromTypeNode(init.typeArguments[1]);
+        } else if (
+          (ts.isFunctionExpression(innerFn) || ts.isArrowFunction(innerFn)) &&
+          innerFn.parameters.length > 0
+        ) {
+          propsType = checker.getTypeAtLocation(innerFn.parameters[0]);
+        }
+      } else if (ts.isFunctionExpression(init) || ts.isArrowFunction(init)) {
+        defaults = extractDefaultsFromFn(init);
+        if (init.parameters.length > 0) {
+          propsType = checker.getTypeAtLocation(init.parameters[0]);
+        }
+      }
+    }
+
+    const inherits = [];
+    const props = [];
+
+    if (kind === 'component' && propsType) {
+      const propsDecl = propsType.symbol?.declarations?.[0];
+      if (propsDecl && ts.isInterfaceDeclaration(propsDecl) && propsDecl.heritageClauses) {
+        for (const hc of propsDecl.heritageClauses) {
+          for (const t of hc.types) {
+            inherits.push(t.getText());
+          }
+        }
+      }
+
+      for (const propSym of propsType.getProperties()) {
+        const pDecl = propSym.valueDeclaration ?? propSym.declarations?.[0];
+        if (!pDecl) continue;
+        const pFile = toPosix(pDecl.getSourceFile().fileName).toLowerCase();
+        if (!pFile.startsWith(uiNormRoot)) continue;
+
+        const propType = checker.getTypeOfSymbolAtLocation(propSym, pDecl);
+        const propDoc = ts.displayPartsToString(propSym.getDocumentationComment(checker)).trim() || undefined;
+        props.push({
+          name: propSym.name,
+          type: formatExpandedType(checker, propType),
+          required: !(propSym.flags & ts.SymbolFlags.Optional) && !defaults.has(propSym.name),
+          ...(defaults.has(propSym.name) ? { defaultValue: defaults.get(propSym.name) } : {}),
+          ...(propDoc ? { description: propDoc } : {}),
+        });
+      }
+    }
+
+    primitives.push({
+      name,
+      kind,
+      sourcePath: relSource,
+      ...(guideId ? { guideId } : {}),
+      ...(cssSlice ? { cssSlice } : {}),
+      imports,
+      ...(cliCommand ? { cliCommand } : {}),
+      ...(supportsRef ? { supportsRef: true } : {}),
+      ...(doc ? { description: doc } : {}),
+      ...(inherits.length > 0 ? { inherits } : {}),
+      ...(props.length > 0 ? { props } : {}),
+      ...(guideId && examples[guideId] ? { example: examples[guideId] } : {}),
+    });
+  }
+
+  return primitives;
+}
+
 const pkg = JSON.parse(readFileSync(resolve(rootDir, 'package.json'), 'utf8'));
 const indexModules = extractExportsFromIndex(resolve(rootDir, 'src/components/ui/index.ts'));
 const guides = extractGuides(resolve(rootDir, 'src/workbench/guides.ts'));
+const examples = extractCatalogExamples(resolve(rootDir, 'src/workbench/catalog.tsx'));
+const tokens = extractCssTokens(resolve(rootDir, 'src/styles/tokens.css'));
+const subpathMap = buildSubpathReverseMap(rootDir);
+const primitives = extractPrimitivesAst(rootDir, guides, subpathMap, examples);
 
 const allExports = indexModules.flatMap((m) => m.exports);
 const allTypes = indexModules.flatMap((m) => m.types);
 
 const registry = {
-  $schema: 'https://mosaic-ui.dev/schema/registry.v1.json',
+  $schema: 'https://mosaic-ui.dev/schema/registry.v2.json',
   name: pkg.name,
   version: pkg.version,
   description: pkg.description,
   reactPeer: pkg.peerDependencies?.react ?? '^18.0.0 || ^19.0.0',
   stylesImport: '@mosaic/ui/styles.css',
-  cssLayers: ['mosaic.tokens', 'mosaic.components'],
+  cssLayers: ['mosaic.base', 'mosaic.tokens', 'mosaic.components'],
   subpathExports: Object.keys(pkg.exports ?? {}),
   totalRuntimeExports: allExports.length,
   totalTypeExports: allTypes.length,
+  totalAstPrimitives: primitives.length,
+  tokens,
   modules: indexModules,
+  primitives,
   components: Object.entries(guides).map(([id, entry]) => ({
     id,
     sourcePath: entry.sourcePath,
+    previewImage: `docs/previews/${id}.png`,
+    ...(examples[id] ? { example: examples[id] } : {}),
     en: entry.en,
     vi: entry.vi,
   })),
@@ -116,11 +479,11 @@ const llmsLines = [
   `# ${pkg.name} (v${pkg.version})`,
   '',
   `> ${pkg.description}`,
-  `> Dual-distribution: NPM (@mosaic/ui) + Copy-own CLI (npx mosaic-ui add <component>) + Bilingual (EN/VI) local workbench.`,
+  `> Dual-distribution: NPM (@mosaic/ui) + Copy-own CLI (npx mosaic-ui add <component>) + Zero-Server IDE Preview + MCP Server (bin/mosaic-mcp.mjs).`,
   '',
   '## Quick Setup',
   '',
-  '- CSS: `import "@mosaic/ui/styles.css";` (uses `@layer mosaic.tokens, mosaic.components`)',
+  '- CSS: `import "@mosaic/ui/styles.css";` (uses `@layer mosaic.base, mosaic.tokens, mosaic.components`)',
   '- Providers: Wrap root with `<TooltipProvider><ToastProvider><ConfirmProvider>{children}</ConfirmProvider></ToastProvider></TooltipProvider>`',
   `- Exports (${allExports.length} runtime, ${allTypes.length} types): ${allExports.join(', ')}`,
   `- Subpaths: ${Object.keys(pkg.exports ?? {}).join(', ')}`,
@@ -135,10 +498,11 @@ const llmsLines = [
     `- A11y: ${entry.en?.a11y ?? ''}`,
     '',
   ]),
-  '## Agent Contracts',
+  '## Agent Contracts & Tools',
   '',
   '- Coding rules & negative constraints: AGENTS.md',
-  '- Machine-readable full catalog: mosaic.registry.json',
+  '- Machine-readable AST registry (v2 with props & defaults): mosaic.registry.json',
+  '- Stdio MCP Server: `node bin/mosaic-mcp.mjs` (`mosaic-ui-mcp`)',
   '- Skill instructions: .agents/skills/mosaic-ui/SKILL.md',
   '',
 ];
@@ -214,7 +578,7 @@ const mdLines = [
   '> **Xem trực quan ngay trong VS Code / IDE hoặc GitHub — không cần chạy server.**',
   '>',
   '> **VS Code / Cursor / Antigravity**: Mở file này và nhấn `Ctrl+Shift+V` (`Cmd+Shift+V` trên macOS) để xem toàn bộ ảnh chụp thật của từng component kèm hướng dẫn song ngữ **English / Tiếng Việt**.',
-  '> **Browser (Offline HTML)**: Mở trực tiếp file [docs/visual-gallery.html](visual-gallery.html) bằng trình duyệt mà không cần `npm run dev`.',
+  '> **Live Editor Preview**: Cài [mosaic-ui-preview-1.0.0.vsix](../tools/vscode-mosaic/mosaic-ui-preview-1.0.0.vsix) hoặc mở trực tiếp [docs/workbench-offline.html](workbench-offline.html).',
   '',
   '## Quick Index / Mục lục nhanh',
   '',
@@ -541,5 +905,5 @@ const galleryHtml = `<!doctype html>
 writeFileSync(resolve(rootDir, 'docs/visual-gallery.html'), galleryHtml, 'utf8');
 
 console.log(
-  `Generated mosaic.registry.json (${registry.components.length} guide entries, ${allExports.length} runtime exports), llms.txt, docs/COMPONENTS.md, and docs/visual-gallery.html`,
+  `Generated mosaic.registry.json v2 (${primitives.length} AST primitives, ${registry.components.length} guide entries, ${allExports.length} runtime exports), llms.txt, docs/COMPONENTS.md, and docs/visual-gallery.html`,
 );

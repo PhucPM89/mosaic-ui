@@ -27,8 +27,9 @@
 6. **Tabular numerals & Reduced Motion**: KPI stats, counters, timers, table numbers, and pagination must apply `tabular-nums` (`font-variant-numeric: tabular-nums`). Keep `@media (prefers-reduced-motion: reduce)` fallbacks intact.
 7. **Dual-distribution hygiene**: Primitives in `src/components/ui/` may only import from `react`, `react-dom`, `lucide-react`, or relative paths inside `src/components/ui/`. Do not import workbench files (`src/workbench/*`) from primitives.
 
-## Machine-Readable Context
+## Machine-Readable Context & MCP Server
 
-- Component specs & usage rules: `mosaic.registry.json`
+- Component AST specs (`props[]`, defaults, tokens, examples): `mosaic.registry.json` (`registry.v2.json`)
 - Concise LLM index: `llms.txt`
+- Stdio MCP Server: `node bin/mosaic-mcp.mjs` (`npx mosaic-ui-mcp`) — tools: `list_components`, `get_component_spec`, `search_tokens`, `audit_ui_code` (configured in `.vscode/mcp.json`)
 - Agent skill manual: `.agents/skills/mosaic-ui/SKILL.md`
