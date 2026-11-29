@@ -1,0 +1,22 @@
+{
+  "platform": "linux",
+  "viewport": "1280x800@1x",
+  "maxDiffPercent": 0.5,
+  "targets": [
+    "button--light",
+    "button--dark",
+    "text-field--light",
+    "text-field--dark",
+    "data-table--light",
+    "data-table--dark",
+    "dialog--light",
+    "dialog--dark",
+    "productivity-ai--light",
+    "productivity-ai--dark",
+    "slider--light--rtl",
+    "dialog-open--light",
+    "dialog-open--dark",
+    "select-open--light",
+    "dropdown-open--dark"
+  ]
+}
