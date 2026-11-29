@@ -1,5 +1,5 @@
-import { readFileSync, writeFileSync } from 'node:fs';
-import { resolve, dirname } from 'node:path';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
@@ -145,6 +145,401 @@ const llmsLines = [
 
 writeFileSync(resolve(rootDir, 'llms.txt'), llmsLines.join('\n'), 'utf8');
 
+function extractCliTargets(sourcePath) {
+  return String(sourcePath ?? '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => s.endsWith('.tsx'))
+    .map((s) => basename(s, '.tsx'));
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+const recipeGallery = [
+  {
+    id: 'recipe-operations',
+    titleEn: 'Operations Console',
+    titleVi: 'Bảng điều khiển Vận hành',
+    summaryEn: 'StatCard KPI sparklines, searchable/sortable DataTable, Pagination, and confirmable actions.',
+    summaryVi: 'Thẻ chỉ số StatCard kèm biểu đồ nhỏ, bảng DataTable có lọc/sắp xếp, Pagination và hộp thoại xác nhận.',
+  },
+  {
+    id: 'recipe-workspace',
+    titleEn: 'IDE Split Workspace',
+    titleVi: 'Không gian IDE chia cột',
+    summaryEn: 'ResizableSplit layout pairing TreeView explorer, ContextMenu, and tabbed CodeBlock preview.',
+    summaryVi: 'Bố cục ResizableSplit kết hợp cây thư mục TreeView, ContextMenu và khung xem mã CodeBlock.',
+  },
+  {
+    id: 'recipe-release',
+    titleEn: 'Release Pipeline Flow',
+    titleVi: 'Luồng phát hành (Wizard)',
+    summaryEn: 'Stepper progress, DatePicker, Combobox, FileDropzone, PinInput approval, and Timeline.',
+    summaryVi: 'Tiến trình Stepper, chọn ngày DatePicker, Combobox, FileDropzone, xác thực PinInput và Timeline.',
+  },
+  {
+    id: 'recipe-settings',
+    titleEn: 'Settings & Access Control',
+    titleVi: 'Cài đặt & Phân quyền',
+    summaryEn: 'SegmentedControl, Switch toggles, RadioGroup policy, Slider concurrency, and TextField validation.',
+    summaryVi: 'SegmentedControl, công tắc Switch, RadioGroup, Slider điều chỉnh ngưỡng và TextField có kiểm tra lỗi.',
+  },
+];
+
+mkdirSync(resolve(rootDir, 'docs'), { recursive: true });
+
+const componentEntries = Object.entries(guides).map(([id, entry]) => {
+  const cliTargets = extractCliTargets(entry.sourcePath);
+  const primaryRel = String(entry.sourcePath ?? '').split(',')[0].trim();
+  return {
+    id,
+    sourcePath: entry.sourcePath,
+    primaryRel,
+    cliCommand: cliTargets.length > 0 ? `npx mosaic-ui add ${cliTargets.join(' ')}` : '',
+    previewPath: `previews/${id}.png`,
+    en: entry.en ?? {},
+    vi: entry.vi ?? {},
+  };
+});
+
+const mdLines = [
+  '# `@mosaic/ui` Visual Component Catalog (Zero-Server / Offline Preview)',
+  '',
+  '> **Xem trực quan ngay trong VS Code / IDE hoặc GitHub — không cần chạy server.**',
+  '>',
+  '> **VS Code / Cursor / Antigravity**: Mở file này và nhấn `Ctrl+Shift+V` (`Cmd+Shift+V` trên macOS) để xem toàn bộ ảnh chụp thật của từng component kèm hướng dẫn song ngữ **English / Tiếng Việt**.',
+  '> **Browser (Offline HTML)**: Mở trực tiếp file [docs/visual-gallery.html](visual-gallery.html) bằng trình duyệt mà không cần `npm run dev`.',
+  '',
+  '## Quick Index / Mục lục nhanh',
+  '',
+  ...componentEntries.map(
+    (c, idx) => `${idx + 1}. [\`${c.id}\`](#${c.id}) — \`${c.sourcePath}\``,
+  ),
+  '',
+  '### Full-Screen Composed Interfaces / Giao diện hoàn chỉnh',
+  '',
+  ...recipeGallery.map((r) => `- [${r.titleEn} / ${r.titleVi}](#${r.id})`),
+  '',
+  '---',
+  '',
+  '## Components / Thành phần giao diện',
+  '',
+  ...componentEntries.flatMap((c) => [
+    `<a id="${c.id}"></a>`,
+    `### \`${c.id}\``,
+    '',
+    `- **Source**: [\`${c.sourcePath}\`](../${c.primaryRel})`,
+    ...(c.cliCommand ? [`- **Copy-own CLI**: \`${c.cliCommand}\``] : []),
+    '',
+    `![${c.id} visual preview](${c.previewPath})`,
+    '',
+    '| English | Tiếng Việt |',
+    '| --- | --- |',
+    `| **Summary:** ${c.en.summary ?? ''} | **Tóm tắt:** ${c.vi.summary ?? ''} |`,
+    `| **When to use:** ${c.en.whenToUse ?? ''} | **Khi nào dùng:** ${c.vi.whenToUse ?? ''} |`,
+    `| **Avoid when:** ${c.en.whenNotToUse ?? ''} | **Tránh dùng khi:** ${c.vi.whenNotToUse ?? ''} |`,
+    `| **Accessibility:** ${c.en.a11y ?? ''} | **Trợ năng:** ${c.vi.a11y ?? ''} |`,
+    '',
+    '---',
+    '',
+  ]),
+  '## Full-Screen Composed Interfaces / Giao diện mẫu hoàn chỉnh',
+  '',
+  ...recipeGallery.flatMap((r) => [
+    `<a id="${r.id}"></a>`,
+    `### ${r.titleEn} — ${r.titleVi}`,
+    '',
+    `- **EN:** ${r.summaryEn}`,
+    `- **VI:** ${r.summaryVi}`,
+    '',
+    `![${r.titleEn}](previews/${r.id}.png)`,
+    '',
+  ]),
+];
+
+writeFileSync(resolve(rootDir, 'docs/COMPONENTS.md'), `${mdLines.join('\n')}\n`, 'utf8');
+
+const galleryHtml = `<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>@mosaic/ui — Offline Visual Component Gallery</title>
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --subtle: #eceff4;
+      --text: #111827;
+      --muted: #4b5563;
+      --border: #dce1ea;
+      --accent: #1d4ed8;
+      --accent-soft: #eef2ff;
+    }
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --subtle: #334155;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --border: #334155;
+      --accent: #60a5fa;
+      --accent-soft: #1e3a8a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.02em; }
+    .sub { font-size: 0.85rem; color: var(--muted); }
+    .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    input[type="search"] {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      min-width: 240px;
+      font-size: 0.875rem;
+    }
+    button.pill {
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    button.pill:hover { background: var(--subtle); }
+    main { max-width: 1280px; margin: 0 auto; padding: 24px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(480px, 1fr)); gap: 20px; }
+    @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+    article.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .card-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .card-title { font-size: 1rem; font-weight: 700; margin: 0; font-family: ui-monospace, monospace; }
+    .cli {
+      font-family: ui-monospace, monospace;
+      font-size: 0.78rem;
+      background: var(--subtle);
+      color: var(--text);
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+    }
+    .preview-box {
+      background: #f8fafc;
+      padding: 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-in;
+    }
+    .preview-box img {
+      max-width: 100%;
+      max-height: 300px;
+      object-fit: contain;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+      display: block;
+    }
+    .card-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; font-size: 0.875rem; }
+    .row strong { color: var(--text); }
+    .row span { color: var(--muted); }
+    .section-h { margin: 36px 0 14px; font-size: 1.15rem; font-weight: 700; }
+    dialog.lightbox {
+      border: none;
+      border-radius: 12px;
+      padding: 12px;
+      background: var(--surface);
+      max-width: 94vw;
+      max-height: 92vh;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+    dialog.lightbox::backdrop { background: rgba(15, 23, 42, 0.7); }
+    dialog.lightbox img { max-width: 90vw; max-height: 82vh; display: block; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <div class="brand">@mosaic/ui v${escapeHtml(pkg.version)} — Offline Visual Gallery</div>
+      <div class="sub">Zero-server standalone visual reference (${componentEntries.length} component groups + ${recipeGallery.length} full interfaces)</div>
+    </div>
+    <div class="controls">
+      <input id="search" type="search" placeholder="Search component, use case..." aria-label="Search components" />
+      <button id="langBtn" class="pill" type="button">Lang: VI</button>
+      <button id="themeBtn" class="pill" type="button">Theme: Light</button>
+    </div>
+  </header>
+  <main>
+    <div id="grid" class="grid">
+      ${componentEntries
+        .map(
+          (c) => `<article class="card" data-search="${escapeHtml(
+            `${c.id} ${c.sourcePath} ${c.en.summary} ${c.vi.summary} ${c.en.whenToUse} ${c.vi.whenToUse}`.toLowerCase(),
+          )}">
+        <div class="card-head">
+          <h2 class="card-title">${escapeHtml(c.id)}</h2>
+          ${
+            c.cliCommand
+              ? `<button class="cli" type="button" data-copy="${escapeHtml(c.cliCommand)}" title="Copy CLI command">${escapeHtml(c.cliCommand)}</button>`
+              : ''
+          }
+        </div>
+        <div class="preview-box" data-zoom="${escapeHtml(c.previewPath)}" data-caption="${escapeHtml(c.id)}">
+          <img src="${escapeHtml(c.previewPath)}" alt="${escapeHtml(c.id)} visual preview" loading="lazy" />
+        </div>
+        <div class="card-body">
+          <div class="row" data-lang="vi"><strong>Tóm tắt:</strong> <span>${escapeHtml(c.vi.summary)}</span></div>
+          <div class="row" data-lang="vi"><strong>Khi nào dùng:</strong> <span>${escapeHtml(c.vi.whenToUse)}</span></div>
+          <div class="row" data-lang="vi"><strong>Tránh khi:</strong> <span>${escapeHtml(c.vi.whenNotToUse)}</span></div>
+          <div class="row" data-lang="vi"><strong>Trợ năng:</strong> <span>${escapeHtml(c.vi.a11y)}</span></div>
+          <div class="row" data-lang="en" hidden><strong>Summary:</strong> <span>${escapeHtml(c.en.summary)}</span></div>
+          <div class="row" data-lang="en" hidden><strong>Use when:</strong> <span>${escapeHtml(c.en.whenToUse)}</span></div>
+          <div class="row" data-lang="en" hidden><strong>Avoid when:</strong> <span>${escapeHtml(c.en.whenNotToUse)}</span></div>
+          <div class="row" data-lang="en" hidden><strong>A11y:</strong> <span>${escapeHtml(c.en.a11y)}</span></div>
+        </div>
+      </article>`,
+        )
+        .join('\n      ')}
+    </div>
+
+    <h2 class="section-h">Full-Screen Interfaces / Giao diện mẫu hoàn chỉnh</h2>
+    <div class="grid">
+      ${recipeGallery
+        .map(
+          (r) => `<article class="card" data-search="${escapeHtml(`${r.id} ${r.titleEn} ${r.titleVi} ${r.summaryEn} ${r.summaryVi}`.toLowerCase())}">
+        <div class="card-head">
+          <h2 class="card-title">${escapeHtml(r.titleEn)}</h2>
+          <span class="sub">${escapeHtml(r.titleVi)}</span>
+        </div>
+        <div class="preview-box" data-zoom="previews/${escapeHtml(r.id)}.png" data-caption="${escapeHtml(r.titleEn)}">
+          <img src="previews/${escapeHtml(r.id)}.png" alt="${escapeHtml(r.titleEn)}" loading="lazy" />
+        </div>
+        <div class="card-body">
+          <div class="row" data-lang="vi"><span>${escapeHtml(r.summaryVi)}</span></div>
+          <div class="row" data-lang="en" hidden><span>${escapeHtml(r.summaryEn)}</span></div>
+        </div>
+      </article>`,
+        )
+        .join('\n      ')}
+    </div>
+  </main>
+
+  <dialog id="lightbox" class="lightbox">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:12px;">
+      <strong id="lbTitle"></strong>
+      <button id="lbClose" class="pill" type="button">Close</button>
+    </div>
+    <img id="lbImg" src="" alt="" />
+  </dialog>
+
+  <script>
+    (function () {
+      var lang = 'vi';
+      var theme = 'light';
+      var searchInput = document.getElementById('search');
+      var langBtn = document.getElementById('langBtn');
+      var themeBtn = document.getElementById('themeBtn');
+      var lb = document.getElementById('lightbox');
+      var lbImg = document.getElementById('lbImg');
+      var lbTitle = document.getElementById('lbTitle');
+
+      function applyLang() {
+        langBtn.textContent = 'Lang: ' + lang.toUpperCase();
+        document.querySelectorAll('[data-lang]').forEach(function (el) {
+          el.hidden = el.getAttribute('data-lang') !== lang;
+        });
+      }
+
+      langBtn.addEventListener('click', function () {
+        lang = lang === 'vi' ? 'en' : 'vi';
+        applyLang();
+      });
+
+      themeBtn.addEventListener('click', function () {
+        theme = theme === 'light' ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        themeBtn.textContent = 'Theme: ' + (theme === 'light' ? 'Light' : 'Dark');
+      });
+
+      searchInput.addEventListener('input', function () {
+        var q = searchInput.value.trim().toLowerCase();
+        document.querySelectorAll('article.card').forEach(function (card) {
+          var hay = card.getAttribute('data-search') || '';
+          card.style.display = !q || hay.indexOf(q) !== -1 ? '' : 'none';
+        });
+      });
+
+      document.addEventListener('click', function (e) {
+        var copyBtn = e.target.closest('[data-copy]');
+        if (copyBtn && navigator.clipboard) {
+          var text = copyBtn.getAttribute('data-copy');
+          navigator.clipboard.writeText(text);
+          var prev = copyBtn.textContent;
+          copyBtn.textContent = 'Copied!';
+          setTimeout(function () { copyBtn.textContent = prev; }, 1200);
+          return;
+        }
+        var zoomBox = e.target.closest('[data-zoom]');
+        if (zoomBox) {
+          lbImg.src = zoomBox.getAttribute('data-zoom');
+          lbTitle.textContent = zoomBox.getAttribute('data-caption') || '';
+          lb.showModal();
+        }
+      });
+
+      document.getElementById('lbClose').addEventListener('click', function () { lb.close(); });
+      lb.addEventListener('click', function (e) { if (e.target === lb) lb.close(); });
+    })();
+  </script>
+</body>
+</html>
+`;
+
+writeFileSync(resolve(rootDir, 'docs/visual-gallery.html'), galleryHtml, 'utf8');
+
 console.log(
-  `Generated mosaic.registry.json (${registry.components.length} guide entries, ${allExports.length} runtime exports) and llms.txt`,
+  `Generated mosaic.registry.json (${registry.components.length} guide entries, ${allExports.length} runtime exports), llms.txt, docs/COMPONENTS.md, and docs/visual-gallery.html`,
 );

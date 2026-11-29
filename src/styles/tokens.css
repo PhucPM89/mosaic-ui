@@ -1,4 +1,4 @@
-@layer mosaic.tokens, mosaic.components;
+@layer mosaic.base, mosaic.tokens, mosaic.components;
 
 @layer mosaic.tokens {
   :root {

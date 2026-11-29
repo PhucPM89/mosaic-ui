@@ -554,31 +554,39 @@ function SettingsRecipe() {
   );
 }
 
-export function RecipesView() {
-  const [recipe, setRecipe] = useState<RecipeId>('operations');
+export function RecipesView({
+  initialRecipe = 'operations',
+  captureOnly = false,
+}: {
+  initialRecipe?: RecipeId;
+  captureOnly?: boolean;
+} = {}) {
+  const [recipe, setRecipe] = useState<RecipeId>(initialRecipe);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      <div className="wb-title-block">
-        <div>
-          <h1 className="wb-h1">Composed Interfaces</h1>
-          <p className="wb-summary">
-            Complete interactive screens assembled directly from Mosaic UI primitives without custom one-off widgets.
-          </p>
+      {!captureOnly && (
+        <div className="wb-title-block">
+          <div>
+            <h1 className="wb-h1">Composed Interfaces</h1>
+            <p className="wb-summary">
+              Complete interactive screens assembled directly from Mosaic UI primitives without custom one-off widgets.
+            </p>
+          </div>
+          <SegmentedControl
+            ariaLabel="Interface recipe"
+            size="sm"
+            value={recipe}
+            onChange={setRecipe}
+            options={[
+              { value: 'operations', label: 'Operations' },
+              { value: 'workspace', label: 'IDE Split' },
+              { value: 'release', label: 'Release Flow' },
+              { value: 'settings', label: 'Settings' },
+            ]}
+          />
         </div>
-        <SegmentedControl
-          ariaLabel="Interface recipe"
-          size="sm"
-          value={recipe}
-          onChange={setRecipe}
-          options={[
-            { value: 'operations', label: 'Operations' },
-            { value: 'workspace', label: 'IDE Split' },
-            { value: 'release', label: 'Release Flow' },
-            { value: 'settings', label: 'Settings' },
-          ]}
-        />
-      </div>
+      )}
 
       <div className="wb-recipe-surface">
         {recipe === 'operations' && <OperationsRecipe />}

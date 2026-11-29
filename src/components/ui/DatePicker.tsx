@@ -120,12 +120,22 @@ export function Calendar({
 
   const moveFocusToDate = (next: Date) => {
     setFocusedDate(next);
+    const key = next.toISOString();
     if (next.getMonth() !== viewMonth.getMonth() || next.getFullYear() !== viewMonth.getFullYear()) {
       setViewMonth(new Date(next.getFullYear(), next.getMonth(), 1));
+      requestAnimationFrame(() => {
+        dayRefs.current[key]?.focus();
+      });
+      return;
     }
-    requestAnimationFrame(() => {
-      dayRefs.current[next.toISOString()]?.focus();
-    });
+    const existing = dayRefs.current[key];
+    if (existing) {
+      existing.focus();
+    } else {
+      requestAnimationFrame(() => {
+        dayRefs.current[key]?.focus();
+      });
+    }
   };
 
   const handleDayKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, date: Date) => {

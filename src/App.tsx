@@ -766,12 +766,65 @@ function WorkbenchShell() {
   );
 }
 
+function CaptureStage({ captureId }: { captureId: string }) {
+  const spec = COMPONENT_CATALOG.find((c) => c.id === captureId);
+  if (captureId.startsWith('recipe-')) {
+    const recipeId = captureId.replace(/^recipe-/, '') as 'operations' | 'workspace' | 'release' | 'settings';
+    return (
+      <div
+        data-capture-stage={captureId}
+        style={{
+          padding: 24,
+          background: 'var(--bg-canvas)',
+          minHeight: '100vh',
+          boxSizing: 'border-box',
+        }}
+      >
+        <div style={{ maxWidth: 960, margin: '0 auto' }}>
+          <RecipesView initialRecipe={recipeId} captureOnly />
+        </div>
+      </div>
+    );
+  }
+
+  if (!spec) {
+    return <div data-capture-missing={captureId}>Unknown capture id: {captureId}</div>;
+  }
+
+  const playground = spec.renderPlayground();
+  return (
+    <div
+      style={{
+        padding: 24,
+        background: 'var(--bg-canvas)',
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'flex-start',
+        justifyContent: 'center',
+        boxSizing: 'border-box',
+      }}
+    >
+      <div
+        data-capture-stage={spec.id}
+        className="wb-stage-canvas"
+        data-surface="light"
+        style={{ width: '100%', maxWidth: 880 }}
+      >
+        <div className="wb-stage-canvas__inner">{playground.stage}</div>
+      </div>
+    </div>
+  );
+}
+
 export function App() {
+  const captureId =
+    typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('capture') : null;
+
   return (
     <TooltipProvider>
       <ToastProvider>
         <ConfirmProvider>
-          <WorkbenchShell />
+          {captureId ? <CaptureStage captureId={captureId} /> : <WorkbenchShell />}
         </ConfirmProvider>
       </ToastProvider>
     </TooltipProvider>

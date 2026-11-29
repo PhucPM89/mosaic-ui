@@ -1,8 +1,13 @@
 # @mosaic/ui
 
-Agent-native, clone-and-use & NPM-installable React 18/19 UI library with CSS cascade layers (`@layer mosaic.tokens`, `@layer mosaic.components`), zero runtime CSS-in-JS, bilingual (`VI | EN`) visual workbench, and copy-own CLI.
+Agent-native, clone-and-use & NPM-installable React 18/19 UI library with CSS cascade layers (`@layer mosaic.tokens`, `@layer mosaic.components`), zero runtime CSS-in-JS, bilingual (`VI | EN`) visual workbench, and **zero-server offline visual previews directly in the repository**.
 
-Thư viện React 18/19 UI mã nguồn mở dành cho kỷ nguyên AI Agent: hỗ trợ cài đặt như NPM package hoặc kéo mã nguồn sở hữu trực tiếp (`mosaic-ui add`), tích hợp sẵn trình xem trực quan song ngữ (`VI | EN`), hướng dẫn sử dụng và bản đồ phân loại ngay trong dự án.
+Thư viện React 18/19 UI mã nguồn mở dành cho kỷ nguyên AI Agent: hỗ trợ cài đặt qua NPM hoặc kéo mã nguồn sở hữu (`mosaic-ui add`), kèm **thư viện ảnh trực quan xem ngay trong VS Code / GitHub không cần chạy server**, giải thích song ngữ Anh / Việt chi tiết cho từng thành phần.
+
+## View Visual Previews Without Running a Server / Xem trực quan không cần chạy server
+
+- **[docs/COMPONENTS.md](docs/COMPONENTS.md)** — Full visual component catalog with real PNG screenshots ([docs/previews/](docs/previews/)) and bilingual **EN / VI** usage guides (`When to use`, `Avoid when`, `Accessibility`). Open directly in **GitHub** or press `Ctrl+Shift+V` (`Cmd+Shift+V`) inside **VS Code / IDE**.
+- **[docs/visual-gallery.html](docs/visual-gallery.html)** — Zero-server offline HTML visual gallery (search, `VI | EN` toggle, light/dark backdrop, click-to-zoom lightbox, CLI copy). Double-click the file in Explorer/Finder or open directly via `file://`.
 
 ## Two Ways to Adopt / Hai cách sử dụng
 
@@ -47,13 +52,13 @@ export function App() {
 }
 ```
 
-## Local Workbench & Documentation
+## Interactive Workbench (Optional) & Documentation
 
 ```sh
 git clone https://github.com/PhucPM89/mosaic-ui.git
 cd mosaic-ui
 npm install
-npm run dev   # Open visual inspector, usage guides (VI/EN), and taxonomy map at http://localhost:5173/
+npm run dev   # Optional interactive playground & Theme Studio at http://localhost:5173/
 ```
 
 - [AGENTS.md](AGENTS.md) — Strict coding rules, cascade layers, focus/overlay guarantees, and negative constraints for coding agents.
@@ -64,10 +69,11 @@ npm run dev   # Open visual inspector, usage guides (VI/EN), and taxonomy map at
 ## Scripts
 
 ```sh
-npm run dev                  # Start bilingual visual workbench
+npm run dev                  # Start optional interactive workbench
+npm run generate:previews    # Capture 30 high-DPI PNG previews into docs/previews/
+npm run generate:agent-docs  # Regenerate docs/COMPONENTS.md, docs/visual-gallery.html, mosaic.registry.json, llms.txt
 npm run typecheck            # TypeScript strict check (app + library)
 npm test                     # Vitest unit + DOM + axe-core WCAG suite
-npm run generate:agent-docs  # Regenerate mosaic.registry.json and llms.txt
 npm run build:lib            # Build ESM bundles, subpaths, CSS layers, and .d.ts into dist-lib/
 npm run verify:size          # Verify gzip bundle budgets
 npm run build                # Build workbench static site into dist/
