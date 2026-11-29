@@ -1,5 +1,13 @@
 # Changelog
 
+## 6.0.1
+
+### Live Contract Fixes & Verification Parity
+- **Starter Kit TypeScript Integrity (`examples/vite-ai-workspace/src/App.tsx`, `tsconfig.json`, `package.json`)**: Fixed `ToolCallCard` props (`argsJson` + `'completed' | 'failed'` status), wired required controlled `value` & `onChange` on `PromptComposer`, aligned `AST Primitives` counter (`103`), and enforced `tsc --noEmit` directly inside `scripts/verify-consumer-smoke.mjs` so future starter-kit type regressions fail immediately.
+- **Zero-Coupling `validate_ui_protocol` & CI `react-compat` Fix (`bin/mosaic-mcp.mjs`, `.github/workflows/ci.yml`)**: Added on-the-fly TypeScript transpilation fallback for `src/components/ui/protocol/schema.ts` in Node when `dist-lib/` has not been built yet, and added `npm run build:lib` before `npm test` in the CI `react-compat` matrix job.
+- **CLI `protocol` Barrel Support (`bin/mosaic-ui.mjs`)**: Added directory-barrel module resolution (`resolveModuleEntryFile`) and `CSS_DOMAIN_MAP` entries so `mosaic-ui list`, `add protocol`, `diff protocol`, and `update` copy and diff `src/components/ui/protocol/*` cleanly (restoring the `compose_screen` -> CLI contract).
+- **Expanded Smoke & Benchmarks (`scripts/verify-consumer-smoke.mjs`, `scripts/generate-benchmarks.mjs`)**: Exercised `@mosaic/ui/protocol`, `@mosaic/ui/actions.css`, `Dialog.Root`, and `Tabs.Root` across packed-tarball consumer checks, and included `protocol.js`, `actions.css`, and `agent.css` in `docs/BENCHMARKS.md`.
+
 ## 6.0.0
 
 ### Agentic Generative UI Protocol (`@mosaic/ui/protocol`), MCP App Host & Ecosystem Launch Readiness

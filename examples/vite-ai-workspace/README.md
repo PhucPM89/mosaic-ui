@@ -1,6 +1,6 @@
 # Mosaic UI — Vite AI Workspace Starter
 
-Production-ready minimal starter showcasing `@mosaic/ui v4.0`:
+Production-ready minimal starter showcasing `@mosaic/ui v6.0`:
 
 - Domain subpath imports (`@mosaic/ui/agent`, `/inputs`, `/overlays`, `/data`, `/layout`, `/actions`, `/feedback`)
 - Zero-runtime CSS Cascade Layers (`@mosaic/ui/styles.css`)

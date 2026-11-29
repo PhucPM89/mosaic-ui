@@ -1,4 +1,4 @@
-# @mosaic/ui v6.0.0 — Empirical Benchmarks & Verification Proof
+# @mosaic/ui v6.0.1 — Empirical Benchmarks & Verification Proof
 
 > Auto-generated directly from `dist-lib/` transitive ESM graphs and live Headless Chromium verification (`scripts/generate-benchmarks.mjs`).
 
@@ -17,7 +17,10 @@ Every gzip figure below measures the **full transitive local dependency graph** 
 | `agent.js` | 14 | 51.04 KB | **13.65 KB** |
 | `data-table.js` | 19 | 55.41 KB | **15.19 KB** |
 | `overlays.js` | 20 | 53.98 KB | **14.67 KB** |
+| `protocol.js` | 21 | 79.00 KB | **20.61 KB** |
 | `mosaic-ui.js` | 53 | 222.38 KB | **53.79 KB** |
+| `actions.css` | 1 | 8.76 KB | **2.58 KB** |
+| `agent.css` | 1 | 12.06 KB | **3.09 KB** |
 | `styles.css` | 1 | 57.05 KB | **9.19 KB** |
 
 ## 2. Architecture & Accessibility Guarantees
@@ -33,4 +36,4 @@ Live esbuild + Headless Chromium + `axe-core` verification probe (`surface="dark
 - **Status**: `PASS`
 - **Violations**: `0`
 - **Horizontal Overflow**: `0px`
-- **End-to-End Compile + Mount + Axe Time**: **`2381ms`**
+- **End-to-End Compile + Mount + Axe Time**: **`2400ms`**

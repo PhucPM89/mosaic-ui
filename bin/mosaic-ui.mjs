@@ -46,7 +46,13 @@ const CSS_DOMAIN_MAP = {
   Typography: 'productivity.css',
   Productivity: 'productivity.css',
   AgentUI: 'productivity.css',
+  protocol: 'productivity.css',
+  MosaicRenderer: 'productivity.css',
+  McpAppHost: 'productivity.css',
+  schema: 'productivity.css',
 };
+
+const NON_MODULE_DIRS = new Set(['core', 'primitives', 'styles', '__tests__']);
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const packageRoot = resolve(__dirname, '..');
@@ -54,16 +60,37 @@ const sourceUiDir = resolve(packageRoot, 'src/components/ui');
 const sourceTokens = resolve(packageRoot, 'src/styles/tokens.css');
 const pkgMeta = JSON.parse(readFileSync(resolve(packageRoot, 'package.json'), 'utf8'));
 
+function resolveModuleEntryFile(name) {
+  const flatFile = resolve(sourceUiDir, `${name}.tsx`);
+  if (existsSync(flatFile)) return flatFile;
+  for (const idxName of ['index.ts', 'index.tsx']) {
+    const barrel = resolve(sourceUiDir, name, idxName);
+    if (existsSync(barrel)) return barrel;
+  }
+  return null;
+}
+
 function listModules() {
-  return readdirSync(sourceUiDir, { withFileTypes: true })
-    .filter(
-      (entry) =>
-        entry.isFile() &&
-        entry.name.endsWith('.tsx') &&
-        !entry.name.endsWith('.test.tsx') &&
-        !entry.name.endsWith('.preview.tsx'),
-    )
-    .map((entry) => entry.name.replace(/\.tsx$/, ''));
+  const entries = readdirSync(sourceUiDir, { withFileTypes: true });
+  const mods = [];
+  for (const entry of entries) {
+    if (
+      entry.isFile() &&
+      entry.name.endsWith('.tsx') &&
+      !entry.name.endsWith('.test.tsx') &&
+      !entry.name.endsWith('.preview.tsx')
+    ) {
+      mods.push(entry.name.replace(/\.tsx$/, ''));
+    } else if (
+      entry.isDirectory() &&
+      !NON_MODULE_DIRS.has(entry.name) &&
+      (existsSync(resolve(sourceUiDir, entry.name, 'index.ts')) ||
+        existsSync(resolve(sourceUiDir, entry.name, 'index.tsx')))
+    ) {
+      mods.push(entry.name);
+    }
+  }
+  return mods.sort();
 }
 
 function collectRelativeUiDeps(filePath, visited = new Set()) {
@@ -182,11 +209,12 @@ function copyModules({ cwd, names, available, destUiDir, destTokensDir }) {
   const allFiles = new Set();
   for (const rawName of names) {
     const normalized = available.find((m) => m.toLowerCase() === rawName.toLowerCase());
-    if (!normalized) {
+    const entryFile = normalized ? resolveModuleEntryFile(normalized) : null;
+    if (!normalized || !entryFile) {
       console.error(`Unknown module "${rawName}". Run \`mosaic-ui list\` to inspect available modules.`);
       process.exit(1);
     }
-    collectRelativeUiDeps(resolve(sourceUiDir, `${normalized}.tsx`), allFiles);
+    collectRelativeUiDeps(entryFile, allFiles);
   }
 
   mkdirSync(destUiDir, { recursive: true });
@@ -195,9 +223,12 @@ function copyModules({ cwd, names, available, destUiDir, destTokensDir }) {
   const copiedDomains = new Set(['base.css']);
   for (const srcFile of allFiles) {
     const relFromUi = srcFile.slice(sourceUiDir.length + 1);
-    const modName = basename(srcFile, '.tsx');
+    const modName = basename(srcFile).replace(/\.(tsx|ts)$/, '');
+    const topDir = relFromUi.split(/[\\/]/)[0];
     if (CSS_DOMAIN_MAP[modName]) {
       copiedDomains.add(CSS_DOMAIN_MAP[modName]);
+    } else if (CSS_DOMAIN_MAP[topDir]) {
+      copiedDomains.add(CSS_DOMAIN_MAP[topDir]);
     }
     const outPath = resolve(destUiDir, relFromUi);
     mkdirSync(dirname(outPath), { recursive: true });
@@ -332,11 +363,12 @@ if (cmd === 'diff') {
     const depSet = new Set();
     for (const rawName of positional) {
       const normalized = available.find((m) => m.toLowerCase() === rawName.toLowerCase());
-      if (!normalized) {
+      const entryFile = normalized ? resolveModuleEntryFile(normalized) : null;
+      if (!normalized || !entryFile) {
         console.error(`Unknown module "${rawName}".`);
         process.exit(1);
       }
-      collectRelativeUiDeps(resolve(sourceUiDir, `${normalized}.tsx`), depSet);
+      collectRelativeUiDeps(entryFile, depSet);
     }
     for (const srcFile of depSet) {
       targetFiles.push(srcFile.slice(sourceUiDir.length + 1));
@@ -395,9 +427,12 @@ if (cmd === 'update') {
       process.exit(1);
     }
     targets = readdirSync(destUiDir, { withFileTypes: true })
-      .filter((e) => e.isFile() && e.name.endsWith('.tsx'))
-      .map((e) => e.name.replace(/\.tsx$/, ''))
-      .filter((name) => available.includes(name));
+      .map((e) => {
+        if (e.isFile() && e.name.endsWith('.tsx')) return e.name.replace(/\.tsx$/, '');
+        if (e.isDirectory() && available.includes(e.name)) return e.name;
+        return null;
+      })
+      .filter((name) => Boolean(name && available.includes(name)));
     if (targets.length === 0) {
       console.log('No copy-owned @mosaic/ui components found to update.');
       process.exit(0);

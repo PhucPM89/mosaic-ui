@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 import { verifyUiLive } from './verify-ui-live.mjs';
 
 const require = createRequire(import.meta.url);
@@ -19,9 +20,25 @@ const rootDir = resolve(__dirname, '..');
 
 let protocolSchema = null;
 const protocolDistPath = resolve(rootDir, 'dist-lib/components/ui/protocol/schema.js');
+const protocolSrcPath = resolve(rootDir, 'src/components/ui/protocol/schema.ts');
 if (existsSync(protocolDistPath)) {
   try {
     protocolSchema = await import(`file://${protocolDistPath.replace(/\\/g, '/')}`);
+  } catch {
+    protocolSchema = null;
+  }
+} else if (existsSync(protocolSrcPath) && tsCompiler) {
+  try {
+    const rawTs = readFileSync(protocolSrcPath, 'utf8');
+    const cjsOut = tsCompiler.transpileModule(rawTs, {
+      compilerOptions: {
+        module: tsCompiler.ModuleKind.CommonJS,
+        target: tsCompiler.ScriptTarget.ES2022,
+      },
+    }).outputText;
+    const mod = { exports: {} };
+    vm.runInNewContext(cjsOut, { exports: mod.exports, module: mod });
+    protocolSchema = mod.exports;
   } catch {
     protocolSchema = null;
   }

@@ -55,7 +55,10 @@ const entries = [
   measureEntry('agent.js'),
   measureEntry('data-table.js'),
   measureEntry('overlays.js'),
+  measureEntry('protocol.js'),
   measureEntry('mosaic-ui.js'),
+  measureEntry('actions.css', true),
+  measureEntry('agent.css', true),
   measureEntry('styles.css', true),
 ];
 

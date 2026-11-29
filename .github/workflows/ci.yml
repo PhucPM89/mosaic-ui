@@ -57,4 +57,5 @@ jobs:
       - name: Install React ${{ matrix.react }}
         if: matrix.react != '19.1.0'
         run: npm install --no-save react@${{ matrix.react }} react-dom@${{ matrix.react }}
+      - run: npm run build:lib
       - run: npm test

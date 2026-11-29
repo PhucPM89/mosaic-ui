@@ -15,7 +15,8 @@ function WorkspaceShell() {
   const [dir, setDir] = useState<'ltr' | 'rtl'>('ltr');
   const [locale, setLocale] = useState<MosaicLocale>('en');
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [toolStatus, setToolStatus] = useState<'queued' | 'success' | 'error'>('queued');
+  const [promptText, setPromptText] = useState('');
+  const [toolStatus, setToolStatus] = useState<'queued' | 'running' | 'completed' | 'failed'>('queued');
   const [messages, setMessages] = useState([
     {
       role: 'assistant' as const,
@@ -62,7 +63,7 @@ function WorkspaceShell() {
           <Grid minItemWidth={200} gap={12}>
             <StatCard label="Form Subpath" value="3.19 KB" delta="gzip" trend="up" sparkline={[14, 12, 9, 5, 3.2]} />
             <StatCard label="WCAG Surfaces" value="66 / 66" delta="0 violations" trend="up" />
-            <StatCard label="AST Primitives" value="97" delta="MCP v4" trend="neutral" />
+            <StatCard label="AST Primitives" value="103" delta="MCP v4+" trend="neutral" />
           </Grid>
 
           <Stack gap={12}>
@@ -72,19 +73,22 @@ function WorkspaceShell() {
             <ToolCallCard
               toolName="verify_ui_live"
               status={toolStatus}
-              inputSummary="surface=dark, dir=rtl, viewport=375px"
+              argsJson='{"surface":"dark","dir":"rtl","viewportWidth":375}'
               requiresApproval={toolStatus === 'queued'}
               onApprove={() => {
-                setToolStatus('success');
+                setToolStatus('completed');
                 pushToast({ tone: 'success', title: 'Tool approved & verified in Chromium' });
               }}
-              onReject={() => setToolStatus('error')}
+              onReject={() => setToolStatus('failed')}
             />
           </Stack>
 
           <PromptComposer
+            value={promptText}
+            onChange={setPromptText}
             onSubmit={(text) => {
               setMessages((prev) => [...prev, { role: 'assistant', reasoning: '', content: `Received: **${text}**` }]);
+              setPromptText('');
             }}
           />
         </Stack>

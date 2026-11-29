@@ -29,6 +29,7 @@ try {
       'Select',
       'Slider',
       'AgentUI',
+      'protocol',
       '--dest',
       'components/ui',
     ],
@@ -78,6 +79,7 @@ import { Dialog } from './components/ui/Dialog';
 import { Select } from './components/ui/Select';
 import { Slider } from './components/ui/Slider';
 import { StreamingMessage } from './components/ui/AgentUI';
+import { MosaicRenderer } from './components/ui/protocol';
 export function App() {
   return (
     <div>
@@ -86,6 +88,7 @@ export function App() {
       <Select label="Role" options={[{ value: 'dev', label: 'Dev' }]} />
       <Slider label="Opacity" defaultValue={40} />
       <StreamingMessage role="assistant" content="**Hello**" markdown />
+      <MosaicRenderer node={{ type: 'Heading', text: 'Copied Protocol' }} />
     </div>
   );
 }
@@ -189,6 +192,7 @@ import { StatCard } from '@mosaic/ui/data';
 import { Stack } from '@mosaic/ui/layout';
 import { useDialog, useListbox, useSlider } from '@mosaic/ui/primitives';
 import { StreamingMessage, ToolCallCard } from '@mosaic/ui/agent';
+import { McpAppHost, MosaicRenderer } from '@mosaic/ui/protocol';
 
 export function ConsumerApp() {
   const dlg = useDialog({ open: false, onClose: () => {} });
@@ -210,12 +214,22 @@ export function ConsumerApp() {
             <FormErrorSummary errors={[{ fieldId: 'x', message: 'Required' }]} />
           </Fieldset>
           <Tabs ariaLabel="Views" activeId="a" onChange={() => {}} items={[{ id: 'a', label: 'A', content: 'A' }]} />
+          <Tabs.Root defaultValue="p">
+            <Tabs.List ariaLabel="Compound"><Tabs.Trigger value="p">P</Tabs.Trigger></Tabs.List>
+            <Tabs.Content value="p">Compound Tab</Tabs.Content>
+          </Tabs.Root>
           <Dialog open={false} title="Hi" onClose={() => {}}>Content</Dialog>
+          <Dialog.Root>
+            <Dialog.Trigger asChild><Button>Open</Button></Dialog.Trigger>
+            <Dialog.Content variant="sheet"><Dialog.Title>Sheet</Dialog.Title></Dialog.Content>
+          </Dialog.Root>
           <Alert tone="info" title="Ready" />
           <DataTable rows={[{ id: '1', name: 'A' }]} getRowKey={(r) => r.id} columns={[{ key: 'name', header: 'Name', render: (r) => r.name }]} />
           <StatCard label="Latency" value="12ms" />
           <StreamingMessage role="assistant" content="Ready" markdown />
           <ToolCallCard toolName="audit_ui_code" status="queued" />
+          <MosaicRenderer node={{ type: 'Heading', text: 'Protocol OK' }} />
+          <McpAppHost initialNode={{ type: 'Alert', props: { tone: 'success', title: 'Host OK' } }} />
         </Stack>
       </TooltipProvider>
     </MosaicI18nProvider>
@@ -276,8 +290,38 @@ createRoot(document.getElementById('root')!).render(<ConsumerApp />);
     const starterCode = (await import('node:fs')).readFileSync(starterAppSrc, 'utf8');
     writeFileSync(join(npmProj, 'starter-app.tsx'), starterCode, 'utf8');
     writeFileSync(
+      join(npmProj, 'tsconfig.starter.json'),
+      JSON.stringify(
+        {
+          compilerOptions: {
+            target: 'ES2022',
+            module: 'ESNext',
+            moduleResolution: 'bundler',
+            jsx: 'react-jsx',
+            strict: true,
+            noEmit: true,
+            skipLibCheck: true,
+            typeRoots: [resolve(rootDir, 'node_modules/@types')],
+            paths: {
+              react: [resolve(rootDir, 'node_modules/@types/react/index.d.ts')],
+              'react-dom': [resolve(rootDir, 'node_modules/@types/react-dom/index.d.ts')],
+              'lucide-react': [resolve(rootDir, 'node_modules/lucide-react/dist/lucide-react.d.ts')],
+            },
+          },
+          include: ['starter-app.tsx'],
+        },
+        null,
+        2,
+      ),
+    );
+    execFileSync(process.execPath, [tscBin, '-p', join(npmProj, 'tsconfig.starter.json')], {
+      cwd: npmProj,
+      stdio: 'pipe',
+    });
+    console.log('Starter kit (examples/vite-ai-workspace) strict TypeScript check PASSED.');
+    writeFileSync(
       join(npmProj, 'starter-main.tsx'),
-      `import '@mosaic/ui/styles.css';\nimport { createRoot } from 'react-dom/client';\nimport { App } from './starter-app';\ncreateRoot(document.getElementById('root')!).render(<App />);\n`,
+      `import '@mosaic/ui/styles.css';\nimport '@mosaic/ui/actions.css';\nimport { createRoot } from 'react-dom/client';\nimport { App } from './starter-app';\ncreateRoot(document.getElementById('root')!).render(<App />);\n`,
     );
     writeFileSync(
       join(npmProj, 'starter.html'),

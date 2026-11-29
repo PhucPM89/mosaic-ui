@@ -26,7 +26,7 @@ Thư viện React 18/19 UI mã nguồn mở dành cho kỷ nguyên AI Agent & En
 1. **Zero-Server IDE Live Preview (VS Code / Antigravity / Cursor — strict `blob:` CSP, zero `'unsafe-eval'`)**:
    - Download the latest `.vsix` from [GitHub Releases](https://github.com/PhucPM89/mosaic-ui/releases) or build it locally (`npm run build:vscode-ext` -> `npx @vscode/vsce package` in `tools/vscode-mosaic`):
      ```sh
-     code --install-extension tools/vscode-mosaic/mosaic-ui-preview-6.0.0.vsix
+     code --install-extension tools/vscode-mosaic/mosaic-ui-preview-6.0.1.vsix
      ```
    - Supports **Colocated Stories (`*.preview.tsx` e.g. [AgentUI.preview.tsx](src/components/ui/AgentUI.preview.tsx))**, **Universal Standalone Auto-Knobs** (recursive AST fixture synthesis for arbitrary consumer components), and **Catalog Playground** with `Light | Dark`, `LTR | RTL`, `VI | EN`, JSON knob editor, and **Pin** mode (`Ctrl+Shift+M` / `Cmd+Shift+M`).
 2. **Offline Interactive Workbench (`file://`)**: Download `workbench-offline.html` from [GitHub Releases](https://github.com/PhucPM89/mosaic-ui/releases) or run `npm run build:offline` locally to open `docs/workbench-offline.html` in any browser with zero dev server.
@@ -42,7 +42,7 @@ Thư viện React 18/19 UI mã nguồn mở dành cho kỷ nguyên AI Agent & En
 
 ```sh
 npx mosaic-ui init                                        # Detect Vite/Next.js, write mosaic.json & tokens.css, check peer deps
-npx mosaic-ui list                                        # List all 33 copy-ownable modules
+npx mosaic-ui list                                        # List all 34 copy-ownable modules (incl. protocol)
 npx mosaic-ui add Button Field Select Dialog AgentUI      # Copy TSX + core/primitives + minimal CSS slices
 npx mosaic-ui diff --check                                # Detect local drift vs upstream @mosaic/ui
 npx mosaic-ui update                                      # Refresh copied modules cleanly
