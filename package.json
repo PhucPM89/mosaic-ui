@@ -1,6 +1,6 @@
 {
   "name": "@mosaic/ui",
-  "version": "3.5.0",
+  "version": "4.0.0",
   "description": "Agent-native, token-driven React 18/19 UI primitives and bilingual workbench with zero runtime CSS-in-JS.",
   "license": "Apache-2.0",
   "type": "module",
@@ -82,6 +82,7 @@
     "dev": "vite",
     "typecheck": "tsc -b && tsc -p tsconfig.lib.json --noEmit",
     "generate:agent-docs": "node scripts/generate-agent-docs.mjs",
+    "generate:benchmarks": "node scripts/generate-benchmarks.mjs",
     "generate:previews": "node scripts/generate-previews.mjs",
     "build:offline": "node scripts/build-offline.mjs",
     "build:vscode-ext": "node scripts/build-vscode-ext.mjs",

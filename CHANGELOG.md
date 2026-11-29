@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.0.0
+
+### Agent-Verified UI Compiler (Live Chromium MCP Verifier, DTCG Token Compiler & Starter Kit)
+- **Closed-Loop Live Browser Verification via MCP (`verify_ui_live`)**: Added `bin/verify-ui-live.mjs` and wired async `verify_ui_live` into `bin/mosaic-mcp.mjs`. Coding Agents can now compile any generated React TSX/JSX snippet in-memory with `esbuild`, mount it in real Headless Chromium with `@mosaic/ui` CSS layers (supporting `light`/`dark`, `ltr`/`rtl`, `en`/`vi`, and mobile `375px` viewports), and receive real `axe-core` WCAG 2.1 AA, `color-contrast`, runtime error, and viewport overflow diagnostics before replying to users.
+- **W3C DTCG Token Compiler & Tailwind v4 `@theme` Bridge (`mosaic-ui tokens build|check`)**: Added `bin/token-compiler.mjs` and the `tokens` CLI subcommand to validate Light/Dark WCAG AA contrast ratios on any W3C DTCG `.tokens.json` file (including Figma Tokens Studio exports) and compile both `@layer mosaic.tokens` CSS and Tailwind v4 `@theme` bridges.
+- **Production Starter Kit & Empirical Benchmarks**: Added `examples/vite-ai-workspace/` showcasing an AI Agent Workspace built with tree-shaken `@mosaic/ui` domain subpaths, and added `scripts/generate-benchmarks.mjs` -> `docs/BENCHMARKS.md` with live measured transitive gzip sizes and `verify_ui_live` latency.
+
 ## 3.5.0
 
 ### Zero-Friction Developer Lifecycle & CSP-Hardened IDE Preview

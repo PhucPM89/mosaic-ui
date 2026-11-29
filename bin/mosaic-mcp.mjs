@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import { verifyUiLive } from './verify-ui-live.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(__dirname, '..');
@@ -435,6 +436,21 @@ const TOOLS = [
       },
     },
   },
+  {
+    name: 'verify_ui_live',
+    description: 'Closed-loop live browser verification: compiles TSX/JSX snippet with esbuild, mounts in Headless Chromium with @mosaic/ui styles, and runs real axe-core WCAG 2.1 AA, color-contrast, RTL, and mobile viewport overflow checks.',
+    inputSchema: {
+      type: 'object',
+      required: ['code'],
+      properties: {
+        code: { type: 'string', description: 'TSX/JSX component snippet to compile and verify live in Chromium.' },
+        surface: { type: 'string', enum: ['light', 'dark'], default: 'light' },
+        dir: { type: 'string', enum: ['ltr', 'rtl'], default: 'ltr' },
+        locale: { type: 'string', enum: ['en', 'vi'], default: 'en' },
+        viewportWidth: { type: 'number', default: 1280 },
+      },
+    },
+  },
 ];
 
 const RESOURCES = [
@@ -571,17 +587,45 @@ export function handleRpcRequest(req) {
   }
 }
 
+export async function handleRpcRequestAsync(req) {
+  if (!req || typeof req !== 'object' || !req.method) return null;
+  if (req.method === 'tools/call' && req.params?.name === 'verify_ui_live') {
+    const { id, params = {} } = req;
+    if (id === undefined) return null;
+    try {
+      const payload = await verifyUiLive(params.arguments ?? {});
+      return {
+        jsonrpc: '2.0',
+        id,
+        result: {
+          content: [{ type: 'text', text: JSON.stringify(payload, null, 2) }],
+        },
+      };
+    } catch (err) {
+      return {
+        jsonrpc: '2.0',
+        id,
+        error: {
+          code: -32000,
+          message: err instanceof Error ? err.message : String(err),
+        },
+      };
+    }
+  }
+  return handleRpcRequest(req);
+}
+
 const isEntrypoint =
   process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url));
 
 if (isEntrypoint) {
   const rl = createInterface({ input: process.stdin, crlfDelay: Infinity });
-  rl.on('line', (line) => {
+  rl.on('line', async (line) => {
     const trimmed = line.trim();
     if (!trimmed) return;
     try {
       const parsed = JSON.parse(trimmed);
-      const response = handleRpcRequest(parsed);
+      const response = await handleRpcRequestAsync(parsed);
       if (response) {
         process.stdout.write(`${JSON.stringify(response)}\n`);
       }

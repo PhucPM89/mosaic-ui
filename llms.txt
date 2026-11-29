@@ -1,4 +1,4 @@
-# @mosaic/ui (v3.5.0)
+# @mosaic/ui (v4.0.0)
 
 > Agent-native, token-driven React 18/19 UI primitives and bilingual workbench with zero runtime CSS-in-JS.
 > Dual-distribution: NPM (@mosaic/ui) + Copy-own CLI (npx mosaic-ui add <component>) + Zero-Server IDE Preview + MCP Server (bin/mosaic-mcp.mjs).

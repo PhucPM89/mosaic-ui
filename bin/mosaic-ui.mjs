@@ -10,6 +10,7 @@ import {
 } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compileDtcgFile } from './token-compiler.mjs';
 
 const CSS_DOMAIN_MAP = {
   Button: 'actions.css',
@@ -171,6 +172,9 @@ Usage:
   mosaic-ui diff [name...] [--dest DIR] [--check]   Compare local copy-owned files against upstream @mosaic/ui
   mosaic-ui update [name...] [--dest DIR]           Update already-copied local modules to v${pkgMeta.version}
   mosaic-ui doctor [--dest DIR]                     Diagnose setup issues (peer deps, CSS imports, root providers, confirm/alert)
+  mosaic-ui tokens build <file.json> [--out-css F] [--out-tailwind F]
+                                                    Compile W3C DTCG tokens to @layer mosaic.tokens CSS + Tailwind v4 @theme
+  mosaic-ui tokens check [file.json]                Validate W3C DTCG token contrast against WCAG AA (4.5:1)
 `);
 }
 
@@ -460,6 +464,58 @@ if (cmd === 'doctor') {
   }
   console.log(`\nDoctor summary: ${fails} fail(s), ${warns} warning(s).`);
   process.exit(fails > 0 ? 1 : 0);
+}
+
+if (cmd === 'tokens') {
+  const sub = args[1];
+  let inputFile = null;
+  let outCss = null;
+  let outTailwind = null;
+  for (let i = 2; i < args.length; i++) {
+    if (args[i] === '--out-css' && args[i + 1]) outCss = resolve(cwd, args[++i]);
+    else if (args[i] === '--out-tailwind' && args[i + 1]) outTailwind = resolve(cwd, args[++i]);
+    else if (!args[i].startsWith('--') && !inputFile) inputFile = resolve(cwd, args[i]);
+  }
+  const resolvedInput = inputFile ?? resolve(packageRoot, 'mosaic.tokens.json');
+  if (!existsSync(resolvedInput)) {
+    console.error(`Token file not found: ${resolvedInput}`);
+    process.exit(1);
+  }
+
+  const compiled = compileDtcgFile(resolvedInput);
+
+  if (sub === 'check') {
+    console.log(`W3C DTCG Token Contrast Check (${compiled.tokens.length} tokens):`);
+    for (const c of compiled.contrastReport.checks) {
+      console.log(`  ${c.pass ? 'PASS' : 'FAIL'} ${c.pair}: ${c.ratio}:1 (min ${c.min}:1, ${c.fg} on ${c.bg})`);
+    }
+    process.exit(compiled.contrastReport.ok ? 0 : 1);
+  }
+
+  if (sub === 'build') {
+    const targetCss = outCss ?? resolve(cwd, 'src/styles/tokens.css');
+    mkdirSync(dirname(targetCss), { recursive: true });
+    writeFileSync(targetCss, compiled.tokensCss, 'utf8');
+    console.log(`compiled -> ${relative(cwd, targetCss).replace(/\\/g, '/')} (${compiled.tokens.length} tokens)`);
+
+    if (outTailwind) {
+      mkdirSync(dirname(outTailwind), { recursive: true });
+      writeFileSync(outTailwind, compiled.tailwindThemeCss, 'utf8');
+      console.log(`compiled -> ${relative(cwd, outTailwind).replace(/\\/g, '/')} (Tailwind v4 @theme)`);
+    }
+
+    for (const c of compiled.contrastReport.checks) {
+      console.log(`  ${c.pass ? 'PASS' : 'WARN'} ${c.pair}: ${c.ratio}:1`);
+    }
+    if (!compiled.contrastReport.ok) {
+      console.error('Contrast check failed WCAG AA (4.5:1) on one or more semantic pairs.');
+      process.exit(1);
+    }
+    process.exit(0);
+  }
+
+  console.error('Usage: mosaic-ui tokens <build|check> [tokens.json] [--out-css PATH] [--out-tailwind PATH]');
+  process.exit(1);
 }
 
 console.error(`Unknown command "${cmd}".`);
