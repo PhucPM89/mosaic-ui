@@ -255,11 +255,71 @@ export function extractExportedComponentsMeta(
   }
 
   const aliases = parseTypeAliases(source);
-  const interfaces = new Map<string, string>();
-  const ifaceRe = /export\s+interface\s+([A-Za-z0-9_]+Props)\b[^{]*\{([\s\S]*?)\n\}/g;
+  const allInterfaces = new Map<string, string>();
+  const ifaceRe = /(?:export\s+)?interface\s+([A-Za-z0-9_]+)(?:<[^>]+>)?[^{]*\{([\s\S]*?)\n\}/g;
   let im: RegExpExecArray | null;
   while ((im = ifaceRe.exec(source)) !== null) {
-    interfaces.set(im[1], im[2]);
+    allInterfaces.set(im[1], im[2]);
+  }
+  const typeObjRe = /(?:export\s+)?type\s+([A-Za-z0-9_]+)(?:<[^>]+>)?\s*=\s*\{([\s\S]*?)\n\}/g;
+  let tm: RegExpExecArray | null;
+  while ((tm = typeObjRe.exec(source)) !== null) {
+    allInterfaces.set(tm[1], tm[2]);
+  }
+
+  function synthesizeFieldValue(fieldName: string, rawFieldType: string, idx: number, depth: number): unknown {
+    const t = rawFieldType.replace(/^readonly\s+/, '').trim();
+    if (aliases.has(t)) return aliases.get(t)![0];
+    if (/^['"][^'"]+['"](\s*\|\s*['"][^'"]+['"])*$/.test(t)) {
+      const m = t.match(/['"]([^'"]+)['"]/);
+      return m ? m[1] : `item-${idx + 1}`;
+    }
+    if (t === 'boolean') return idx === 0;
+    if (t === 'number') return (idx + 1) * 12;
+    if (t === 'string') {
+      const lower = fieldName.toLowerCase();
+      if (lower === 'id' || lower.endsWith('id') || lower === 'key' || lower === 'value') {
+        return `item-${idx + 1}`;
+      }
+      if (lower.includes('email')) return `dev${idx + 1}@mosaic.ui`;
+      if (lower.includes('url') || lower.includes('href')) return '#preview';
+      return `${fieldName[0].toUpperCase()}${fieldName.slice(1)} ${idx + 1}`;
+    }
+    if (depth < 2) {
+      const elemMatch = /^(?:readonly\s+)?([A-Za-z0-9_]+)\[\]$/.exec(t) ?? /^Array<([A-Za-z0-9_]+)>$/.exec(t);
+      if (elemMatch) {
+        const inner = elemMatch[1];
+        if (inner === 'string') return ['Alpha', 'Beta'];
+        if (inner === 'number') return [12, 24, 36];
+        if (allInterfaces.has(inner)) {
+          return [0, 1].map((i) => synthesizeInterface(inner, i, depth + 1));
+        }
+        return [];
+      }
+      const cleanName = t.replace(/<[^>]+>$/, '').trim();
+      if (allInterfaces.has(cleanName)) {
+        return synthesizeInterface(cleanName, idx, depth + 1);
+      }
+    }
+    return undefined;
+  }
+
+  function synthesizeInterface(typeName: string, idx: number, depth: number): Record<string, unknown> {
+    const body = allInterfaces.get(typeName) ?? '';
+    const out: Record<string, unknown> = {};
+    const lineRe = /^\s*['"]?([A-Za-z0-9_-]+)['"]?\s*(\??)\s*:\s*([^;\n]+);/gm;
+    let m: RegExpExecArray | null;
+    while ((m = lineRe.exec(body)) !== null) {
+      const fName = m[1];
+      const optional = m[2] === '?';
+      const fType = m[3].trim();
+      if (fName.startsWith('on') || fType.includes('=>') || fType.includes('ReactNode')) continue;
+      const val = synthesizeFieldValue(fName, fType, idx, depth);
+      if (val !== undefined || !optional) {
+        out[fName] = val ?? `Sample ${fName}`;
+      }
+    }
+    return out;
   }
 
   const componentNames = new Set<string>();
@@ -283,7 +343,7 @@ export function extractExportedComponentsMeta(
 
   for (const name of orderedNames) {
     const preset = COMPONENT_FIXTURE_PRESETS[name];
-    const propsBody = interfaces.get(`${name}Props`) ?? '';
+    const propsBody = allInterfaces.get(`${name}Props`) ?? '';
     const knobs: PropKnobMeta[] = [];
     const propLineRe = /^\s*['"]?([A-Za-z0-9_-]+)['"]?\s*\??\s*:\s*([^;\n]+);/gm;
     let pm: RegExpExecArray | null;
@@ -319,6 +379,11 @@ export function extractExportedComponentsMeta(
         knobs.push({ name: propName, control: 'number', defaultValue: typeof presetVal === 'number' ? presetVal : 40 });
       } else if (Array.isArray(presetVal) || (presetVal && typeof presetVal === 'object')) {
         knobs.push({ name: propName, control: 'json', defaultValue: presetVal });
+      } else {
+        const synthesized = synthesizeFieldValue(propName, rawType, 0, 0);
+        if (Array.isArray(synthesized) || (synthesized && typeof synthesized === 'object')) {
+          knobs.push({ name: propName, control: 'json', defaultValue: synthesized });
+        }
       }
     }
 

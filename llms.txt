@@ -1,4 +1,4 @@
-# @mosaic/ui (v2.5.0)
+# @mosaic/ui (v3.0.0)
 
 > Agent-native, token-driven React 18/19 UI primitives and bilingual workbench with zero runtime CSS-in-JS.
 > Dual-distribution: NPM (@mosaic/ui) + Copy-own CLI (npx mosaic-ui add <component>) + Zero-Server IDE Preview + MCP Server (bin/mosaic-mcp.mjs).
@@ -7,8 +7,8 @@
 
 - CSS: `import "@mosaic/ui/styles.css";` (uses `@layer mosaic.base, mosaic.tokens, mosaic.components`)
 - Providers: Wrap root with `<TooltipProvider><ToastProvider><ConfirmProvider>{children}</ConfirmProvider></ToastProvider></TooltipProvider>`
-- Exports (94 runtime, 92 types): Button, ButtonGroup, CopyButton, FileTriggerButton, HoldToConfirmButton, IconButton, SplitButton, ToggleButton, ToggleGroup, SegmentedControl, Tabs, NumberField, Textarea, TextField, ColorPicker, EditableText, SearchInput, TagInput, Select, Combobox, Calendar, DatePicker, TimePicker, FileDropzone, PinInput, Checkbox, RadioGroup, Switch, Slider, Stepper, Dialog, ConfirmProvider, useConfirm, DropdownMenu, ContextMenu, Alert, Banner, ToastProvider, useToast, DataTable, sanitizeCsvCell, HoverCard, Popover, Tooltip, TooltipProvider, Accordion, Progress, ProgressRing, Skeleton, Spinner, Breadcrumbs, Pagination, Avatar, AvatarGroup, Tag, CommandPalette, TreeView, ResizableSplit, BarList, CodeBlock, DescriptionList, StatCard, Timeline, Divider, EmptyState, Grid, ScrollArea, Stack, Blockquote, Heading, Kbd, Text, DiffViewer, FilterBuilder, PromptComposer, StreamingMessage, ToolCallCard, Field, Fieldset, FormErrorSummary, Portal, Slot, MOSAIC_MESSAGES_EN, MOSAIC_MESSAGES_VI, MosaicI18nProvider, useMosaicLocale, useControllableState, useFormReset, isComposingEvent, useOverlayEscape, useClipboard, useDisclosure, useHotkeys, useMediaQuery
-- Subpaths: ., ./button, ./data-table, ./agent, ./actions, ./inputs, ./navigation, ./overlays, ./feedback, ./data, ./layout, ./styles.css, ./styles/*.css, ./tokens.json
+- Exports (97 runtime, 99 types): Button, ButtonGroup, CopyButton, FileTriggerButton, HoldToConfirmButton, IconButton, SplitButton, ToggleButton, ToggleGroup, SegmentedControl, Tabs, NumberField, Textarea, TextField, ColorPicker, EditableText, SearchInput, TagInput, Select, Combobox, Calendar, DatePicker, TimePicker, FileDropzone, PinInput, Checkbox, RadioGroup, Switch, Slider, Stepper, Dialog, ConfirmProvider, useConfirm, DropdownMenu, ContextMenu, Alert, Banner, ToastProvider, useToast, DataTable, sanitizeCsvCell, HoverCard, Popover, Tooltip, TooltipProvider, Accordion, Progress, ProgressRing, Skeleton, Spinner, Breadcrumbs, Pagination, Avatar, AvatarGroup, Tag, CommandPalette, TreeView, ResizableSplit, BarList, CodeBlock, DescriptionList, StatCard, Timeline, Divider, EmptyState, Grid, ScrollArea, Stack, Blockquote, Heading, Kbd, Text, DiffViewer, FilterBuilder, PromptComposer, StreamingMessage, ToolCallCard, Field, Fieldset, FormErrorSummary, Portal, Slot, MOSAIC_MESSAGES_EN, MOSAIC_MESSAGES_VI, MosaicI18nProvider, useMosaicLocale, useControllableState, useFormReset, isComposingEvent, useOverlayEscape, useDialog, useListbox, useSlider, useClipboard, useDisclosure, useHotkeys, useMediaQuery
+- Subpaths: ., ./button, ./data-table, ./agent, ./actions, ./inputs, ./navigation, ./overlays, ./feedback, ./data, ./layout, ./primitives, ./styles.css, ./styles/*.css, ./tokens.json
 
 ## Components & When To Use
 

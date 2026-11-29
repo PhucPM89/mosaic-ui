@@ -30,6 +30,8 @@
 ## Machine-Readable Context & MCP Server
 
 - Component AST specs (`props[]`, defaults, tokens, examples): `mosaic.registry.json` (`registry.v2.json`)
+- W3C Design Tokens (DTCG format): `mosaic.tokens.json` (`@mosaic/ui/tokens.json`)
+- Headless behavior hooks (zero styling): `@mosaic/ui/primitives` (`useDialog`, `useSlider`, `useListbox`, `useFloatingPosition`, `useFocusTrap`, `Portal`, `Slot`)
 - Concise LLM index: `llms.txt`
-- Stdio MCP Server: `node bin/mosaic-mcp.mjs` (`npx mosaic-ui-mcp`) — tools: `list_components`, `get_component_spec`, `search_tokens`, `audit_ui_code` (configured in `.vscode/mcp.json`)
+- Stdio MCP Server v2: `node bin/mosaic-mcp.mjs` (`npx mosaic-ui-mcp`) — tools: `list_components`, `get_component_spec`, `search_tokens`, `audit_ui_code`, `validate_theme_contrast`, `compose_screen` + resources `mosaic://registry`, `mosaic://tokens`, `mosaic://agents`, `mosaic://llms` (configured in `.vscode/mcp.json`)
 - Agent skill manual: `.agents/skills/mosaic-ui/SKILL.md`

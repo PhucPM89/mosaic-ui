@@ -67,6 +67,7 @@ if (existsSync(distLibDir)) {
     'feedback.js',
     'data.js',
     'layout.js',
+    'primitives.js',
   ]) {
     const p = join(distLibDir, bundle);
     if (!existsSync(p)) {

@@ -1,5 +1,13 @@
 # Changelog
 
+## 3.0.0
+
+### Phase 3 — AI-Native UI Ecosystem, Headless Primitives, MCP Server v2 & Release Pipeline
+- **Headless Primitives Layer (`@mosaic/ui/primitives`)**: Extracted zero-styling behavior, WAI-ARIA, RTL, and keyboard state hooks (`useDialog`, `useSlider`, `useListbox`) plus core headless utilities (`Portal`, `Slot`, `useFloatingPosition`, `useFocusTrap`, `useScrollLock`, `useFormReset`, `isRtlElement`) into `src/components/ui/primitives/` and exported as `@mosaic/ui/primitives` for Tailwind v4 and custom design systems.
+- **MCP Server v2 (`bin/mosaic-mcp.mjs`)**: Added `validate_theme_contrast` (real WCAG 2.1 relative-luminance math + automatic nearest AA-compliant hex override synthesis), `compose_screen` (deterministic domain subpath imports, provider stack, and CLI copy-own blueprint from natural-language intent), `audit_ui_code` v2 rules (`no-hardcoded-z-index`, `logical-rtl-css`), and the `mosaic://tokens` W3C DTCG resource.
+- **Generic AST Prop-Type Fixture Synthesis (`tools/vscode-mosaic`)**: Upgraded `tools/vscode-mosaic/src/compiler.ts` to recursively synthesize valid editable JSON knobs for arbitrary unknown consumer components with custom `interface`/`type` object and array props — eliminating manual preset requirements in external repos.
+- **Automated Release & Pages Pipeline (`.github/workflows/release.yml`)**: Added tag-driven (`v*`) CI/CD release automation running all verification gates (`typecheck`, `vitest`, `verify:arch`, `verify:size`, `verify:smoke`, Chromium `verify:browser`), packaging and attaching `.vsix`, NPM tarball, offline Workbench, and W3C tokens to GitHub Releases, optional NPM/Open VSX publish, and automatic GitHub Pages deployment.
+
 ## 2.5.0
 
 ### Phase 2 — Industrial Core, Form Architecture, W3C DTCG Tokens & Domain Subpaths

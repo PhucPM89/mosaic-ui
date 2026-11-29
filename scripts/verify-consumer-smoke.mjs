@@ -130,6 +130,7 @@ export function App() {
     'dist-lib/feedback.js',
     'dist-lib/data.js',
     'dist-lib/layout.js',
+    'dist-lib/primitives.js',
     'dist-lib/styles.css',
     'dist-lib/types/lib.d.ts',
     'bin/mosaic-ui.mjs',
@@ -182,9 +183,16 @@ import { Alert } from '@mosaic/ui/feedback';
 import { DataTable } from '@mosaic/ui/data-table';
 import { StatCard } from '@mosaic/ui/data';
 import { Stack } from '@mosaic/ui/layout';
+import { useDialog, useListbox, useSlider } from '@mosaic/ui/primitives';
 import { StreamingMessage, ToolCallCard } from '@mosaic/ui/agent';
 
 export function ConsumerApp() {
+  const dlg = useDialog({ open: false, onClose: () => {} });
+  const slider = useSlider({ defaultValue: 30 });
+  const list = useListbox({ options: [{ value: 'a', label: 'A' }] });
+  void dlg;
+  void slider;
+  void list;
   return (
     <MosaicI18nProvider locale="vi">
       <TooltipProvider>

@@ -181,6 +181,18 @@ export { useControllableState } from './core/useControllableState';
 export { useFormReset } from './core/useFormReset';
 export { isComposingEvent, useOverlayEscape } from './core/overlayStack';
 export {
+  useDialog,
+  useListbox,
+  useSlider,
+  type ListboxOptionLike,
+  type UseDialogOptions,
+  type UseDialogReturn,
+  type UseListboxOptions,
+  type UseListboxReturn,
+  type UseSliderOptions,
+  type UseSliderReturn,
+} from './primitives';
+export {
   useClipboard,
   useDisclosure,
   useHotkeys,

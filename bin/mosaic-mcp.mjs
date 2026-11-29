@@ -107,6 +107,27 @@ export function auditUiCode({ code, filename = 'Component.tsx' } = {}) {
     });
   }
 
+  if (isCss && /\bz-index\s*:\s*\d+/.test(code)) {
+    issues.push({
+      rule: 'no-hardcoded-z-index',
+      severity: 'error',
+      message: 'Hardcoded numeric z-index detected. Use --z-base, --z-sticky, --z-dropdown, --z-popover, --z-modal, --z-toast, or --z-tooltip.',
+    });
+  }
+
+  if (
+    isCss &&
+    /\b(margin-left|margin-right|padding-left|padding-right|border-left|border-right|text-align:\s*(left|right))\b/.test(
+      code,
+    )
+  ) {
+    issues.push({
+      rule: 'logical-rtl-css',
+      severity: 'error',
+      message: 'Physical directional CSS detected. Use CSS Logical Properties (margin-inline-start, padding-inline-end, text-align: start/end) for RTL parity.',
+    });
+  }
+
   if (!isCss) {
     if (/\b(?:window\.)?(?:confirm|alert)\s*\(/.test(code)) {
       issues.push({
@@ -153,6 +174,195 @@ export function auditUiCode({ code, filename = 'Component.tsx' } = {}) {
   };
 }
 
+function parseColorRgb(input) {
+  if (typeof input !== 'string') return null;
+  const s = input.trim();
+  const hex3 = /^#([0-9a-f]{3})$/i.exec(s);
+  if (hex3) {
+    const [r, g, b] = hex3[1].split('').map((c) => parseInt(c + c, 16));
+    return [r, g, b];
+  }
+  const hex6 = /^#([0-9a-f]{6})$/i.exec(s);
+  if (hex6) {
+    return [
+      parseInt(hex6[1].slice(0, 2), 16),
+      parseInt(hex6[1].slice(2, 4), 16),
+      parseInt(hex6[1].slice(4, 6), 16),
+    ];
+  }
+  const rgb = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i.exec(s);
+  if (rgb) {
+    return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
+  }
+  return null;
+}
+
+function rgbToHex([r, g, b]) {
+  return `#${[r, g, b]
+    .map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
+function relativeLuminance([r, g, b]) {
+  const toLinear = (v) => {
+    const s = v / 255;
+    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+  };
+  return 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
+}
+
+function contrastRatio(rgbA, rgbB) {
+  const l1 = relativeLuminance(rgbA);
+  const l2 = relativeLuminance(rgbB);
+  const lighter = Math.max(l1, l2);
+  const darker = Math.min(l1, l2);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+function findCompliantAccent(rgb, textRgb, targetRatio = 4.5) {
+  const textLum = relativeLuminance(textRgb);
+  const shouldDarken = textLum > 0.5;
+  for (let step = 1; step <= 40; step++) {
+    const t = step / 40;
+    const candidate = shouldDarken
+      ? rgb.map((c) => c * (1 - t))
+      : rgb.map((c) => c + (255 - c) * t);
+    if (contrastRatio(candidate, textRgb) >= targetRatio) {
+      return {
+        hex: rgbToHex(candidate),
+        ratio: Number(contrastRatio(candidate, textRgb).toFixed(2)),
+      };
+    }
+  }
+  return null;
+}
+
+export function validateThemeContrast({
+  accent,
+  foreground = '#ffffff',
+  background = '#ffffff',
+  surface = 'light',
+} = {}) {
+  const targetColor = accent ?? foreground;
+  const fgRgb = parseColorRgb(accent ? foreground : foreground);
+  const bgRgb = parseColorRgb(accent ? accent : background);
+  if (!fgRgb || !bgRgb) {
+    throw new Error('Provide valid #hex or rgb() colors for accent/foreground/background.');
+  }
+
+  const ratio = Number(contrastRatio(fgRgb, bgRgb).toFixed(2));
+  const passAA = ratio >= 4.5;
+  const passAALarge = ratio >= 3.0;
+  const passAAA = ratio >= 7.0;
+
+  let suggestion = null;
+  if (accent && !passAA) {
+    suggestion = findCompliantAccent(bgRgb, fgRgb, 4.5);
+  }
+
+  const finalAccent = suggestion?.hex ?? targetColor;
+  const surfaceBg = surface === 'dark' ? '#151b24' : '#ffffff';
+  const surfaceRatio = accent
+    ? Number(contrastRatio(parseColorRgb(finalAccent) ?? bgRgb, parseColorRgb(surfaceBg)).toFixed(2))
+    : undefined;
+
+  return {
+    ok: passAA,
+    ratio,
+    wcag: {
+      aaNormal: passAA,
+      aaLargeOrUi: passAALarge,
+      aaaNormal: passAAA,
+    },
+    ...(surfaceRatio !== undefined ? { accentOnSurfaceRatio: surfaceRatio } : {}),
+    ...(suggestion
+      ? {
+          suggestedFix: {
+            accent: suggestion.hex,
+            ratio: suggestion.ratio,
+            cssOverride: `:root${surface === 'dark' ? "[data-surface='dark']" : ''} {\n  --accent: ${suggestion.hex};\n  --text-on-accent: ${foreground};\n}`,
+          },
+        }
+      : {}),
+  };
+}
+
+export function composeScreen({ intent = '', locale = 'en' } = {}) {
+  if (typeof intent !== 'string' || !intent.trim()) {
+    throw new Error('Parameter "intent" (non-empty string) is required.');
+  }
+  const q = intent.toLowerCase();
+  const imports = new Map();
+  const providers = new Set(['MosaicI18nProvider']);
+  const cliModules = new Set();
+  const sections = [];
+
+  const add = (subpath, comps, cliMods = []) => {
+    const existing = imports.get(subpath) ?? new Set();
+    for (const c of comps) existing.add(c);
+    imports.set(subpath, existing);
+    for (const m of cliMods) cliModules.add(m);
+  };
+
+  add('@mosaic/ui/layout', ['Stack', 'Grid', 'Heading', 'Text'], ['Layout', 'Typography']);
+  add('@mosaic/ui/actions', ['Button'], ['Button']);
+
+  if (/(ai|agent|chat|llm|prompt|stream|tool|diff|code)/.test(q)) {
+    add('@mosaic/ui/agent', ['StreamingMessage', 'ToolCallCard', 'PromptComposer', 'DiffViewer'], ['AgentUI', 'Productivity']);
+    sections.push('Agent conversation thread with StreamingMessage, ToolCallCard approval gates, DiffViewer review, and IME-safe PromptComposer.');
+  }
+  if (/(table|grid|crud|list|billing|invoice|user|log|audit|csv|analytics|dashboard|kpi|metric)/.test(q)) {
+    add('@mosaic/ui/data', ['DataTable', 'StatCard', 'BarList'], ['DataTable', 'DataVisualization']);
+    sections.push('KPI header using StatCard + virtualized DataTable with search, column toggle, and formula-safe CSV export.');
+  }
+  if (/(form|setting|profile|onboarding|login|signup|validation|checkout|filter)/.test(q)) {
+    add('@mosaic/ui/inputs', ['Field', 'Fieldset', 'FormErrorSummary', 'TextField', 'Select', 'Switch', 'DatePicker'], ['Form', 'TextField', 'Select', 'SelectionControls', 'DatePicker']);
+    sections.push('Accessible native <form> grouped in Fieldset with Field wrappers, FormErrorSummary focus-jump, and form.reset() support.');
+  }
+  if (/(modal|dialog|drawer|confirm|delete|menu|tooltip|popover|command|palette)/.test(q)) {
+    add('@mosaic/ui/overlays', ['Dialog', 'ConfirmProvider', 'useConfirm', 'Tooltip', 'TooltipProvider', 'CommandPalette'], ['Dialog', 'ConfirmDialog', 'Overlay', 'CommandPalette']);
+    providers.add('TooltipProvider');
+    providers.add('ConfirmProvider');
+    sections.push('Portal-backed Dialog/Drawer and non-blocking useConfirm() destructive confirmation flows.');
+  }
+  if (/(tab|step|wizard|nav|breadcrumb|pagination)/.test(q)) {
+    add('@mosaic/ui/navigation', ['Tabs', 'Breadcrumbs', 'Stepper', 'Pagination'], ['Tabs', 'Pagination', 'Stepper']);
+    sections.push('Keyboard-navigable Breadcrumbs, Tabs/Stepper navigation with full RTL support.');
+  }
+  if (/(toast|alert|notify|banner|progress|status|loading)/.test(q)) {
+    add('@mosaic/ui/feedback', ['Alert', 'ToastProvider', 'useToast', 'Progress', 'Skeleton'], ['Feedback', 'Disclosure']);
+    providers.add('ToastProvider');
+    sections.push('Accessible Alert/ToastProvider status feedback and loading Skeletons.');
+  }
+
+  if (sections.length === 0) {
+    add('@mosaic/ui/data', ['StatCard'], ['DataVisualization']);
+    add('@mosaic/ui/feedback', ['Alert'], ['Feedback']);
+    sections.push('General responsive workspace composed with Stack, Grid, Heading, StatCard, Alert, and Button.');
+  }
+
+  const importStatements = [
+    "import '@mosaic/ui/styles.css';",
+    ...[...imports.entries()].map(
+      ([subpath, set]) => `import { ${[...set].sort().join(', ')} } from '${subpath}';`,
+    ),
+  ];
+
+  return {
+    intent,
+    locale,
+    providers: [...providers],
+    importStatements,
+    cliCopyOwnCommand: `npx mosaic-ui add ${[...cliModules].sort().join(' ')}`,
+    architectureBlueprint: sections,
+    constraints: [
+      'Wrap root with required providers and <MosaicI18nProvider locale="' + locale + '">',
+      'Never use window.confirm()/alert(); use useConfirm() or useToast()',
+      'Use semantic tokens from @mosaic/ui/tokens.json and data-surface="dark" (or data-theme="dark")',
+    ],
+  };
+}
+
 const TOOLS = [
   {
     name: 'list_components',
@@ -184,13 +394,13 @@ const TOOLS = [
     inputSchema: {
       type: 'object',
       properties: {
-        query: { type: 'string', description: 'Token substring (e.g. accent, danger, radius, surface).' },
+        query: { type: 'string', description: 'Token substring (e.g. accent, danger, radius, surface, z-).' },
       },
     },
   },
   {
     name: 'audit_ui_code',
-    description: 'Audit TSX/CSS code against @mosaic/ui rules (tokens, transition:all, RSC use client, IconButton aria-label, confirm).',
+    description: 'Audit TSX/CSS code against @mosaic/ui rules (tokens, z-index, logical RTL CSS, transition:all, RSC use client, IconButton aria-label, confirm).',
     inputSchema: {
       type: 'object',
       required: ['code'],
@@ -200,10 +410,36 @@ const TOOLS = [
       },
     },
   },
+  {
+    name: 'validate_theme_contrast',
+    description: 'Calculate WCAG 2.1 contrast ratio for brand accent or foreground/background pairs and auto-suggest nearest WCAG AA compliant hex override.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        accent: { type: 'string', description: 'Brand accent hex/rgb color tested against foreground text.' },
+        foreground: { type: 'string', default: '#ffffff', description: 'Text color hex/rgb.' },
+        background: { type: 'string', default: '#ffffff', description: 'Background color hex/rgb when accent is omitted.' },
+        surface: { type: 'string', enum: ['light', 'dark'], default: 'light' },
+      },
+    },
+  },
+  {
+    name: 'compose_screen',
+    description: 'Generate an architectural blueprint, domain subpath imports, required providers, and CLI copy-own command for a target UI screen intent.',
+    inputSchema: {
+      type: 'object',
+      required: ['intent'],
+      properties: {
+        intent: { type: 'string', description: 'Description of the screen or workflow to build.' },
+        locale: { type: 'string', enum: ['en', 'vi'], default: 'en' },
+      },
+    },
+  },
 ];
 
 const RESOURCES = [
   { uri: 'mosaic://registry', name: 'Mosaic UI AST Registry v2', mimeType: 'application/json' },
+  { uri: 'mosaic://tokens', name: 'Mosaic UI W3C DTCG Design Tokens', mimeType: 'application/json' },
   { uri: 'mosaic://agents', name: 'AGENTS.md Rules & Constraints', mimeType: 'text/markdown' },
   { uri: 'mosaic://llms', name: 'llms.txt Concise Component Index', mimeType: 'text/plain' },
 ];
@@ -246,6 +482,8 @@ export function handleRpcRequest(req) {
       else if (toolName === 'get_component_spec') payload = getComponentSpec(args);
       else if (toolName === 'search_tokens') payload = searchTokens(args);
       else if (toolName === 'audit_ui_code') payload = auditUiCode(args);
+      else if (toolName === 'validate_theme_contrast') payload = validateThemeContrast(args);
+      else if (toolName === 'compose_screen') payload = composeScreen(args);
       else {
         return {
           jsonrpc: '2.0',
@@ -272,6 +510,9 @@ export function handleRpcRequest(req) {
       let mimeType = 'text/plain';
       if (uri === 'mosaic://registry') {
         text = readDocText('mosaic.registry.json');
+        mimeType = 'application/json';
+      } else if (uri === 'mosaic://tokens') {
+        text = readDocText('mosaic.tokens.json');
         mimeType = 'application/json';
       } else if (uri === 'mosaic://agents') {
         text = readDocText('AGENTS.md');

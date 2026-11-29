@@ -21,6 +21,7 @@ export default defineConfig({
         feedback: resolve(__dirname, 'src/subpaths/feedback.ts'),
         data: resolve(__dirname, 'src/subpaths/data.ts'),
         layout: resolve(__dirname, 'src/subpaths/layout.ts'),
+        primitives: resolve(__dirname, 'src/subpaths/primitives.ts'),
       },
       name: 'MosaicUI',
       formats: ['es'],

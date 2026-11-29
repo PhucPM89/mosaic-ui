@@ -283,6 +283,7 @@ function buildSubpathReverseMap(root) {
     ['@mosaic/ui/feedback', resolve(root, 'src/subpaths/feedback.ts')],
     ['@mosaic/ui/data', resolve(root, 'src/subpaths/data.ts')],
     ['@mosaic/ui/layout', resolve(root, 'src/subpaths/layout.ts')],
+    ['@mosaic/ui/primitives', resolve(root, 'src/subpaths/primitives.ts')],
   ];
   for (const [subpath, file] of subpathFiles) {
     const mods = extractExportsFromIndex(file);

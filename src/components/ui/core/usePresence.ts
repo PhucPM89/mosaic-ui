@@ -1,9 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
 
+export type PresenceState = 'entering' | 'open' | 'exiting';
+
 export function usePresence(open: boolean, durationMs = 170) {
   const [mounted, setMounted] = useState(open);
-  const [state, setState] = useState<'entering' | 'open' | 'exiting'>(open ? 'open' : 'exiting');
+  const [state, setState] = useState<PresenceState>(open ? 'open' : 'exiting');
 
   useEffect(() => {
     if (open) {
