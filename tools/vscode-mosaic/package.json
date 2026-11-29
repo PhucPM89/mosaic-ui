@@ -1,0 +1,50 @@
+{
+  "name": "mosaic-ui-preview",
+  "displayName": "Mosaic UI Live Preview",
+  "description": "Zero-server live interactive React & CSS preview right beside @mosaic/ui .tsx and .css files inside VS Code.",
+  "version": "1.0.0",
+  "publisher": "mosaic-ui",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/PhucPM89/mosaic-ui.git"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [
+    "onCommand:mosaicUi.openPreview",
+    "workspaceContains:src/components/ui/index.ts"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "mosaicUi.openPreview",
+        "title": "Mosaic UI: Open Live Component Preview",
+        "icon": "$(eye)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "mosaicUi.openPreview",
+          "when": "resourceExtname == .tsx || resourceFilename == ui.css || resourceFilename == tokens.css",
+          "group": "navigation"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "mosaicUi.openPreview",
+        "key": "ctrl+shift+m",
+        "mac": "cmd+shift+m",
+        "when": "editorTextFocus && (resourceExtname == .tsx || resourceFilename == ui.css || resourceFilename == tokens.css)"
+      }
+    ]
+  }
+}

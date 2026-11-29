@@ -923,4 +923,24 @@ describe('v1.0 Core parity, Agentic UI & Axe accessibility', () => {
     });
     expect(results.violations).toEqual([]);
   });
+
+  it('compiles in-memory overrides cleanly for zero-server VS Code preview and offline bundle exists', async () => {
+    const { existsSync, readFileSync } = await import('node:fs');
+    const { resolve } = await import('node:path');
+    const { buildLivePreviewPayload } = await import('../../../../tools/vscode-mosaic/src/compiler');
+
+    const root = process.cwd();
+    const offlinePath = resolve(root, 'docs/workbench-offline.html');
+    expect(existsSync(offlinePath)).toBe(true);
+    const offlineHtml = readFileSync(offlinePath, 'utf8');
+    expect(offlineHtml).not.toContain('type="module"');
+
+    const btnPath = resolve(root, 'src/components/ui/Button.tsx');
+    const edited = readFileSync(btnPath, 'utf8').replace('<span>{children}</span>', '<span data-edited="1">{children}</span>');
+    const payload = buildLivePreviewPayload(root, btnPath, new Map([[btnPath, edited]]));
+
+    expect(payload.compileError).toBeNull();
+    expect(payload.activeCatalogId).toBe('button');
+    expect(payload.modules['src/components/ui/Button.tsx']).toContain('data-edited');
+  });
 });

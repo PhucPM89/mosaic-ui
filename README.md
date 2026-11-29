@@ -1,13 +1,24 @@
 # @mosaic/ui
 
-Agent-native, clone-and-use & NPM-installable React 18/19 UI library with CSS cascade layers (`@layer mosaic.tokens`, `@layer mosaic.components`), zero runtime CSS-in-JS, bilingual (`VI | EN`) visual workbench, and **zero-server offline visual previews directly in the repository**.
+Agent-native, clone-and-use & NPM-installable React 18/19 UI library with CSS cascade layers (`@layer mosaic.tokens`, `@layer mosaic.components`), zero runtime CSS-in-JS, and **zero-server live preview inside VS Code & offline browser**.
 
-Thư viện React 18/19 UI mã nguồn mở dành cho kỷ nguyên AI Agent: hỗ trợ cài đặt qua NPM hoặc kéo mã nguồn sở hữu (`mosaic-ui add`), kèm **thư viện ảnh trực quan xem ngay trong VS Code / GitHub không cần chạy server**, giải thích song ngữ Anh / Việt chi tiết cho từng thành phần.
+Thư viện React 18/19 UI mã nguồn mở dành cho kỷ nguyên AI Agent: cài đặt qua NPM hoặc copy mã nguồn (`mosaic-ui add`), tích hợp **xem trực quan tương tác sống ngay trong VS Code khi sửa code mà không cần chạy server**, kèm **file HTML tương tác offline (`file://`)** và tài liệu song ngữ Anh / Việt.
 
-## View Visual Previews Without Running a Server / Xem trực quan không cần chạy server
+## Live Visual Preview Without Starting a Server / Xem trực quan sống không cần mở server
 
-- **[docs/COMPONENTS.md](docs/COMPONENTS.md)** — Full visual component catalog with real PNG screenshots ([docs/previews/](docs/previews/)) and bilingual **EN / VI** usage guides (`When to use`, `Avoid when`, `Accessibility`). Open directly in **GitHub** or press `Ctrl+Shift+V` (`Cmd+Shift+V`) inside **VS Code / IDE**.
-- **[docs/visual-gallery.html](docs/visual-gallery.html)** — Zero-server offline HTML visual gallery (search, `VI | EN` toggle, light/dark backdrop, click-to-zoom lightbox, CLI copy). Double-click the file in Explorer/Finder or open directly via `file://`.
+1. **Live IDE Preview Extension (chỉnh `.tsx` / `.css` cập nhật trực tiếp trong VS Code / Antigravity / Cursor):**
+   - Cài đặt extension nội bộ đi kèm ngay trong repo: [tools/vscode-mosaic/mosaic-ui-preview-1.0.0.vsix](tools/vscode-mosaic/mosaic-ui-preview-1.0.0.vsix)
+     ```sh
+     code --install-extension tools/vscode-mosaic/mosaic-ui-preview-1.0.0.vsix
+     ```
+     *(Hoặc mở Extensions -> `...` -> `Install from VSIX...` và chọn file `.vsix` trên).*
+   - Mở bất kỳ component nào (`src/components/ui/Button.tsx`, `tokens.css`, `ui.css`...) và bấm biểu tượng con mắt ở góc trên bên phải trình soạn thảo (hoặc nhấn `Ctrl+Shift+M` / `Cmd+Shift+M`).
+   - Extension biên dịch JSX/TSX bằng Sucrase trong bộ nhớ và bơm CSS qua Webview `postMessage` — **không mở port server**, sửa tới đâu preview sống cập nhật tới đó.
+2. **Offline Interactive Workbench (`file://` — không cần server, không cần IDE):**
+   - Mở trực tiếp **[docs/workbench-offline.html](docs/workbench-offline.html)** bằng trình duyệt (bấm đúp từ Explorer/Finder). Toàn bộ ứng dụng React tương tác (bấm nút, mở Dialog, DataTable, Token Studio, Song ngữ VI/EN) đã đóng gói IIFE chạy thẳng qua `file://`.
+3. **Static Visual Reference & Screenshots (GitHub & Markdown Preview):**
+   - **[docs/COMPONENTS.md](docs/COMPONENTS.md)** — Danh mục trực quan kèm ảnh chụp PNG độ phân giải 2x ([docs/previews/](docs/previews/)) và hướng dẫn EN / VI (`Ctrl+Shift+V` trong VS Code).
+   - **[docs/visual-gallery.html](docs/visual-gallery.html)** — Bộ sưu tập ảnh tĩnh tìm kiếm nhanh.
 
 ## Two Ways to Adopt / Hai cách sử dụng
 
@@ -52,14 +63,7 @@ export function App() {
 }
 ```
 
-## Interactive Workbench (Optional) & Documentation
-
-```sh
-git clone https://github.com/PhucPM89/mosaic-ui.git
-cd mosaic-ui
-npm install
-npm run dev   # Optional interactive playground & Theme Studio at http://localhost:5173/
-```
+## Documentation & Agent Contracts
 
 - [AGENTS.md](AGENTS.md) — Strict coding rules, cascade layers, focus/overlay guarantees, and negative constraints for coding agents.
 - [.agents/skills/mosaic-ui/SKILL.md](.agents/skills/mosaic-ui/SKILL.md) — Agent composition skill manual.
@@ -69,7 +73,8 @@ npm run dev   # Optional interactive playground & Theme Studio at http://localho
 ## Scripts
 
 ```sh
-npm run dev                  # Start optional interactive workbench
+npm run build:vscode-ext     # Build VS Code live-preview extension bundle
+npm run build:offline        # Build zero-server file:// docs/workbench-offline.html
 npm run generate:previews    # Capture 30 high-DPI PNG previews into docs/previews/
 npm run generate:agent-docs  # Regenerate docs/COMPONENTS.md, docs/visual-gallery.html, mosaic.registry.json, llms.txt
 npm run typecheck            # TypeScript strict check (app + library)
