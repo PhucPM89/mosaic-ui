@@ -31,7 +31,7 @@ const budgets = [
   { file: 'data-table.js', maxGzipKB: 18 },
   { file: 'agent.js', maxGzipKB: 20 },
   { file: 'primitives.js', maxGzipKB: 10 },
-  { file: 'protocol.js', maxGzipKB: 25 },
+  { file: 'protocol.js', maxGzipKB: 38 },
   { file: 'components/ui/Form.js', maxGzipKB: 6 },
   { file: 'styles.css', maxGzipKB: 25, singleFile: true },
   { file: 'actions.css', maxGzipKB: 4.5, singleFile: true },

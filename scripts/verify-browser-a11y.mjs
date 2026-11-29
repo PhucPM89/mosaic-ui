@@ -192,6 +192,24 @@ try {
     console.log(`Mobile 375px Dialog bounds OK: x=${Math.round(box.x)}, width=${Math.round(box.width)}`);
   }
 
+  // 6. Real-browser CSS Cascade Layer Interop check (@layer mosaic.components yields to consumer @layer utilities without !important)
+  await prepStage(page, 'button', 'light', 'ltr');
+  await page.addStyleTag({
+    content: '@layer utilities { .ui-btn.tw-override-test { background-color: rgb(15, 118, 110); border-radius: 2px; } }',
+  });
+  const layerOverride = await page.evaluate(() => {
+    const btn = document.querySelector('[data-capture-stage] .ui-btn');
+    if (!btn) return null;
+    btn.classList.add('tw-override-test');
+    const cs = window.getComputedStyle(btn);
+    return { bg: cs.backgroundColor, radius: cs.borderRadius };
+  });
+  if (!layerOverride || layerOverride.bg !== 'rgb(15, 118, 110)' || layerOverride.radius !== '2px') {
+    failures.push(`[css-layer-interop] Expected @layer utilities override without !important, got ${JSON.stringify(layerOverride)}`);
+  } else {
+    console.log('Real-browser CSS @layer utilities override (Tailwind v4 cascade interop, zero !important) OK.');
+  }
+
   await page.close();
 } finally {
   await browser.close();

@@ -277,12 +277,50 @@ createRoot(document.getElementById('root')!).render(<ConsumerApp />);
   }
   console.log('Real Vite consumer production bundle build on packed tarball PASSED.');
 
-  // 4. Verify CLI `tokens check` works directly from packed tarball
+  // 4. Verify CLI `tokens check` and `tokens build --out-tailwind` (Tailwind v4 @theme bridge) from packed tarball
   execFileSync(process.execPath, [join(installedPkg, 'bin/mosaic-ui.mjs'), 'tokens', 'check'], {
     cwd: npmProj,
     stdio: 'pipe',
   });
-  console.log('Packed tarball `mosaic-ui tokens check` PASSED.');
+  execFileSync(
+    process.execPath,
+    [
+      join(installedPkg, 'bin/mosaic-ui.mjs'),
+      'tokens',
+      'build',
+      join(installedPkg, 'mosaic.tokens.json'),
+      '--out-css',
+      join(npmProj, 'dist-tokens.css'),
+      '--out-tailwind',
+      join(npmProj, 'dist-tailwind-theme.css'),
+    ],
+    { cwd: npmProj, stdio: 'pipe' },
+  );
+  writeFileSync(
+    join(npmProj, 'tailwind-interop.tsx'),
+    `import '@mosaic/ui/actions.css';\nimport './dist-tailwind-theme.css';\nimport { Button } from '@mosaic/ui/actions';\nexport function TwInterop() { return <Button className="bg-mosaic-accent rounded-lg">TW4</Button>; }\n`,
+  );
+  writeFileSync(
+    join(npmProj, 'tailwind-interop.html'),
+    '<!doctype html><html><body><div id="root"></div><script type="module" src="/tailwind-interop.tsx"></script></body></html>',
+  );
+  await viteMod.build({
+    root: npmProj,
+    logLevel: 'silent',
+    resolve: {
+      alias: {
+        react: resolve(rootDir, 'node_modules/react'),
+        'react-dom': resolve(rootDir, 'node_modules/react-dom'),
+        'lucide-react': resolve(rootDir, 'node_modules/lucide-react'),
+      },
+    },
+    build: {
+      outDir: join(npmProj, 'dist-tw'),
+      emptyOutDir: true,
+      rollupOptions: { input: join(npmProj, 'tailwind-interop.html') },
+    },
+  });
+  console.log('Packed tarball `mosaic-ui tokens check` + Tailwind v4 @theme interop Vite build PASSED.');
 
   // 5. Verify `examples/vite-ai-workspace/src/App.tsx` compiles & Vite-bundles cleanly against packed tarball
   const starterAppSrc = resolve(rootDir, 'examples/vite-ai-workspace/src/App.tsx');

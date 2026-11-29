@@ -9,20 +9,45 @@ export interface McpAppHostProps {
   streaming?: boolean;
   /** Origin filter for postMessage MCP App bridge (`*` allows parent/webview host in dev). */
   targetOrigin?: string;
+  /** Optional explicit allowlist of trusted parent message origins. */
+  allowedOrigins?: readonly string[];
   surface?: 'light' | 'dark';
   dir?: 'ltr' | 'rtl';
   onAction?: (event: MosaicActionEvent) => void;
 }
 
+interface VsCodeWebviewApi {
+  postMessage: (message: unknown) => void;
+}
+
+let cachedVsCodeApi: VsCodeWebviewApi | null = null;
+
+function getVsCodeApi(): VsCodeWebviewApi | null {
+  if (cachedVsCodeApi) return cachedVsCodeApi;
+  if (typeof window === 'undefined') return null;
+  const acquire = (window as Window & { acquireVsCodeApi?: () => VsCodeWebviewApi }).acquireVsCodeApi;
+  if (typeof acquire === 'function') {
+    try {
+      cachedVsCodeApi = acquire();
+      return cachedVsCodeApi;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
 /**
- * Sandboxed MCP App host container subscribing to `mosaic:render` / `mosaic:theme`
- * `postMessage` frames and emitting structured `mosaic:action` events back to the host.
+ * Sandboxed MCP App host container emitting `mosaic:ready` handshake on mount,
+ * subscribing to `mosaic:render` / `mosaic:theme` messages, and forwarding
+ * structured `mosaic:action` events to iframe parents or VS Code webviews.
  */
 export function McpAppHost({
   initialNode = null,
   initialPartialJson,
   streaming: initialStreaming = false,
   targetOrigin = '*',
+  allowedOrigins,
   surface: initialSurface = 'light',
   dir: initialDir = 'ltr',
   onAction,
@@ -45,9 +70,27 @@ export function McpAppHost({
     setStreaming(initialStreaming);
   }, [initialStreaming]);
 
+  const postToHost = useCallback(
+    (payload: Record<string, unknown>) => {
+      const vscode = getVsCodeApi();
+      if (vscode) vscode.postMessage(payload);
+      if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
+        window.parent.postMessage(payload, targetOrigin);
+      }
+    },
+    [targetOrigin],
+  );
+
+  useEffect(() => {
+    postToHost({ type: 'mosaic:ready', protocolVersion: '6.2' });
+  }, [postToHost]);
+
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
-      if (targetOrigin !== '*' && event.origin !== targetOrigin) return;
+      if (allowedOrigins && allowedOrigins.length > 0 && !allowedOrigins.includes(event.origin)) {
+        return;
+      }
+      if (targetOrigin !== '*' && event.origin && event.origin !== targetOrigin) return;
       const msg = event.data;
       if (!msg || typeof msg !== 'object') return;
       if (msg.type === 'mosaic:render') {
@@ -68,16 +111,14 @@ export function McpAppHost({
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [targetOrigin]);
+  }, [allowedOrigins, targetOrigin]);
 
   const handleAction = useCallback(
     (actionEvent: MosaicActionEvent) => {
       onAction?.(actionEvent);
-      if (typeof window !== 'undefined' && window.parent && window.parent !== window) {
-        window.parent.postMessage({ type: 'mosaic:action', detail: actionEvent }, targetOrigin);
-      }
+      postToHost({ type: 'mosaic:action', detail: actionEvent });
     },
-    [onAction, targetOrigin],
+    [onAction, postToHost],
   );
 
   return (

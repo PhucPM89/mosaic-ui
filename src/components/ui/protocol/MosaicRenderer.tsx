@@ -1,9 +1,11 @@
 'use client';
-import { Component, useMemo, type ErrorInfo, type ReactNode } from 'react';
+import { Component, useMemo, useState, type ErrorInfo, type ReactNode } from 'react';
 import { Button, CopyButton, type ButtonProps } from '../Button';
 import { Alert, Banner, type FeedbackTone } from '../Feedback';
-import { Progress, Skeleton } from '../Disclosure';
+import { Accordion, Progress, Skeleton } from '../Disclosure';
 import { Tag } from '../Avatar';
+import { DataTable, type TableColumn } from '../DataTable';
+import { Tabs } from '../Tabs';
 import {
   CodeBlock,
   StatCard,
@@ -35,6 +37,59 @@ export interface MosaicRendererProps {
   maxNodes?: number;
 }
 
+interface ProtocolTabItemSpec {
+  id: string;
+  label: string;
+  disabled?: boolean;
+  content?: string;
+  child?: MosaicUiNode;
+}
+
+interface ProtocolDataColumnSpec {
+  key: string;
+  header: string;
+  numeric?: boolean;
+  sortable?: boolean;
+  format?: 'text' | 'number' | 'code' | 'status';
+}
+
+function ProtocolTabs({
+  ariaLabel,
+  items,
+  defaultActiveId,
+  onAction,
+}: {
+  ariaLabel: string;
+  items: readonly ProtocolTabItemSpec[];
+  defaultActiveId?: string;
+  onAction?: (event: MosaicActionEvent) => void;
+}) {
+  const [activeId, setActiveId] = useState<string>(defaultActiveId ?? items[0]?.id ?? '');
+  const mapped = items.map((item, idx) => ({
+    id: String(item.id ?? `tab-${idx}`),
+    label: String(item.label ?? `Tab ${idx + 1}`),
+    disabled: Boolean(item.disabled),
+    content: item.child
+      ? renderValidatedNode(item.child, `tab-child-${item.id ?? idx}`, onAction)
+      : (item.content ?? ''),
+  }));
+  return (
+    <Tabs
+      ariaLabel={ariaLabel}
+      items={mapped}
+      activeId={activeId}
+      onChange={(nextId) => {
+        setActiveId(nextId);
+        onAction?.({
+          action: 'tab_change',
+          component: 'Tabs',
+          payload: { activeId: nextId },
+        });
+      }}
+    />
+  );
+}
+
 class ProtocolErrorBoundary extends Component<
   { children: ReactNode; fallback?: ReactNode },
   { hasError: boolean; message: string }
@@ -63,6 +118,22 @@ class ProtocolErrorBoundary extends Component<
     }
     return this.props.children;
   }
+}
+
+function renderCellFormatted(raw: unknown, format?: string): ReactNode {
+  const str = raw === null || raw === undefined ? '' : String(raw);
+  if (format === 'code') return <code className="ui-kbd">{str}</code>;
+  if (format === 'status') {
+    const lower = str.toLowerCase();
+    const tone =
+      /(pass|ok|ready|success|healthy|active|completed)/.test(lower)
+        ? 'success'
+        : /(fail|error|down|critical|blocked)/.test(lower)
+          ? 'error'
+          : 'warning';
+    return <span className={`ui-status-cell ui-status-cell--${tone}`}>{str}</span>;
+  }
+  return str;
 }
 
 function renderValidatedNode(
@@ -307,6 +378,71 @@ function renderValidatedNode(
           }
         />
       );
+    case 'Tabs': {
+      const items = Array.isArray(p.items) ? (p.items as ProtocolTabItemSpec[]) : [];
+      if (items.length === 0) return null;
+      return (
+        <ProtocolTabs
+          key={key}
+          ariaLabel={String(p.ariaLabel ?? 'Protocol tabs')}
+          items={items}
+          defaultActiveId={typeof p.activeId === 'string' ? p.activeId : undefined}
+          onAction={onAction}
+        />
+      );
+    }
+    case 'Accordion': {
+      const items = Array.isArray(p.items)
+        ? (p.items as Array<{ id: string; title: string; content?: string; child?: MosaicUiNode }>).map(
+            (item, idx) => ({
+              id: String(item.id ?? `acc-${idx}`),
+              title: String(item.title ?? `Section ${idx + 1}`),
+              content: item.child
+                ? renderValidatedNode(item.child, `acc-child-${item.id ?? idx}`, onAction)
+                : (item.content ?? ''),
+            }),
+          )
+        : [];
+      return (
+        <Accordion
+          key={key}
+          items={items}
+          multiple={Boolean(p.multiple)}
+          defaultOpenIds={
+            Array.isArray(p.defaultOpenIds) ? (p.defaultOpenIds as string[]) : undefined
+          }
+        />
+      );
+    }
+    case 'DataTable': {
+      const rows = Array.isArray(p.rows) ? (p.rows as Record<string, unknown>[]) : [];
+      const rowKey = typeof p.rowKey === 'string' ? p.rowKey : 'id';
+      const colSpecs = Array.isArray(p.columns) ? (p.columns as ProtocolDataColumnSpec[]) : [];
+      const columns: TableColumn<Record<string, unknown>>[] = colSpecs.map((c) => ({
+        key: String(c.key),
+        header: String(c.header ?? c.key),
+        numeric: Boolean(c.numeric) || c.format === 'number',
+        sortable: Boolean(c.sortable),
+        sortValue: (row) => {
+          const v = row[c.key];
+          return typeof v === 'number' || typeof v === 'string' ? v : String(v ?? '');
+        },
+        render: (row) => renderCellFormatted(row[c.key], c.format),
+      }));
+      return (
+        <DataTable
+          key={key}
+          rows={rows}
+          columns={columns}
+          getRowKey={(r) => String(r[rowKey] ?? r.id ?? JSON.stringify(r))}
+          searchable={Boolean(p.searchable)}
+          compact={Boolean(p.compact)}
+          stickyFirstColumn={Boolean(p.stickyFirstColumn)}
+          pageSize={typeof p.pageSize === 'number' ? p.pageSize : undefined}
+          virtualized={rows.length > 100 || Boolean(p.virtualized)}
+        />
+      );
+    }
     default:
       return null;
   }
@@ -331,7 +467,7 @@ export function MosaicRenderer({
       }
       return {
         parsed,
-        validation: validateUiProtocol(parsed.node, { maxDepth, maxNodes }),
+        validation: validateUiProtocol(parsed.node, { maxDepth, maxNodes, streaming }),
       };
     }
     if (!node) {
@@ -339,9 +475,9 @@ export function MosaicRenderer({
     }
     return {
       parsed: { node, complete: true, repaired: false },
-      validation: validateUiProtocol(node, { maxDepth, maxNodes }),
+      validation: validateUiProtocol(node, { maxDepth, maxNodes, streaming }),
     };
-  }, [maxDepth, maxNodes, node, partialJson]);
+  }, [maxDepth, maxNodes, node, partialJson, streaming]);
 
   if (!evaluation.validation || !evaluation.validation.sanitizedNode) {
     if (streaming) {

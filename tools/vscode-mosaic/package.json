@@ -2,7 +2,7 @@
   "name": "mosaic-ui-preview",
   "displayName": "Mosaic UI Live Preview",
   "description": "Zero-server live interactive React & CSS preview with auto-knobs and *.preview.tsx stories inside VS Code (works in both @mosaic/ui and consumer repos).",
-  "version": "6.0.1",
+  "version": "6.2.0",
   "publisher": "mosaic-ui",
   "license": "Apache-2.0",
   "repository": {

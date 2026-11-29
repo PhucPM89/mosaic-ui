@@ -41,6 +41,13 @@ jobs:
         run: npx playwright-core install chromium --with-deps
       - run: npm run verify:browser
       - run: npm run verify:visual
+      - name: Upload Linux visual check artifact (when generated on CI)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-visual-baselines
+          path: tests/visual-baselines/linux/
+          if-no-files-found: ignore
 
   react-compat:
     runs-on: ubuntu-latest

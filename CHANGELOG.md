@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.2.0
+
+### Streaming Data Protocol, VS Code Host Bridge & Tailwind v4 Interop Gate
+- **Streaming `DataTable`, `Tabs`, and `Accordion` in `@mosaic/ui/protocol`**: Expanded `PROTOCOL_COMPONENTS` to 24 components with declarative JSON cell formatters (`'text' | 'number' | 'code' | 'status'`, zero JS functions) and incremental trailing `<Skeleton>` fallback during `streaming` validation.
+- **`McpAppHost` `mosaic:ready` & `acquireVsCodeApi` Bridge**: Added `{ type: 'mosaic:ready', protocolVersion: '6.2' }` mount handshake, cached `acquireVsCodeApi()` posting for VS Code webviews, and optional `allowedOrigins` enforcement on incoming `MessageEvent`s.
+- **Tailwind v4 Interop Verification & CI Linux Baseline Artifacts**: Verified `mosaic-ui tokens build --out-tailwind` alongside `@mosaic/ui/actions.css` in Vite builds, asserted `@layer utilities` precedence over `.ui-btn` without `!important` in real Chromium, and uploaded `linux-visual-baselines` artifacts in GitHub Actions.
+
 ## 6.0.1
 
 ### Live Contract Fixes & Verification Parity

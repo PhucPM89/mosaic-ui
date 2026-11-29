@@ -62,6 +62,9 @@ export const PROTOCOL_COMPONENTS = [
   'StreamingMessage',
   'ToolCallCard',
   'DiffViewer',
+  'DataTable',
+  'Tabs',
+  'Accordion',
 ] as const;
 
 const ALLOWED_SET = new Set<string>(PROTOCOL_COMPONENTS);
@@ -223,7 +226,11 @@ function sanitizeProps(
  */
 export function validateUiProtocol(
   input: MosaicUiNode | string,
-  { maxDepth = 12, maxNodes = 250 }: { maxDepth?: number; maxNodes?: number } = {},
+  {
+    maxDepth = 12,
+    maxNodes = 250,
+    streaming = false,
+  }: { maxDepth?: number; maxNodes?: number; streaming?: boolean } = {},
 ): ProtocolValidationResult {
   const issues: ProtocolIssue[] = [];
   let rootObj: MosaicUiNode | null = null;
@@ -254,8 +261,11 @@ export function validateUiProtocol(
 
   let nodeCount = 0;
 
-  const walk = (raw: unknown, path: string, depth: number): MosaicUiNode | null => {
+  const walk = (raw: unknown, path: string, depth: number, isTrailingChild = false): MosaicUiNode | null => {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      if (streaming && isTrailingChild) {
+        return { type: 'Skeleton', props: { height: 28 } };
+      }
       issues.push({
         path,
         rule: 'invalid-node',
@@ -287,6 +297,15 @@ export function validateUiProtocol(
     const rec = raw as Record<string, unknown>;
     const typeName = typeof rec.type === 'string' ? rec.type.trim() : '';
     if (!typeName || !ALLOWED_SET.has(typeName)) {
+      if (streaming && depth > 1 && isTrailingChild) {
+        issues.push({
+          path: `${path}.type`,
+          rule: 'streaming-partial-node',
+          severity: 'warning',
+          message: `Partial streaming child "${typeName}" substituted with Skeleton placeholder.`,
+        });
+        return { type: 'Skeleton', props: { height: 28 } };
+      }
       issues.push({
         path: `${path}.type`,
         rule: 'unknown-component',
@@ -317,7 +336,8 @@ export function validateUiProtocol(
     if (Array.isArray(rec.children)) {
       sanitizedChildren = [];
       for (let i = 0; i < rec.children.length; i++) {
-        const child = walk(rec.children[i], `${path}.children[${i}]`, depth + 1);
+        const isLast = i === rec.children.length - 1;
+        const child = walk(rec.children[i], `${path}.children[${i}]`, depth + 1, isLast);
         if (child) sanitizedChildren.push(child);
       }
     }
@@ -332,7 +352,7 @@ export function validateUiProtocol(
     };
   };
 
-  const sanitizedNode = walk(rootObj, '$', 1);
+  const sanitizedNode = walk(rootObj, '$', 1, false);
   return {
     valid: issues.every((i) => i.severity !== 'error') && sanitizedNode !== null,
     sanitizedNode,
