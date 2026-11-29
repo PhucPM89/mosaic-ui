@@ -1,8 +1,26 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, posix, relative, resolve } from 'node:path';
+import { dirname, join, posix, relative, resolve } from 'node:path';
 import { transform } from 'sucrase';
 
+export type PreviewMode = 'story' | 'catalog' | 'standalone';
+
+export interface PropKnobMeta {
+  name: string;
+  control: 'select' | 'boolean' | 'text' | 'number';
+  options?: string[];
+  defaultValue: string | boolean | number;
+}
+
+export interface ExportedComponentMeta {
+  name: string;
+  knobs: PropKnobMeta[];
+  acceptsChildren: boolean;
+}
+
 export interface LivePreviewPayload {
+  mode: PreviewMode;
+  hasCatalog: boolean;
+  entryModule: string;
   tokensCss: string;
   globalCss: string;
   uiCss: string;
@@ -10,6 +28,7 @@ export interface LivePreviewPayload {
   modules: Record<string, string>;
   activeCatalogId: string;
   activeFile: string;
+  exportedComponents: ExportedComponentMeta[];
   compileError: string | null;
 }
 
@@ -48,13 +67,6 @@ const FILE_TO_CATALOG_ID: Record<string, string> = {
   'AgentUI.tsx': 'productivity-ai',
 };
 
-const WORKBENCH_FILES = [
-  'src/workbench/catalog.tsx',
-  'src/workbench/guides.ts',
-  'src/workbench/i18n.ts',
-  'src/workbench/types.ts',
-];
-
 const transpileCache = new Map<string, { source: string; compiled: string }>();
 
 function toPosix(p: string): string {
@@ -73,17 +85,151 @@ function readWithOverride(absPath: string, overrides?: Map<string, string>): str
   return existsSync(norm) ? readFileSync(norm, 'utf8') : '';
 }
 
-function collectUiFiles(dir: string, rootDir: string, out: string[]): void {
-  if (!existsSync(dir)) return;
-  for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === '__tests__' || entry.name === 'node_modules') continue;
-    const full = join(dir, entry.name);
-    if (entry.isDirectory()) {
-      collectUiFiles(full, rootDir, out);
-    } else if (entry.isFile() && (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx'))) {
-      out.push(toPosix(relative(rootDir, full)));
+function resolveCssImports(
+  cssFilePath: string,
+  overrides?: Map<string, string>,
+  seen = new Set<string>(),
+): string {
+  const norm = resolve(cssFilePath);
+  if (!existsSync(norm) && !(overrides && [...overrides.keys()].some((k) => resolve(k).toLowerCase() === norm.toLowerCase()))) {
+    return '';
+  }
+  if (seen.has(norm)) return '';
+  seen.add(norm);
+  const raw = readWithOverride(norm, overrides);
+  return raw.replace(/@import\s+['"](\.[^'"]+)['"]\s*;/g, (_match, relPath: string) => {
+    const target = resolve(norm, '..', relPath);
+    return resolveCssImports(target, overrides, seen);
+  });
+}
+
+function findFirstExisting(root: string, candidates: string[]): string | undefined {
+  for (const rel of candidates) {
+    const abs = resolve(root, rel);
+    if (existsSync(abs)) return abs;
+  }
+  return undefined;
+}
+
+function resolveLocalTsFile(fromAbs: string, spec: string): string | undefined {
+  const base = resolve(dirname(fromAbs), spec);
+  const candidates = [
+    base,
+    `${base}.tsx`,
+    `${base}.ts`,
+    join(base, 'index.tsx'),
+    join(base, 'index.ts'),
+  ];
+  for (const c of candidates) {
+    if (existsSync(c) && (c.endsWith('.ts') || c.endsWith('.tsx'))) {
+      return c;
     }
   }
+  return undefined;
+}
+
+function collectRelativeGraph(
+  entryAbs: string,
+  workspaceRoot: string,
+  overrides: Map<string, string> | undefined,
+  visited = new Set<string>(),
+): Set<string> {
+  const norm = resolve(entryAbs);
+  if (visited.has(norm)) return visited;
+  if (!existsSync(norm) && !(overrides && [...overrides.keys()].some((k) => resolve(k).toLowerCase() === norm.toLowerCase()))) {
+    return visited;
+  }
+  visited.add(norm);
+
+  const source = readWithOverride(norm, overrides);
+  const importRe = /(?:from|import)\s+['"](\.[^'"]+)['"]/g;
+  let match: RegExpExecArray | null;
+  while ((match = importRe.exec(source)) !== null) {
+    const target = resolveLocalTsFile(norm, match[1]);
+    if (target) {
+      collectRelativeGraph(target, workspaceRoot, overrides, visited);
+    }
+  }
+  return visited;
+}
+
+function parseTypeAliases(source: string): Map<string, string[]> {
+  const aliases = new Map<string, string[]>();
+  const re = /export\s+type\s+([A-Za-z0-9_]+)\s*=\s*([^;]+);/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(source)) !== null) {
+    const literals = [...m[2].matchAll(/['"]([^'"]+)['"]/g)].map((x) => x[1]);
+    if (literals.length >= 2) {
+      aliases.set(m[1], literals);
+    }
+  }
+  return aliases;
+}
+
+export function extractExportedComponentsMeta(source: string, fileName = ''): ExportedComponentMeta[] {
+  const aliases = parseTypeAliases(source);
+  const interfaces = new Map<string, string>();
+  const ifaceRe = /export\s+interface\s+([A-Za-z0-9_]+Props)\b[^{]*\{([\s\S]*?)\n\}/g;
+  let im: RegExpExecArray | null;
+  while ((im = ifaceRe.exec(source)) !== null) {
+    interfaces.set(im[1], im[2]);
+  }
+
+  const componentNames = new Set<string>();
+  const combinedRe =
+    /export\s+(?:(?:async\s+)?function\s+([A-Z][A-Za-z0-9_]*)\b|const\s+([A-Z][A-Za-z0-9_]*)\s*(?::[^=]+)?=\s*(?:forwardRef|memo|\(|function))/g;
+  let cm: RegExpExecArray | null;
+  while ((cm = combinedRe.exec(source)) !== null) {
+    const candidate = cm[1] ?? cm[2];
+    if (candidate && !/^[A-Z0-9_]+$/.test(candidate)) {
+      componentNames.add(candidate);
+    }
+  }
+
+  const baseStem = fileName.replace(/\.(preview\.)?tsx?$/i, '').toLowerCase();
+  const orderedNames = [...componentNames].sort((a, b) => {
+    const aMatch = a.toLowerCase() === baseStem ? 0 : 1;
+    const bMatch = b.toLowerCase() === baseStem ? 0 : 1;
+    return aMatch - bMatch;
+  });
+
+  const results: ExportedComponentMeta[] = [];
+
+  for (const name of orderedNames) {
+    const propsBody = interfaces.get(`${name}Props`) ?? '';
+    const knobs: PropKnobMeta[] = [];
+    const propLineRe = /^\s*['"]?([A-Za-z0-9_-]+)['"]?\s*\??\s*:\s*([^;\n]+);/gm;
+    let pm: RegExpExecArray | null;
+    while ((pm = propLineRe.exec(propsBody)) !== null) {
+      const propName = pm[1];
+      const rawType = pm[2].trim();
+      if (propName === 'children' || propName === 'className' || propName === 'style' || propName.startsWith('on')) {
+        continue;
+      }
+      if (aliases.has(rawType)) {
+        const opts = aliases.get(rawType)!;
+        knobs.push({ name: propName, control: 'select', options: opts, defaultValue: opts[0] });
+      } else if (/^['"][^'"]+['"](\s*\|\s*['"][^'"]+['"])+$/.test(rawType)) {
+        const opts = [...rawType.matchAll(/['"]([^'"]+)['"]/g)].map((x) => x[1]);
+        knobs.push({ name: propName, control: 'select', options: opts, defaultValue: opts[0] });
+      } else if (rawType === 'boolean') {
+        knobs.push({ name: propName, control: 'boolean', defaultValue: false });
+      } else if (rawType === 'string') {
+        knobs.push({
+          name: propName,
+          control: 'text',
+          defaultValue: propName === 'aria-label' ? name : propName === 'title' ? `${name} title` : `Sample ${propName}`,
+        });
+      } else if (rawType === 'number') {
+        knobs.push({ name: propName, control: 'number', defaultValue: 40 });
+      }
+    }
+
+    const acceptsChildren = !/Omit<[^>]+,\s*['"]children['"]>/.test(source.slice(Math.max(0, source.indexOf(`${name}Props`) - 40), source.indexOf(`${name}Props`) + 160));
+    results.push({ name, knobs, acceptsChildren });
+  }
+
+  return results;
 }
 
 export function resolveCatalogIdForFile(filePath: string, fallback = 'button'): string {
@@ -107,37 +253,77 @@ export function compileTsxModule(relPath: string, source: string): string {
   return result.code;
 }
 
-function resolveCssImports(cssFilePath: string, overrides?: Map<string, string>, seen = new Set<string>()): string {
-  const norm = resolve(cssFilePath);
-  if (seen.has(norm)) return '';
-  seen.add(norm);
-  const raw = readWithOverride(norm, overrides);
-  return raw.replace(/@import\s+['"](\.[^'"]+)['"]\s*;/g, (_match, relPath: string) => {
-    const target = resolve(norm, '..', relPath);
-    return resolveCssImports(target, overrides, seen);
-  });
-}
-
 export function buildLivePreviewPayload(
   workspaceRoot: string,
   activeFilePath?: string,
   overrides?: Map<string, string>,
   fallbackCatalogId = 'button',
+  preferredMode?: PreviewMode,
 ): LivePreviewPayload {
-  const relFiles: string[] = [];
-  collectUiFiles(resolve(workspaceRoot, 'src/components/ui'), workspaceRoot, relFiles);
-  for (const wbFile of WORKBENCH_FILES) {
-    if (existsSync(resolve(workspaceRoot, wbFile))) {
-      relFiles.push(wbFile);
+  const absActive = activeFilePath
+    ? resolve(activeFilePath)
+    : resolve(workspaceRoot, 'src/components/ui/Button.tsx');
+  const relActive = toPosix(relative(workspaceRoot, absActive));
+  const catalogAbs = resolve(workspaceRoot, 'src/workbench/catalog.tsx');
+  const hasCatalog = existsSync(catalogAbs);
+
+  const isStoryFile = /\.preview\.tsx$/i.test(absActive);
+  const siblingStoryAbs =
+    !isStoryFile && absActive.endsWith('.tsx')
+      ? absActive.replace(/\.tsx$/i, '.preview.tsx')
+      : undefined;
+  const hasSiblingStory = Boolean(siblingStoryAbs && existsSync(siblingStoryAbs));
+  const matchedCatalogId = FILE_TO_CATALOG_ID[posix.basename(relActive)];
+
+  let mode: PreviewMode;
+  let entryAbs = absActive;
+
+  if (preferredMode === 'standalone' && absActive.endsWith('.tsx')) {
+    mode = 'standalone';
+    entryAbs = absActive;
+  } else if (preferredMode === 'catalog' && hasCatalog) {
+    mode = 'catalog';
+    entryAbs = catalogAbs;
+  } else if (isStoryFile) {
+    mode = 'story';
+    entryAbs = absActive;
+  } else if (hasSiblingStory && siblingStoryAbs && preferredMode !== 'catalog') {
+    mode = 'story';
+    entryAbs = siblingStoryAbs;
+  } else if (hasCatalog && (matchedCatalogId || !absActive.endsWith('.tsx'))) {
+    mode = 'catalog';
+    entryAbs = catalogAbs;
+  } else {
+    mode = 'standalone';
+    entryAbs = absActive;
+  }
+
+  const visited = new Set<string>();
+  if (mode === 'catalog') {
+    collectRelativeGraph(catalogAbs, workspaceRoot, overrides, visited);
+    for (const extra of ['src/components/ui/index.ts', 'src/workbench/guides.ts', 'src/workbench/i18n.ts']) {
+      const p = resolve(workspaceRoot, extra);
+      if (existsSync(p)) collectRelativeGraph(p, workspaceRoot, overrides, visited);
+    }
+  } else {
+    collectRelativeGraph(entryAbs, workspaceRoot, overrides, visited);
+    // Include optional providers if present in consumer/workspace so Portals/Tooltips/Toasts work seamlessly
+    for (const optProvider of [
+      'src/components/ui/Overlay.tsx',
+      'src/components/ui/Feedback.tsx',
+      'src/components/ui/ConfirmDialog.tsx',
+    ]) {
+      const p = resolve(workspaceRoot, optProvider);
+      if (existsSync(p)) collectRelativeGraph(p, workspaceRoot, overrides, visited);
     }
   }
 
   const modules: Record<string, string> = {};
   let compileError: string | null = null;
 
-  for (const relPath of relFiles) {
-    const absPath = resolve(workspaceRoot, relPath);
-    const source = readWithOverride(absPath, overrides);
+  for (const absFile of visited) {
+    const relPath = toPosix(relative(workspaceRoot, absFile));
+    const source = readWithOverride(absFile, overrides);
     try {
       modules[relPath] = compileTsxModule(relPath, source);
     } catch (err) {
@@ -149,16 +335,38 @@ export function buildLivePreviewPayload(
     }
   }
 
-  const activeFile = activeFilePath ? toPosix(relative(workspaceRoot, activeFilePath)) : 'src/components/ui/Button.tsx';
+  const tokensPath = findFirstExisting(workspaceRoot, [
+    'src/styles/tokens.css',
+    'styles/tokens.css',
+    resolve(dirname(absActive), '../../styles/tokens.css'),
+  ]);
+  const uiCssPath = findFirstExisting(workspaceRoot, [
+    'src/components/ui/ui.css',
+    resolve(dirname(absActive), 'ui.css'),
+  ]);
+
+  const activeSource = absActive.endsWith('.tsx') ? readWithOverride(absActive, overrides) : '';
+  const exportedComponents = absActive.endsWith('.tsx')
+    ? extractExportedComponentsMeta(activeSource, posix.basename(relActive))
+    : [];
 
   return {
-    tokensCss: readWithOverride(resolve(workspaceRoot, 'src/styles/tokens.css'), overrides),
+    mode,
+    hasCatalog,
+    entryModule: toPosix(relative(workspaceRoot, entryAbs)),
+    tokensCss: tokensPath ? readWithOverride(tokensPath, overrides) : '',
     globalCss: readWithOverride(resolve(workspaceRoot, 'src/styles/global.css'), overrides),
-    uiCss: resolveCssImports(resolve(workspaceRoot, 'src/components/ui/ui.css'), overrides),
+    uiCss: uiCssPath ? resolveCssImports(uiCssPath, overrides) : '',
     workbenchCss: readWithOverride(resolve(workspaceRoot, 'src/workbench/workbench.css'), overrides),
     modules,
-    activeCatalogId: resolveCatalogIdForFile(activeFile, fallbackCatalogId),
-    activeFile,
+    activeCatalogId: resolveCatalogIdForFile(relActive, fallbackCatalogId),
+    activeFile: relActive,
+    exportedComponents,
     compileError,
   };
+}
+
+export function listPreviewableFiles(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).filter((f) => f.endsWith('.tsx') && !f.endsWith('.test.tsx'));
 }

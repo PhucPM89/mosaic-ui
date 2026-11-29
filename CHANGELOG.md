@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.0
+
+### Pillar 3 — Universal Consumer-Aware VS Code Preview & `*.preview.tsx` Stories
+- Decoupled `tools/vscode-mosaic` from `src/workbench/catalog.tsx`, introducing 3 automatic zero-server preview modes:
+  1. **Colocated Story (`*.preview.tsx`)**: Automatically discovers and renders sibling `*.preview.tsx` files (added `src/components/ui/AgentUI.preview.tsx` as reference story; excluded `*.preview.tsx` from library builds and CLI module listing).
+  2. **Universal Standalone + Auto-Knobs**: Works in any consumer repo that ran `npx mosaic-ui add` (with zero `workbench/` directory) or on brand-new component files, auto-generating live interactive prop controls (`select` for unions, `checkbox` for booleans, `text`/`number` inputs + editable `children`).
+  3. **Catalog Playground**: Retains multi-variant playgrounds and bilingual `VI | EN` guides inside `@mosaic/ui`, with a 1-click toggle to Auto-Knobs.
+- Scoped Sucrase compilation strictly to the transitive relative import graph of the active file instead of compiling all workspace modules.
+- Packaged and tested `tools/vscode-mosaic/mosaic-ui-preview-1.5.0.vsix` against simulated consumer repositories and strict CSP in headless Chromium.
+
 ## 1.2.0
 
 ### Pillar 2 — TypeScript AST Registry v2 & Zero-Dep Stdio MCP Server

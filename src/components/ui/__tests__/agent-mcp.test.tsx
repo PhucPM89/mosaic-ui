@@ -1,7 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { buildLivePreviewPayload } from '../../../../tools/vscode-mosaic/src/compiler';
 
 describe('Agent-Native AST Registry v2 & Stdio MCP Server', () => {
   it('emits typed AST props, defaults, examples, and semantic tokens in mosaic.registry.json', () => {
@@ -97,5 +99,47 @@ describe('Agent-Native AST Registry v2 & Stdio MCP Server', () => {
     expect(cssAudit.issues.map((i: { rule: string }) => i.rule)).toEqual(
       expect.arrayContaining(['no-transition-all', 'semantic-tokens-only']),
     );
+  });
+
+  it('supports universal consumer standalone mode, *.preview.tsx stories, and catalog mode in VS Code compiler', () => {
+    const root = process.cwd();
+
+    // 1. Colocated *.preview.tsx story detection
+    const storyPayload = buildLivePreviewPayload(root, resolve(root, 'src/components/ui/AgentUI.tsx'));
+    expect(storyPayload.mode).toBe('story');
+    expect(storyPayload.entryModule).toBe('src/components/ui/AgentUI.preview.tsx');
+    expect(storyPayload.compileError).toBeNull();
+    expect(Object.keys(storyPayload.modules).length).toBeLessThan(20);
+
+    // 2. Catalog mode inside mosaic-ui repo
+    const catalogPayload = buildLivePreviewPayload(root, resolve(root, 'src/components/ui/Button.tsx'));
+    expect(catalogPayload.mode).toBe('catalog');
+    expect(catalogPayload.hasCatalog).toBe(true);
+    expect(catalogPayload.activeCatalogId).toBe('button');
+    expect(catalogPayload.compileError).toBeNull();
+
+    // 3. Consumer repo simulation (ZERO src/workbench/ folder!)
+    const tmp = mkdtempSync(join(tmpdir(), 'mosaic-consumer-'));
+    try {
+      const cli = resolve(root, 'bin/mosaic-ui.mjs');
+      execFileSync(process.execPath, [cli, 'add', 'Button', '--dest', join(tmp, 'src/components/ui')]);
+
+      const consumerBtn = join(tmp, 'src/components/ui/Button.tsx');
+      const consumerPayload = buildLivePreviewPayload(tmp, consumerBtn);
+
+      expect(consumerPayload.mode).toBe('standalone');
+      expect(consumerPayload.hasCatalog).toBe(false);
+      expect(consumerPayload.compileError).toBeNull();
+      expect(consumerPayload.tokensCss).toContain('--accent');
+      expect(consumerPayload.uiCss).toContain('.ui-btn--primary');
+      expect(Object.keys(consumerPayload.modules).length).toBeLessThan(12);
+
+      const buttonMeta = consumerPayload.exportedComponents.find((c) => c.name === 'Button');
+      expect(buttonMeta).toBeDefined();
+      expect(buttonMeta?.knobs.find((k) => k.name === 'variant')?.control).toBe('select');
+      expect(buttonMeta?.knobs.find((k) => k.name === 'loading')?.control).toBe('boolean');
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });

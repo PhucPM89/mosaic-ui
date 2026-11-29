@@ -1,25 +1,34 @@
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import * as vscode from 'vscode';
-import { buildLivePreviewPayload, type LivePreviewPayload } from './compiler';
+import {
+  buildLivePreviewPayload,
+  type LivePreviewPayload,
+  type PreviewMode,
+} from './compiler';
 
 function findWorkspaceRoot(fileUri?: vscode.Uri): string | undefined {
   const folder = fileUri
     ? vscode.workspace.getWorkspaceFolder(fileUri)?.uri.fsPath
     : vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-  if (folder && existsSync(resolve(folder, 'src/components/ui/index.ts'))) {
-    return folder;
-  }
+  if (folder) return folder;
+
   if (fileUri) {
     let cur = dirname(fileUri.fsPath);
     for (let i = 0; i < 6; i++) {
-      if (existsSync(resolve(cur, 'src/components/ui/index.ts'))) return cur;
+      if (
+        existsSync(resolve(cur, 'package.json')) ||
+        existsSync(resolve(cur, 'src/components/ui/ui.css'))
+      ) {
+        return cur;
+      }
       const parent = dirname(cur);
       if (parent === cur) break;
       cur = parent;
     }
+    return dirname(fileUri.fsPath);
   }
-  return folder;
+  return undefined;
 }
 
 function collectDirtyOverrides(): Map<string, string> {
@@ -41,8 +50,8 @@ function createNonce(): string {
   return out;
 }
 
-function buildWebviewHtml(
-  webview: vscode.Webview,
+export function buildWebviewHtml(
+  webview: { cspSource: string; asWebviewUri: (uri: vscode.Uri) => vscode.Uri },
   extensionUri: vscode.Uri,
   initialPayload: LivePreviewPayload,
 ): string {
@@ -50,7 +59,10 @@ function buildWebviewHtml(
     vscode.Uri.joinPath(extensionUri, 'media', 'vendor.js'),
   );
   const nonce = createNonce();
-  const payloadJson = JSON.stringify(initialPayload).replace(/</g, '\\u003c');
+  const payloadJson = JSON.stringify(initialPayload)
+    .replace(/</g, '\\u003c')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029');
 
   return `<!doctype html>
 <html lang="vi">
@@ -64,6 +76,12 @@ function buildWebviewHtml(
   <style id="mosaic-ui-css">${initialPayload.uiCss}</style>
   <style id="mosaic-wb-css">${initialPayload.workbenchCss}</style>
   <style>
+    body {
+      margin: 0;
+      font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+      background: var(--bg-page, #f5f6f8);
+      color: var(--text-primary, #111827);
+    }
     .mp-toolbar {
       position: sticky;
       top: 0;
@@ -124,7 +142,7 @@ function buildWebviewHtml(
       gap: 8px;
       flex-wrap: wrap;
     }
-    .mp-select, .mp-btn {
+    .mp-select, .mp-btn, .mp-input {
       height: 30px;
       padding: 0 10px;
       border-radius: 7px;
@@ -132,6 +150,47 @@ function buildWebviewHtml(
       background: var(--bg-surface, #fff);
       color: var(--text-primary, #111827);
       font-size: 13px;
+    }
+    .mp-select, .mp-btn { cursor: pointer; }
+    .mp-canvas {
+      border: 1px solid var(--border-hairline, #dce1ea);
+      border-radius: 12px;
+      background: var(--bg-surface, #fff);
+      color: var(--text-primary, #111827);
+      padding: 28px 24px;
+      min-height: 160px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .mp-knobs {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 12px;
+      padding: 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border-hairline, #dce1ea);
+      background: var(--bg-surface, #fff);
+    }
+    .mp-knob-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12.5px;
+    }
+    .mp-knob-field label {
+      font-weight: 600;
+      color: var(--text-muted, #4b5563);
+    }
+    .mp-knob-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      padding-top: 18px;
       cursor: pointer;
     }
   </style>
@@ -141,6 +200,7 @@ function buildWebviewHtml(
   <script nonce="${nonce}" src="${vendorUri}"></script>
   <script nonce="${nonce}">
     (function () {
+      const vscodeApi = typeof acquireVsCodeApi === 'function' ? acquireVsCodeApi() : null;
       const initial = ${payloadJson};
       let currentPayload = initial;
       let selectedCatalogId = initial.activeCatalogId;
@@ -148,8 +208,8 @@ function buildWebviewHtml(
       let locale = 'vi';
       let rootInstance = null;
       let runtimeError = null;
-      let lastModulesSignature = JSON.stringify(initial.modules);
-      let loadedExports = null;
+      let lastModulesSignature = '';
+      let loadedRuntime = null;
 
       function normalizePosix(p) {
         const parts = p.replace(/\\\\/g, '/').split('/');
@@ -167,7 +227,8 @@ function buildWebviewHtml(
         return idx === -1 ? '' : p.slice(0, idx);
       }
 
-      function evaluateWorkspaceModules(modulesMap) {
+      function evaluateRuntime(payload) {
+        const modulesMap = payload.modules;
         const vendor = window.__MOSAIC_VENDOR__;
         const moduleCache = new Map();
 
@@ -210,13 +271,27 @@ function buildWebviewHtml(
           return mod.exports;
         }
 
-        const uiPkg = runModule('src/components/ui/index.ts');
-        const catalogPkg = runModule('src/workbench/catalog.tsx');
-        const guidesPkg = runModule('src/workbench/guides.ts');
-        return { uiPkg, catalogPkg, guidesPkg };
+        const safeTry = (id) => {
+          if (!Object.prototype.hasOwnProperty.call(modulesMap, id)) return null;
+          try { return runModule(id); } catch { return null; }
+        };
+
+        const entryExports = runModule(payload.entryModule);
+        const overlayMod = safeTry('src/components/ui/Overlay.tsx');
+        const feedbackMod = safeTry('src/components/ui/Feedback.tsx');
+        const confirmMod = safeTry('src/components/ui/ConfirmDialog.tsx');
+        const guidesMod = payload.mode === 'catalog' ? safeTry('src/workbench/guides.ts') : null;
+
+        return {
+          entryExports,
+          TooltipProvider: overlayMod && overlayMod.TooltipProvider,
+          ToastProvider: feedbackMod && feedbackMod.ToastProvider,
+          ConfirmProvider: confirmMod && confirmMod.ConfirmProvider,
+          guides: (guidesMod && guidesMod.COMPONENT_GUIDES) || {},
+        };
       }
 
-      function PreviewErrorBoundary(props) {
+      function PreviewErrorBoundary() {
         const React = window.__MOSAIC_VENDOR__.react;
         return class extends React.Component {
           constructor(p) {
@@ -240,7 +315,7 @@ function buildWebviewHtml(
         };
       }
 
-      function StageHost({ spec, theme, tick, Boundary }) {
+      function CatalogStageHost({ spec, theme, tick, Boundary }) {
         const React = window.__MOSAIC_VENDOR__.react;
         const playground = spec.renderPlayground();
         return React.createElement(
@@ -260,6 +335,143 @@ function buildWebviewHtml(
         );
       }
 
+      function StandaloneKnobHost({ entryExports, metas, theme, tick, Boundary }) {
+        const React = window.__MOSAIC_VENDOR__.react;
+        const [compName, setCompName] = React.useState(metas[0] ? metas[0].name : '');
+        const activeMeta = metas.find((m) => m.name === compName) || metas[0];
+
+        const buildDefaults = React.useCallback((meta) => {
+          const init = {};
+          if (!meta) return init;
+          for (const k of meta.knobs) init[k.name] = k.defaultValue;
+          if (meta.acceptsChildren) init.__children = meta.name;
+          return init;
+        }, []);
+
+        const [values, setValues] = React.useState(() => buildDefaults(activeMeta));
+
+        React.useEffect(() => {
+          setValues(buildDefaults(activeMeta));
+        }, [activeMeta && activeMeta.name, buildDefaults]);
+
+        const Comp = activeMeta && entryExports[activeMeta.name];
+        if (!Comp) {
+          return React.createElement(
+            'div',
+            { className: 'mp-error' },
+            'No exported React component found in ' + currentPayload.activeFile + '. Export a component or add a sibling *.preview.tsx file.'
+          );
+        }
+
+        const renderProps = {};
+        for (const k of activeMeta.knobs) {
+          renderProps[k.name] = values[k.name];
+        }
+        const children = activeMeta.acceptsChildren ? values.__children : undefined;
+
+        return React.createElement(
+          'div',
+          { style: { display: 'flex', flexDirection: 'column', gap: '14px' } },
+          metas.length > 1 &&
+            React.createElement(
+              'div',
+              { style: { display: 'flex', alignItems: 'center', gap: '8px' } },
+              React.createElement('span', { style: { fontSize: '13px', fontWeight: 600 } }, 'Export:'),
+              React.createElement(
+                'select',
+                {
+                  className: 'mp-select',
+                  value: activeMeta.name,
+                  onChange: (e) => setCompName(e.target.value),
+                },
+                metas.map((m) => React.createElement('option', { key: m.name, value: m.name }, m.name))
+              )
+            ),
+          React.createElement(
+            Boundary,
+            { resetKey: tick + ':' + activeMeta.name + ':' + JSON.stringify(values) },
+            React.createElement(
+              'div',
+              { className: 'mp-canvas', 'data-surface': theme },
+              children !== undefined
+                ? React.createElement(Comp, renderProps, children)
+                : React.createElement(Comp, renderProps)
+            )
+          ),
+          React.createElement(
+            'div',
+            { className: 'mp-knobs' },
+            activeMeta.acceptsChildren &&
+              React.createElement(
+                'div',
+                { className: 'mp-knob-field' },
+                React.createElement('label', null, 'children'),
+                React.createElement('input', {
+                  className: 'mp-input',
+                  type: 'text',
+                  value: values.__children ?? '',
+                  onChange: (e) => setValues((p) => ({ ...p, __children: e.target.value })),
+                })
+              ),
+            activeMeta.knobs.map((k) => {
+              if (k.control === 'boolean') {
+                return React.createElement(
+                  'label',
+                  { key: k.name, className: 'mp-knob-check' },
+                  React.createElement('input', {
+                    type: 'checkbox',
+                    checked: Boolean(values[k.name]),
+                    onChange: (e) => setValues((p) => ({ ...p, [k.name]: e.target.checked })),
+                  }),
+                  k.name
+                );
+              }
+              if (k.control === 'select') {
+                return React.createElement(
+                  'div',
+                  { key: k.name, className: 'mp-knob-field' },
+                  React.createElement('label', null, k.name),
+                  React.createElement(
+                    'select',
+                    {
+                      className: 'mp-select',
+                      value: values[k.name] ?? k.defaultValue,
+                      onChange: (e) => setValues((p) => ({ ...p, [k.name]: e.target.value })),
+                    },
+                    (k.options || []).map((opt) =>
+                      React.createElement('option', { key: opt, value: opt }, opt)
+                    )
+                  )
+                );
+              }
+              return React.createElement(
+                'div',
+                { key: k.name, className: 'mp-knob-field' },
+                React.createElement('label', null, k.name),
+                React.createElement('input', {
+                  className: 'mp-input',
+                  type: k.control === 'number' ? 'number' : 'text',
+                  value: values[k.name] ?? '',
+                  onChange: (e) =>
+                    setValues((p) => ({
+                      ...p,
+                      [k.name]: k.control === 'number' ? Number(e.target.value) : e.target.value,
+                    })),
+                })
+              );
+            })
+          )
+        );
+      }
+
+      function wrapWithOptionalProviders(React, runtime, child) {
+        let node = child;
+        if (runtime.ConfirmProvider) node = React.createElement(runtime.ConfirmProvider, null, node);
+        if (runtime.ToastProvider) node = React.createElement(runtime.ToastProvider, null, node);
+        if (runtime.TooltipProvider) node = React.createElement(runtime.TooltipProvider, null, node);
+        return node;
+      }
+
       function PreviewApp() {
         const React = window.__MOSAIC_VENDOR__.react;
         const [catalogId, setCatalogId] = React.useState(selectedCatalogId);
@@ -274,140 +486,172 @@ function buildWebviewHtml(
           };
         }, []);
 
-        const { uiPkg, catalogPkg, guidesPkg } = loadedExports;
-        const catalog = catalogPkg.COMPONENT_CATALOG || [];
-        const guides = guidesPkg.COMPONENT_GUIDES || {};
-        const activeSpec = catalog.find((c) => c.id === catalogId) || catalog[0];
-        const activeGuide = activeSpec ? guides[activeSpec.id] : null;
-
-        const { TooltipProvider, ToastProvider, ConfirmProvider } = uiPkg;
+        const runtime = loadedRuntime;
+        const mode = currentPayload.mode;
+        const catalog = mode === 'catalog' ? (runtime.entryExports.COMPONENT_CATALOG || []) : [];
+        const activeSpec = mode === 'catalog' ? (catalog.find((c) => c.id === catalogId) || catalog[0]) : null;
+        const activeGuide = activeSpec ? runtime.guides[activeSpec.id] : null;
+        const StoryComp = mode === 'story' ? (runtime.entryExports.default || runtime.entryExports.Preview) : null;
         const Boundary = React.useMemo(() => PreviewErrorBoundary(), []);
 
-        return React.createElement(
-          TooltipProvider,
-          null,
+        const modeLabel =
+          mode === 'story'
+            ? 'Story · *.preview.tsx'
+            : mode === 'catalog'
+            ? 'Catalog · Live'
+            : 'Standalone · Auto-Knobs';
+
+        const content = React.createElement(
+          'div',
+          { style: { minHeight: '100vh', background: 'var(--bg-page, #f5f6f8)', color: 'var(--text-primary, #111827)' } },
           React.createElement(
-            ToastProvider,
-            null,
+            'header',
+            { className: 'mp-toolbar' },
             React.createElement(
-              ConfirmProvider,
-              null,
+              'div',
+              { className: 'mp-meta' },
+              React.createElement('strong', null, '@mosaic/ui Live'),
               React.createElement(
-                'div',
-                { style: { minHeight: '100vh', background: 'var(--bg-page)', color: 'var(--text-primary)' } },
+                'span',
+                { className: 'mp-live-pill' },
+                React.createElement('span', { className: 'mp-live-dot' }),
+                modeLabel
+              ),
+              React.createElement(
+                'code',
+                { style: { fontSize: '12px', color: 'var(--text-muted)' } },
+                currentPayload.activeFile
+              )
+            ),
+            React.createElement(
+              'div',
+              { className: 'mp-controls' },
+              currentPayload.hasCatalog &&
+                currentPayload.activeFile.endsWith('.tsx') &&
+                !currentPayload.activeFile.endsWith('.preview.tsx') &&
                 React.createElement(
-                  'header',
-                  { className: 'mp-toolbar' },
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'mp-btn',
+                    onClick: () => {
+                      const nextMode = mode === 'catalog' ? 'standalone' : 'catalog';
+                      if (vscodeApi) vscodeApi.postMessage({ type: 'switch-mode', mode: nextMode });
+                    },
+                  },
+                  mode === 'catalog' ? 'Auto-Knobs' : 'Catalog View'
+                ),
+              mode === 'catalog' &&
+                React.createElement(
+                  'select',
+                  {
+                    className: 'mp-select',
+                    'aria-label': 'Component preview',
+                    value: activeSpec ? activeSpec.id : '',
+                    onChange: (e) => {
+                      selectedCatalogId = e.target.value;
+                      setCatalogId(selectedCatalogId);
+                    },
+                  },
+                  catalog.map((item) =>
+                    React.createElement('option', { key: item.id, value: item.id }, item.name)
+                  )
+                ),
+              React.createElement(
+                'button',
+                {
+                  type: 'button',
+                  className: 'mp-btn',
+                  onClick: () => {
+                    surface = theme === 'light' ? 'dark' : 'light';
+                    setTheme(surface);
+                  },
+                },
+                theme === 'light' ? 'Surface: Light' : 'Surface: Dark'
+              ),
+              mode === 'catalog' &&
+                React.createElement(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'mp-btn',
+                    onClick: () => {
+                      locale = lang === 'vi' ? 'en' : 'vi';
+                      setLang(locale);
+                    },
+                  },
+                  lang.toUpperCase()
+                )
+            )
+          ),
+          React.createElement(
+            'main',
+            { className: 'mp-main' },
+            (currentPayload.compileError || runtimeError) &&
+              React.createElement('div', { className: 'mp-error' }, currentPayload.compileError || runtimeError),
+            mode === 'story' &&
+              (StoryComp
+                ? React.createElement(
+                    Boundary,
+                    { resetKey: tick + ':' + currentPayload.entryModule },
+                    React.createElement(
+                      'div',
+                      { className: 'mp-canvas', 'data-surface': theme },
+                      React.createElement(StoryComp)
+                    )
+                  )
+                : React.createElement('div', { className: 'mp-error' }, 'Export default function Preview() from ' + currentPayload.entryModule)),
+            mode === 'standalone' &&
+              React.createElement(StandaloneKnobHost, {
+                key: currentPayload.entryModule,
+                entryExports: runtime.entryExports,
+                metas: currentPayload.exportedComponents || [],
+                theme,
+                tick,
+                Boundary,
+              }),
+            mode === 'catalog' &&
+              activeSpec &&
+              React.createElement(CatalogStageHost, {
+                key: activeSpec.id,
+                spec: activeSpec,
+                theme,
+                tick,
+                Boundary,
+              }),
+            mode === 'catalog' &&
+              activeGuide &&
+              React.createElement(
+                'section',
+                { className: 'wb-section' },
+                React.createElement('h2', { className: 'wb-section__title' }, lang === 'vi' ? 'Hướng dẫn sử dụng' : 'Usage guide'),
+                React.createElement(
+                  'div',
+                  { className: 'wb-guide-grid' },
                   React.createElement(
                     'div',
-                    { className: 'mp-meta' },
-                    React.createElement('strong', null, '@mosaic/ui Live'),
-                    React.createElement(
-                      'span',
-                      { className: 'mp-live-pill' },
-                      React.createElement('span', { className: 'mp-live-dot' }),
-                      'Zero-Server Live'
-                    ),
-                    React.createElement(
-                      'code',
-                      { style: { fontSize: '12px', color: 'var(--text-muted)' } },
-                      currentPayload.activeFile
-                    )
+                    { className: 'wb-guide-item' },
+                    React.createElement('span', { className: 'wb-guide-item__label' }, lang === 'vi' ? 'Khi nào dùng' : 'When to use'),
+                    React.createElement('p', { className: 'wb-guide-item__text' }, activeGuide[lang].whenToUse)
                   ),
                   React.createElement(
                     'div',
-                    { className: 'mp-controls' },
-                    React.createElement(
-                      'select',
-                      {
-                        className: 'mp-select',
-                        'aria-label': 'Component preview',
-                        value: activeSpec ? activeSpec.id : '',
-                        onChange: (e) => {
-                          selectedCatalogId = e.target.value;
-                          setCatalogId(selectedCatalogId);
-                        },
-                      },
-                      catalog.map((item) =>
-                        React.createElement('option', { key: item.id, value: item.id }, item.name)
-                      )
-                    ),
-                    React.createElement(
-                      'button',
-                      {
-                        type: 'button',
-                        className: 'mp-btn',
-                        onClick: () => {
-                          surface = theme === 'light' ? 'dark' : 'light';
-                          setTheme(surface);
-                        },
-                      },
-                      theme === 'light' ? 'Surface: Light' : 'Surface: Dark'
-                    ),
-                    React.createElement(
-                      'button',
-                      {
-                        type: 'button',
-                        className: 'mp-btn',
-                        onClick: () => {
-                          locale = lang === 'vi' ? 'en' : 'vi';
-                          setLang(locale);
-                        },
-                      },
-                      lang.toUpperCase()
-                    )
+                    { className: 'wb-guide-item' },
+                    React.createElement('span', { className: 'wb-guide-item__label' }, lang === 'vi' ? 'Tránh dùng khi' : 'Avoid when'),
+                    React.createElement('p', { className: 'wb-guide-item__text' }, activeGuide[lang].whenNotToUse)
+                  ),
+                  React.createElement(
+                    'div',
+                    { className: 'wb-guide-item' },
+                    React.createElement('span', { className: 'wb-guide-item__label' }, lang === 'vi' ? 'Bàn phím & Trợ năng' : 'Keyboard & A11y'),
+                    React.createElement('p', { className: 'wb-guide-item__text' }, activeGuide[lang].a11y)
                   )
-                ),
-                React.createElement(
-                  'main',
-                  { className: 'mp-main' },
-                  (currentPayload.compileError || runtimeError) &&
-                    React.createElement(
-                      'div',
-                      { className: 'mp-error' },
-                      currentPayload.compileError || runtimeError
-                    ),
-                  activeSpec &&
-                    React.createElement(StageHost, {
-                      key: activeSpec.id,
-                      spec: activeSpec,
-                      theme,
-                      tick,
-                      Boundary,
-                    }),
-                  activeGuide &&
-                    React.createElement(
-                      'section',
-                      { className: 'wb-section' },
-                      React.createElement('h2', { className: 'wb-section__title' }, lang === 'vi' ? 'Hướng dẫn sử dụng' : 'Usage guide'),
-                      React.createElement(
-                        'div',
-                        { className: 'wb-guide-grid' },
-                        React.createElement(
-                          'div',
-                          { className: 'wb-guide-item' },
-                          React.createElement('span', { className: 'wb-guide-item__label' }, lang === 'vi' ? 'Khi nào dùng' : 'When to use'),
-                          React.createElement('p', { className: 'wb-guide-item__text' }, activeGuide[lang].whenToUse)
-                        ),
-                        React.createElement(
-                          'div',
-                          { className: 'wb-guide-item' },
-                          React.createElement('span', { className: 'wb-guide-item__label' }, lang === 'vi' ? 'Tránh dùng khi' : 'Avoid when'),
-                          React.createElement('p', { className: 'wb-guide-item__text' }, activeGuide[lang].whenNotToUse)
-                        ),
-                        React.createElement(
-                          'div',
-                          { className: 'wb-guide-item' },
-                          React.createElement('span', { className: 'wb-guide-item__label' }, lang === 'vi' ? 'Bàn phím & Trợ năng' : 'Keyboard & A11y'),
-                          React.createElement('p', { className: 'wb-guide-item__text' }, activeGuide[lang].a11y)
-                        )
-                      )
-                    )
                 )
               )
-            )
           )
         );
+
+        return wrapWithOptionalProviders(React, runtime, content);
       }
 
       function showFatalBanner(message) {
@@ -440,10 +684,10 @@ function buildWebviewHtml(
           return;
         }
 
-        const nextSig = JSON.stringify(payload.modules);
-        if (!loadedExports || nextSig !== lastModulesSignature) {
+        const nextSig = payload.mode + ':' + payload.entryModule + ':' + JSON.stringify(payload.modules);
+        if (!loadedRuntime || nextSig !== lastModulesSignature) {
           try {
-            loadedExports = evaluateWorkspaceModules(payload.modules);
+            loadedRuntime = evaluateRuntime(payload);
             lastModulesSignature = nextSig;
             runtimeError = null;
           } catch (err) {
@@ -455,7 +699,7 @@ function buildWebviewHtml(
           selectedCatalogId = payload.activeCatalogId;
         }
 
-        if (!loadedExports) {
+        if (!loadedRuntime) {
           showFatalBanner(payload.compileError || runtimeError || 'Unable to compile preview modules.');
           return;
         }
@@ -486,15 +730,24 @@ function buildWebviewHtml(
 export function activate(context: vscode.ExtensionContext): void {
   let panel: vscode.WebviewPanel | undefined;
   let lastCatalogId = 'button';
+  let lastActiveUri: vscode.Uri | undefined;
+  let preferredMode: PreviewMode | undefined;
   let debounceTimer: ReturnType<typeof setTimeout> | undefined;
 
   const pushUpdate = (fileUri?: vscode.Uri, switchActive = false) => {
     if (!panel) return;
-    const root = findWorkspaceRoot(fileUri ?? vscode.window.activeTextEditor?.document.uri);
+    const targetUri = fileUri ?? vscode.window.activeTextEditor?.document.uri ?? lastActiveUri;
+    const root = findWorkspaceRoot(targetUri);
     if (!root) return;
 
-    const activePath = (fileUri ?? vscode.window.activeTextEditor?.document.uri)?.fsPath;
-    const payload = buildLivePreviewPayload(root, activePath, collectDirtyOverrides(), lastCatalogId);
+    if (targetUri) lastActiveUri = targetUri;
+    const payload = buildLivePreviewPayload(
+      root,
+      targetUri?.fsPath,
+      collectDirtyOverrides(),
+      lastCatalogId,
+      preferredMode,
+    );
     lastCatalogId = payload.activeCatalogId;
     panel.webview.postMessage({ type: 'live-update', payload, switchActive });
   };
@@ -503,15 +756,17 @@ export function activate(context: vscode.ExtensionContext): void {
     const activeUri = uriArg ?? vscode.window.activeTextEditor?.document.uri;
     const root = findWorkspaceRoot(activeUri);
     if (!root) {
-      vscode.window.showErrorMessage('Could not find @mosaic/ui workspace (src/components/ui/index.ts).');
+      vscode.window.showErrorMessage('Open a workspace or component file before launching Mosaic UI Preview.');
       return;
     }
+    if (activeUri) lastActiveUri = activeUri;
 
     const initialPayload = buildLivePreviewPayload(
       root,
       activeUri?.fsPath,
       collectDirtyOverrides(),
       lastCatalogId,
+      preferredMode,
     );
     lastCatalogId = initialPayload.activeCatalogId;
 
@@ -533,8 +788,15 @@ export function activate(context: vscode.ExtensionContext): void {
     );
 
     panel.webview.html = buildWebviewHtml(panel.webview, context.extensionUri, initialPayload);
+    panel.webview.onDidReceiveMessage((msg) => {
+      if (msg && msg.type === 'switch-mode') {
+        preferredMode = msg.mode as PreviewMode;
+        pushUpdate(lastActiveUri, true);
+      }
+    });
     panel.onDidDispose(() => {
       panel = undefined;
+      preferredMode = undefined;
     });
   });
 
@@ -552,6 +814,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
   const onActiveEditor = vscode.window.onDidChangeActiveTextEditor((editor) => {
     if (!panel || !editor || editor.document.uri.scheme !== 'file') return;
+    preferredMode = undefined;
     pushUpdate(editor.document.uri, true);
   });
 

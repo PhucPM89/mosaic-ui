@@ -6,14 +6,14 @@ Thư viện React 18/19 UI mã nguồn mở dành cho kỷ nguyên AI Agent: cà
 
 ## Live Visual Preview Without Starting a Server / Xem trực quan sống không cần mở server
 
-1. **Live IDE Preview Extension (chỉnh `.tsx` / `.css` cập nhật trực tiếp trong VS Code / Antigravity / Cursor):**
-   - Cài đặt extension nội bộ đi kèm ngay trong repo: [tools/vscode-mosaic/mosaic-ui-preview-1.0.0.vsix](tools/vscode-mosaic/mosaic-ui-preview-1.0.0.vsix)
+1. **Live IDE Preview Extension (chỉnh `.tsx` / `.css` cập nhật trực tiếp trong VS Code / Antigravity / Cursor — chạy được cả ở repo consumer lẫn component mới):**
+   - Cài đặt extension nội bộ đi kèm ngay trong repo: [tools/vscode-mosaic/mosaic-ui-preview-1.5.0.vsix](tools/vscode-mosaic/mosaic-ui-preview-1.5.0.vsix)
      ```sh
-     code --install-extension tools/vscode-mosaic/mosaic-ui-preview-1.0.0.vsix
+     code --install-extension tools/vscode-mosaic/mosaic-ui-preview-1.5.0.vsix
      ```
      *(Hoặc mở Extensions -> `...` -> `Install from VSIX...` và chọn file `.vsix` trên).*
-   - Mở bất kỳ component nào (`src/components/ui/Button.tsx`, `tokens.css`, `ui.css`...) và bấm biểu tượng con mắt ở góc trên bên phải trình soạn thảo (hoặc nhấn `Ctrl+Shift+M` / `Cmd+Shift+M`).
-   - Extension biên dịch JSX/TSX bằng Sucrase trong bộ nhớ và bơm CSS qua Webview `postMessage` — **không mở port server**, sửa tới đâu preview sống cập nhật tới đó.
+   - Hỗ trợ tự động 3 chế độ không cần server: **Colocated Story (`*.preview.tsx` như [AgentUI.preview.tsx](src/components/ui/AgentUI.preview.tsx))**, **Standalone Auto-Knobs** (tự sinh bảng điều khiển props cho mọi component mới hoặc repo đã `npx mosaic-ui add`), và **Catalog Playground**.
+   - Mở bất kỳ file `.tsx` hoặc `.css` nào và bấm biểu tượng con mắt ở góc trên bên phải trình soạn thảo (hoặc nhấn `Ctrl+Shift+M` / `Cmd+Shift+M`).
 2. **Offline Interactive Workbench (`file://` — không cần server, không cần IDE):**
    - Mở trực tiếp **[docs/workbench-offline.html](docs/workbench-offline.html)** bằng trình duyệt (bấm đúp từ Explorer/Finder). Toàn bộ ứng dụng React tương tác (bấm nút, mở Dialog, DataTable, Token Studio, Song ngữ VI/EN) đã đóng gói IIFE chạy thẳng qua `file://`.
 3. **Static Visual Reference & Screenshots (GitHub & Markdown Preview):**

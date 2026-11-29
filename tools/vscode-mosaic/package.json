@@ -1,8 +1,8 @@
 {
   "name": "mosaic-ui-preview",
   "displayName": "Mosaic UI Live Preview",
-  "description": "Zero-server live interactive React & CSS preview right beside @mosaic/ui .tsx and .css files inside VS Code.",
-  "version": "1.0.0",
+  "description": "Zero-server live interactive React & CSS preview with auto-knobs and *.preview.tsx stories inside VS Code (works in both @mosaic/ui and consumer repos).",
+  "version": "1.5.0",
   "publisher": "mosaic-ui",
   "license": "Apache-2.0",
   "repository": {
@@ -19,6 +19,7 @@
   "main": "./dist/extension.js",
   "activationEvents": [
     "onCommand:mosaicUi.openPreview",
+    "workspaceContains:src/components/ui/ui.css",
     "workspaceContains:src/components/ui/index.ts"
   ],
   "contributes": {

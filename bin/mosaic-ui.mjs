@@ -45,7 +45,13 @@ const sourceTokens = resolve(packageRoot, 'src/styles/tokens.css');
 
 function listModules() {
   return readdirSync(sourceUiDir, { withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith('.tsx') && !entry.name.endsWith('.test.tsx'))
+    .filter(
+      (entry) =>
+        entry.isFile() &&
+        entry.name.endsWith('.tsx') &&
+        !entry.name.endsWith('.test.tsx') &&
+        !entry.name.endsWith('.preview.tsx'),
+    )
     .map((entry) => entry.name.replace(/\.tsx$/, ''));
 }
 

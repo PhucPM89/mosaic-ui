@@ -13,5 +13,5 @@
     "src/components/ui/**/*.ts",
     "src/components/ui/**/*.tsx"
   ],
-  "exclude": ["src/components/ui/__tests__/**"]
+  "exclude": ["src/components/ui/__tests__/**", "src/components/ui/**/*.preview.tsx"]
 }

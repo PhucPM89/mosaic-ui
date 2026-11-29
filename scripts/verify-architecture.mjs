@@ -32,7 +32,7 @@ if (existsSync(stylesDir)) {
 }
 
 for (const file of readdirSync(uiDir)) {
-  if (!file.endsWith('.tsx')) continue;
+  if (!file.endsWith('.tsx') || file.endsWith('.preview.tsx')) continue;
   const full = join(uiDir, file);
   const content = readFileSync(full, 'utf8');
   if (!content.startsWith("'use client';") && !content.startsWith('"use client";')) {
