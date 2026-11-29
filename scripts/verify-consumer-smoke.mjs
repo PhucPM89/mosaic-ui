@@ -123,11 +123,19 @@ export function App() {
     'dist-lib/button.js',
     'dist-lib/data-table.js',
     'dist-lib/agent.js',
+    'dist-lib/actions.js',
+    'dist-lib/inputs.js',
+    'dist-lib/navigation.js',
+    'dist-lib/overlays.js',
+    'dist-lib/feedback.js',
+    'dist-lib/data.js',
+    'dist-lib/layout.js',
     'dist-lib/styles.css',
     'dist-lib/types/lib.d.ts',
     'bin/mosaic-ui.mjs',
     'bin/mosaic-mcp.mjs',
     'mosaic.registry.json',
+    'mosaic.tokens.json',
     'llms.txt',
     'AGENTS.md',
   ];
@@ -164,21 +172,39 @@ export function App() {
   );
   writeFileSync(
     join(npmProj, 'consumer.tsx'),
-    `import { MosaicI18nProvider, TooltipProvider, Dialog, Select } from '@mosaic/ui';
+    `import { MosaicI18nProvider } from '@mosaic/ui';
 import { Button } from '@mosaic/ui/button';
+import { CopyButton } from '@mosaic/ui/actions';
+import { Field, Fieldset, FormErrorSummary, Select, Slider } from '@mosaic/ui/inputs';
+import { Tabs } from '@mosaic/ui/navigation';
+import { Dialog, TooltipProvider } from '@mosaic/ui/overlays';
+import { Alert } from '@mosaic/ui/feedback';
 import { DataTable } from '@mosaic/ui/data-table';
+import { StatCard } from '@mosaic/ui/data';
+import { Stack } from '@mosaic/ui/layout';
 import { StreamingMessage, ToolCallCard } from '@mosaic/ui/agent';
 
 export function ConsumerApp() {
   return (
     <MosaicI18nProvider locale="vi">
       <TooltipProvider>
-        <Button asChild><a href="#ok">Link</a></Button>
-        <Dialog open={false} title="Hi" onClose={() => {}}>Content</Dialog>
-        <Select label="Plan" options={[{ value: 'pro', label: 'Pro' }]} />
-        <DataTable rows={[{ id: '1', name: 'A' }]} getRowKey={(r) => r.id} columns={[{ key: 'name', header: 'Name', render: (r) => r.name }]} />
-        <StreamingMessage role="assistant" content="Ready" markdown />
-        <ToolCallCard toolName="audit_ui_code" status="queued" />
+        <Stack gap={12}>
+          <Button asChild><a href="#ok">Link</a></Button>
+          <CopyButton value="mosaic" />
+          <Fieldset legend="Settings">
+            <Field label="Name" required><input type="text" /></Field>
+            <Select label="Plan" name="plan" options={[{ value: 'pro', label: 'Pro' }]} />
+            <Slider label="Quota" name="quota" defaultValue={50} />
+            <FormErrorSummary errors={[{ fieldId: 'x', message: 'Required' }]} />
+          </Fieldset>
+          <Tabs ariaLabel="Views" activeId="a" onChange={() => {}} items={[{ id: 'a', label: 'A', content: 'A' }]} />
+          <Dialog open={false} title="Hi" onClose={() => {}}>Content</Dialog>
+          <Alert tone="info" title="Ready" />
+          <DataTable rows={[{ id: '1', name: 'A' }]} getRowKey={(r) => r.id} columns={[{ key: 'name', header: 'Name', render: (r) => r.name }]} />
+          <StatCard label="Latency" value="12ms" />
+          <StreamingMessage role="assistant" content="Ready" markdown />
+          <ToolCallCard toolName="audit_ui_code" status="queued" />
+        </Stack>
       </TooltipProvider>
     </MosaicI18nProvider>
   );

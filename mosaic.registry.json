@@ -1,7 +1,7 @@
 {
   "$schema": "https://mosaic-ui.dev/schema/registry.v2.json",
   "name": "@mosaic/ui",
-  "version": "2.2.0",
+  "version": "2.5.0",
   "description": "Agent-native, token-driven React 18/19 UI primitives and bilingual workbench with zero runtime CSS-in-JS.",
   "reactPeer": "^18.0.0 || ^19.0.0",
   "stylesImport": "@mosaic/ui/styles.css",
@@ -15,12 +15,20 @@
     "./button",
     "./data-table",
     "./agent",
+    "./actions",
+    "./inputs",
+    "./navigation",
+    "./overlays",
+    "./feedback",
+    "./data",
+    "./layout",
     "./styles.css",
-    "./styles/*.css"
+    "./styles/*.css",
+    "./tokens.json"
   ],
-  "totalRuntimeExports": 90,
-  "totalTypeExports": 88,
-  "totalAstPrimitives": 90,
+  "totalRuntimeExports": 94,
+  "totalTypeExports": 92,
+  "totalAstPrimitives": 94,
   "tokens": [
     {
       "name": "--font-sans",
@@ -44,39 +52,48 @@
     },
     {
       "name": "--bg-page",
-      "light": "#f5f6f8"
+      "light": "#f5f6f8",
+      "dark": "#0d1117"
     },
     {
       "name": "--bg-surface",
-      "light": "#ffffff"
+      "light": "#ffffff",
+      "dark": "#151b24"
     },
     {
       "name": "--bg-subtle",
-      "light": "#eceff4"
+      "light": "#eceff4",
+      "dark": "#1e2633"
     },
     {
       "name": "--bg-hover",
-      "light": "#e4e8f0"
+      "light": "#e4e8f0",
+      "dark": "#283244"
     },
     {
       "name": "--bg-inverse",
-      "light": "#111827"
+      "light": "#111827",
+      "dark": "#f3f5f8"
     },
     {
       "name": "--text-inverse",
-      "light": "#ffffff"
+      "light": "#ffffff",
+      "dark": "#111827"
     },
     {
       "name": "--bg-code",
-      "light": "#111827"
+      "light": "#111827",
+      "dark": "#0b0f16"
     },
     {
       "name": "--text-code",
-      "light": "#e5e7eb"
+      "light": "#e5e7eb",
+      "dark": "#e5e7eb"
     },
     {
       "name": "--text-code-muted",
-      "light": "#9ca3af"
+      "light": "#9ca3af",
+      "dark": "#9ca7b8"
     },
     {
       "name": "--codeblock-border",
@@ -92,7 +109,8 @@
     },
     {
       "name": "--backdrop-scrim",
-      "light": "rgba(15, 23, 42, 0.5)"
+      "light": "rgba(15, 23, 42, 0.5)",
+      "dark": "rgba(2, 6, 23, 0.72)"
     },
     {
       "name": "--split-divider-on-accent",
@@ -104,103 +122,128 @@
     },
     {
       "name": "--switch-thumb",
-      "light": "#ffffff"
+      "light": "#ffffff",
+      "dark": "#ffffff"
     },
     {
       "name": "--text-primary",
-      "light": "#111827"
+      "light": "#111827",
+      "dark": "#f3f5f8"
     },
     {
       "name": "--text-muted",
-      "light": "#4b5563"
+      "light": "#4b5563",
+      "dark": "#9ca7b8"
     },
     {
       "name": "--text-on-accent",
-      "light": "#ffffff"
+      "light": "#ffffff",
+      "dark": "#ffffff"
     },
     {
       "name": "--text-on-danger",
-      "light": "#ffffff"
+      "light": "#ffffff",
+      "dark": "#111827"
     },
     {
       "name": "--text-on-success",
-      "light": "#ffffff"
+      "light": "#ffffff",
+      "dark": "#052e16"
     },
     {
       "name": "--border-hairline",
-      "light": "#dce1ea"
+      "light": "#dce1ea",
+      "dark": "#2a3444"
     },
     {
       "name": "--border-strong",
-      "light": "#bcc5d4"
+      "light": "#bcc5d4",
+      "dark": "#3c485c"
     },
     {
       "name": "--accent",
-      "light": "#1d4ed8"
+      "light": "#1d4ed8",
+      "dark": "#2563eb"
     },
     {
       "name": "--accent-hover",
-      "light": "#1e40af"
+      "light": "#1e40af",
+      "dark": "#1d4ed8"
     },
     {
       "name": "--accent-soft",
-      "light": "#eef2ff"
+      "light": "#eef2ff",
+      "dark": "rgba(59, 130, 246, 0.16)"
     },
     {
       "name": "--accent-text",
-      "light": "#1e40af"
+      "light": "#1e40af",
+      "dark": "#93c5fd"
     },
     {
       "name": "--success",
-      "light": "#15803d"
+      "light": "#15803d",
+      "dark": "#4ade80"
     },
     {
       "name": "--success-soft",
-      "light": "#ecfdf3"
+      "light": "#ecfdf3",
+      "dark": "rgba(74, 222, 128, 0.14)"
     },
     {
       "name": "--success-border",
-      "light": "#bbf7d0"
+      "light": "#bbf7d0",
+      "dark": "rgba(74, 222, 128, 0.32)"
     },
     {
       "name": "--warning",
-      "light": "#b45309"
+      "light": "#b45309",
+      "dark": "#fbbf24"
     },
     {
       "name": "--warning-soft",
-      "light": "#fffbeb"
+      "light": "#fffbeb",
+      "dark": "rgba(251, 191, 36, 0.14)"
     },
     {
       "name": "--warning-border",
-      "light": "#fde68a"
+      "light": "#fde68a",
+      "dark": "rgba(251, 191, 36, 0.32)"
     },
     {
       "name": "--danger",
-      "light": "#b91c1c"
+      "light": "#b91c1c",
+      "dark": "#f87171"
     },
     {
       "name": "--danger-hover",
-      "light": "#991b1b"
+      "light": "#991b1b",
+      "dark": "#ef4444"
     },
     {
       "name": "--danger-soft",
-      "light": "#fef2f2"
+      "light": "#fef2f2",
+      "dark": "rgba(248, 113, 113, 0.14)"
     },
     {
       "name": "--danger-border",
-      "light": "#fecaca"
+      "light": "#fecaca",
+      "dark": "rgba(248, 113, 113, 0.32)"
     },
     {
       "name": "--info",
-      "light": "#1d4ed8"
+      "light": "#1d4ed8",
+      "dark": "#60a5fa"
     },
     {
       "name": "--info-soft",
-      "light": "#eff6ff"
+      "light": "#eff6ff",
+      "dark": "rgba(96, 165, 250, 0.14)"
     },
     {
       "name": "--info-border",
-      "light": "#bfdbfe"
+      "light": "#bfdbfe",
+      "dark": "rgba(96, 165, 250, 0.32)"
     },
     {
       "name": "--radius-sm",
@@ -220,15 +263,78 @@
     },
     {
       "name": "--shadow-sm",
-      "light": "0 1px 2px rgba(17, 24, 39, 0.06)"
+      "light": "0 1px 2px rgba(17, 24, 39, 0.06)",
+      "dark": "0 1px 2px rgba(0, 0, 0, 0.3)"
     },
     {
       "name": "--shadow-md",
-      "light": "0 10px 28px rgba(17, 24, 39, 0.12)"
+      "light": "0 10px 28px rgba(17, 24, 39, 0.12)",
+      "dark": "0 10px 28px rgba(0, 0, 0, 0.45)"
     },
     {
       "name": "--shadow-lg",
-      "light": "0 20px 44px rgba(17, 24, 39, 0.16)"
+      "light": "0 20px 44px rgba(17, 24, 39, 0.16)",
+      "dark": "0 20px 44px rgba(0, 0, 0, 0.58)"
+    },
+    {
+      "name": "--space-1",
+      "light": "4px"
+    },
+    {
+      "name": "--space-2",
+      "light": "8px"
+    },
+    {
+      "name": "--space-3",
+      "light": "12px"
+    },
+    {
+      "name": "--space-4",
+      "light": "16px"
+    },
+    {
+      "name": "--space-5",
+      "light": "20px"
+    },
+    {
+      "name": "--space-6",
+      "light": "24px"
+    },
+    {
+      "name": "--space-8",
+      "light": "32px"
+    },
+    {
+      "name": "--z-base",
+      "light": "1"
+    },
+    {
+      "name": "--z-sticky",
+      "light": "2"
+    },
+    {
+      "name": "--z-dropdown",
+      "light": "80"
+    },
+    {
+      "name": "--z-popover",
+      "light": "85"
+    },
+    {
+      "name": "--z-hovercard",
+      "light": "86"
+    },
+    {
+      "name": "--z-modal",
+      "light": "90"
+    },
+    {
+      "name": "--z-toast",
+      "light": "95"
+    },
+    {
+      "name": "--z-tooltip",
+      "light": "100"
     },
     {
       "name": "--ease-out",
@@ -244,11 +350,13 @@
     },
     {
       "name": "--focus-ring",
-      "light": "0 0 0 3px rgba(29, 78, 216, 0.28)"
+      "light": "0 0 0 3px rgba(29, 78, 216, 0.28)",
+      "dark": "0 0 0 3px rgba(96, 165, 250, 0.34)"
     },
     {
       "name": "--focus-ring-danger",
-      "light": "0 0 0 3px rgba(185, 28, 28, 0.22)"
+      "light": "0 0 0 3px rgba(185, 28, 28, 0.22)",
+      "dark": "0 0 0 3px rgba(248, 113, 113, 0.28)"
     }
   ],
   "modules": [
@@ -635,6 +743,20 @@
       ]
     },
     {
+      "module": "./Form",
+      "exports": [
+        "Field",
+        "Fieldset",
+        "FormErrorSummary"
+      ],
+      "types": [
+        "FieldProps",
+        "FieldsetProps",
+        "FormErrorItem",
+        "FormErrorSummaryProps"
+      ]
+    },
+    {
       "module": "./core/Portal",
       "exports": [
         "Portal"
@@ -674,6 +796,13 @@
       "types": []
     },
     {
+      "module": "./core/useFormReset",
+      "exports": [
+        "useFormReset"
+      ],
+      "types": []
+    },
+    {
       "module": "./core/overlayStack",
       "exports": [
         "isComposingEvent",
@@ -703,7 +832,8 @@
       "cssSlice": "styles/actions.css",
       "imports": [
         "@mosaic/ui",
-        "@mosaic/ui/button"
+        "@mosaic/ui/button",
+        "@mosaic/ui/actions"
       ],
       "cliCommand": "npx mosaic-ui add Button",
       "supportsRef": true,
@@ -763,7 +893,8 @@
       "cssSlice": "styles/actions.css",
       "imports": [
         "@mosaic/ui",
-        "@mosaic/ui/button"
+        "@mosaic/ui/button",
+        "@mosaic/ui/actions"
       ],
       "cliCommand": "npx mosaic-ui add Button",
       "props": [
@@ -788,7 +919,8 @@
       "cssSlice": "styles/actions.css",
       "imports": [
         "@mosaic/ui",
-        "@mosaic/ui/button"
+        "@mosaic/ui/button",
+        "@mosaic/ui/actions"
       ],
       "cliCommand": "npx mosaic-ui add Button",
       "props": [
@@ -830,7 +962,8 @@
       "cssSlice": "styles/actions.css",
       "imports": [
         "@mosaic/ui",
-        "@mosaic/ui/button"
+        "@mosaic/ui/button",
+        "@mosaic/ui/actions"
       ],
       "cliCommand": "npx mosaic-ui add Button",
       "props": [
@@ -883,7 +1016,8 @@
       "cssSlice": "styles/actions.css",
       "imports": [
         "@mosaic/ui",
-        "@mosaic/ui/button"
+        "@mosaic/ui/button",
+        "@mosaic/ui/actions"
       ],
       "cliCommand": "npx mosaic-ui add Button",
       "props": [
@@ -931,7 +1065,8 @@
       "cssSlice": "styles/actions.css",
       "imports": [
         "@mosaic/ui",
-        "@mosaic/ui/button"
+        "@mosaic/ui/button",
+        "@mosaic/ui/actions"
       ],
       "cliCommand": "npx mosaic-ui add Button",
       "supportsRef": true,
@@ -980,7 +1115,8 @@
       "cssSlice": "styles/actions.css",
       "imports": [
         "@mosaic/ui",
-        "@mosaic/ui/button"
+        "@mosaic/ui/button",
+        "@mosaic/ui/actions"
       ],
       "cliCommand": "npx mosaic-ui add Button",
       "props": [
@@ -1034,7 +1170,8 @@
       "cssSlice": "styles/actions.css",
       "imports": [
         "@mosaic/ui",
-        "@mosaic/ui/button"
+        "@mosaic/ui/button",
+        "@mosaic/ui/actions"
       ],
       "cliCommand": "npx mosaic-ui add Button",
       "supportsRef": true,
@@ -1075,7 +1212,8 @@
       "cssSlice": "styles/actions.css",
       "imports": [
         "@mosaic/ui",
-        "@mosaic/ui/button"
+        "@mosaic/ui/button",
+        "@mosaic/ui/actions"
       ],
       "cliCommand": "npx mosaic-ui add Button",
       "props": [
@@ -1117,7 +1255,8 @@
       "guideId": "segmented-tabs",
       "cssSlice": "styles/navigation.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/navigation"
       ],
       "cliCommand": "npx mosaic-ui add SegmentedControl",
       "props": [
@@ -1164,7 +1303,8 @@
       "guideId": "segmented-tabs",
       "cssSlice": "styles/navigation.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/navigation"
       ],
       "cliCommand": "npx mosaic-ui add Tabs",
       "props": [
@@ -1199,9 +1339,11 @@
       "guideId": "text-field",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/inputs"
       ],
       "cliCommand": "npx mosaic-ui add TextField",
+      "supportsRef": true,
       "props": [
         {
           "name": "label",
@@ -1283,7 +1425,8 @@
       "guideId": "text-field",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/inputs"
       ],
       "cliCommand": "npx mosaic-ui add TextField",
       "supportsRef": true,
@@ -1333,7 +1476,8 @@
       "guideId": "text-field",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/inputs"
       ],
       "cliCommand": "npx mosaic-ui add TextField",
       "supportsRef": true,
@@ -1399,14 +1543,21 @@
       "guideId": "extra-inputs",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/inputs"
       ],
       "cliCommand": "npx mosaic-ui add ExtraInputs",
+      "supportsRef": true,
       "props": [
         {
           "name": "label",
           "type": "string",
           "required": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
         },
         {
           "name": "value",
@@ -1440,7 +1591,8 @@
       "guideId": "extra-inputs",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/inputs"
       ],
       "cliCommand": "npx mosaic-ui add ExtraInputs",
       "props": [
@@ -1474,12 +1626,19 @@
       "guideId": "extra-inputs",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/inputs"
       ],
       "cliCommand": "npx mosaic-ui add ExtraInputs",
+      "supportsRef": true,
       "props": [
         {
           "name": "label",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "name",
           "type": "string",
           "required": false
         },
@@ -1524,14 +1683,21 @@
       "guideId": "extra-inputs",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/inputs"
       ],
       "cliCommand": "npx mosaic-ui add ExtraInputs",
+      "supportsRef": true,
       "props": [
         {
           "name": "label",
           "type": "string",
           "required": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
         },
         {
           "name": "value",
@@ -1565,9 +1731,11 @@
       "guideId": "select",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/inputs"
       ],
       "cliCommand": "npx mosaic-ui add Select",
+      "supportsRef": true,
       "props": [
         {
           "name": "label",
@@ -1638,9 +1806,11 @@
       "guideId": "combobox",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/inputs"
       ],
       "cliCommand": "npx mosaic-ui add Combobox",
+      "supportsRef": true,
       "props": [
         {
           "name": "label",
@@ -1699,7 +1869,8 @@
       "guideId": "date-picker",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/inputs"
       ],
       "cliCommand": "npx mosaic-ui add DatePicker",
       "props": [
@@ -1766,9 +1937,11 @@
       "guideId": "date-picker",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/inputs"
       ],
       "cliCommand": "npx mosaic-ui add DatePicker",
+      "supportsRef": true,
       "props": [
         {
           "name": "label",
@@ -1844,9 +2017,11 @@
       "guideId": "extra-inputs",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/inputs"
       ],
       "cliCommand": "npx mosaic-ui add TimePicker",
+      "supportsRef": true,
       "props": [
         {
           "name": "label",
@@ -1902,7 +2077,8 @@
       "guideId": "file-dropzone",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/inputs"
       ],
       "cliCommand": "npx mosaic-ui add FileDropzone",
       "props": [
@@ -1959,14 +2135,21 @@
       "guideId": "pin-input",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/inputs"
       ],
       "cliCommand": "npx mosaic-ui add PinInput",
+      "supportsRef": true,
       "props": [
         {
           "name": "label",
           "type": "string",
           "required": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
         },
         {
           "name": "length",
@@ -2022,14 +2205,26 @@
       "guideId": "selection-controls",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/inputs"
       ],
       "cliCommand": "npx mosaic-ui add SelectionControls",
+      "supportsRef": true,
       "props": [
         {
           "name": "label",
           "type": "string",
           "required": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": false
         },
         {
           "name": "ariaLabel",
@@ -2073,9 +2268,11 @@
       "guideId": "selection-controls",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/inputs"
       ],
       "cliCommand": "npx mosaic-ui add SelectionControls",
+      "supportsRef": true,
       "props": [
         {
           "name": "name",
@@ -2113,14 +2310,26 @@
       "guideId": "selection-controls",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/inputs"
       ],
       "cliCommand": "npx mosaic-ui add SelectionControls",
+      "supportsRef": true,
       "props": [
         {
           "name": "label",
           "type": "string",
           "required": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "required": false
         },
         {
           "name": "description",
@@ -2153,14 +2362,21 @@
       "guideId": "slider",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/inputs"
       ],
       "cliCommand": "npx mosaic-ui add Slider",
+      "supportsRef": true,
       "props": [
         {
           "name": "label",
           "type": "string",
           "required": true
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false
         },
         {
           "name": "value",
@@ -2218,7 +2434,8 @@
       "guideId": "stepper",
       "cssSlice": "styles/navigation.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/navigation"
       ],
       "cliCommand": "npx mosaic-ui add Stepper",
       "props": [
@@ -2248,7 +2465,8 @@
       "guideId": "dialog",
       "cssSlice": "styles/overlays.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/overlays"
       ],
       "cliCommand": "npx mosaic-ui add Dialog",
       "props": [
@@ -2293,7 +2511,8 @@
       "guideId": "context-confirm",
       "cssSlice": "styles/overlays.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/overlays"
       ],
       "cliCommand": "npx mosaic-ui add ConfirmDialog",
       "props": [
@@ -2312,7 +2531,8 @@
       "guideId": "context-confirm",
       "cssSlice": "styles/overlays.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/overlays"
       ],
       "cliCommand": "npx mosaic-ui add ConfirmDialog",
       "example": "const confirm = useConfirm();\nconst ok = await confirm({\n  title: 'Delete production token?',\n  tone: 'destructive',\n});"
@@ -2324,7 +2544,8 @@
       "guideId": "dropdown-menu",
       "cssSlice": "styles/overlays.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/overlays"
       ],
       "cliCommand": "npx mosaic-ui add DropdownMenu",
       "props": [
@@ -2360,7 +2581,8 @@
       "guideId": "context-confirm",
       "cssSlice": "styles/overlays.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/overlays"
       ],
       "cliCommand": "npx mosaic-ui add ContextMenu",
       "props": [
@@ -2384,7 +2606,8 @@
       "guideId": "feedback",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Feedback",
       "props": [
@@ -2424,7 +2647,8 @@
       "guideId": "feedback",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Feedback",
       "props": [
@@ -2459,7 +2683,8 @@
       "guideId": "feedback",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Feedback",
       "props": [
@@ -2478,7 +2703,8 @@
       "guideId": "feedback",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Feedback",
       "example": "import { Alert, useToast } from '@mosaic/ui';\n\n<Alert\n  tone=\"{tone}\"\n  title=\"{messages[tone].title}\"\n  description=\"{messages[tone].description}\"\n/>"
@@ -2491,7 +2717,8 @@
       "cssSlice": "styles/data.css",
       "imports": [
         "@mosaic/ui",
-        "@mosaic/ui/data-table"
+        "@mosaic/ui/data-table",
+        "@mosaic/ui/data"
       ],
       "cliCommand": "npx mosaic-ui add DataTable",
       "props": [
@@ -2656,7 +2883,8 @@
       "cssSlice": "styles/data.css",
       "imports": [
         "@mosaic/ui",
-        "@mosaic/ui/data-table"
+        "@mosaic/ui/data-table",
+        "@mosaic/ui/data"
       ],
       "cliCommand": "npx mosaic-ui add DataTable",
       "example": "import { DataTable } from '@mosaic/ui';\n\n<DataTable\n  rows={rows}\n  columns={columns}\n  getRowKey={(row) => row.id}\n/>"
@@ -2668,7 +2896,8 @@
       "guideId": "overlay",
       "cssSlice": "styles/overlays.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/overlays"
       ],
       "cliCommand": "npx mosaic-ui add Overlay",
       "props": [
@@ -2698,7 +2927,8 @@
       "guideId": "overlay",
       "cssSlice": "styles/overlays.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/overlays"
       ],
       "cliCommand": "npx mosaic-ui add Overlay",
       "props": [
@@ -2727,7 +2957,8 @@
       "guideId": "overlay",
       "cssSlice": "styles/overlays.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/overlays"
       ],
       "cliCommand": "npx mosaic-ui add Overlay",
       "props": [
@@ -2756,7 +2987,8 @@
       "guideId": "overlay",
       "cssSlice": "styles/overlays.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/overlays"
       ],
       "cliCommand": "npx mosaic-ui add Overlay",
       "props": [
@@ -2787,7 +3019,8 @@
       "guideId": "disclosure",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Disclosure",
       "props": [
@@ -2818,7 +3051,8 @@
       "guideId": "disclosure",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Disclosure",
       "props": [
@@ -2848,7 +3082,8 @@
       "guideId": "disclosure",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Disclosure",
       "props": [
@@ -2884,7 +3119,8 @@
       "guideId": "disclosure",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Disclosure",
       "props": [
@@ -2910,7 +3146,8 @@
       "guideId": "disclosure",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Disclosure",
       "props": [
@@ -2935,7 +3172,8 @@
       "guideId": "pagination",
       "cssSlice": "styles/navigation.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/navigation"
       ],
       "cliCommand": "npx mosaic-ui add Pagination",
       "props": [
@@ -2955,7 +3193,8 @@
       "guideId": "pagination",
       "cssSlice": "styles/navigation.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/navigation"
       ],
       "cliCommand": "npx mosaic-ui add Pagination",
       "props": [
@@ -2990,7 +3229,8 @@
       "guideId": "avatar-tag",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Avatar",
       "props": [
@@ -3020,7 +3260,8 @@
       "guideId": "avatar-tag",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Avatar",
       "props": [
@@ -3039,7 +3280,8 @@
       "guideId": "avatar-tag",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Avatar",
       "props": [
@@ -3063,7 +3305,8 @@
       "guideId": "command-palette",
       "cssSlice": "styles/overlays.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/overlays"
       ],
       "cliCommand": "npx mosaic-ui add CommandPalette",
       "props": [
@@ -3099,7 +3342,8 @@
       "guideId": "tree-split",
       "cssSlice": "styles/data.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/data"
       ],
       "cliCommand": "npx mosaic-ui add TreeView",
       "props": [
@@ -3146,7 +3390,8 @@
       "guideId": "tree-split",
       "cssSlice": "styles/data.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/data"
       ],
       "cliCommand": "npx mosaic-ui add ResizableSplit",
       "props": [
@@ -3204,7 +3449,8 @@
       "guideId": "data-viz",
       "cssSlice": "styles/data.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/data"
       ],
       "cliCommand": "npx mosaic-ui add DataVisualization",
       "props": [
@@ -3223,7 +3469,8 @@
       "guideId": "data-viz",
       "cssSlice": "styles/data.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/data"
       ],
       "cliCommand": "npx mosaic-ui add DataVisualization",
       "props": [
@@ -3247,7 +3494,8 @@
       "guideId": "data-viz",
       "cssSlice": "styles/data.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/data"
       ],
       "cliCommand": "npx mosaic-ui add DataVisualization",
       "props": [
@@ -3266,7 +3514,8 @@
       "guideId": "data-viz",
       "cssSlice": "styles/data.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/data"
       ],
       "cliCommand": "npx mosaic-ui add DataVisualization",
       "props": [
@@ -3306,7 +3555,8 @@
       "guideId": "data-viz",
       "cssSlice": "styles/data.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/data"
       ],
       "cliCommand": "npx mosaic-ui add DataVisualization",
       "props": [
@@ -3325,7 +3575,8 @@
       "guideId": "layout-typography",
       "cssSlice": "styles/productivity.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/layout"
       ],
       "cliCommand": "npx mosaic-ui add Layout",
       "props": [
@@ -3350,7 +3601,8 @@
       "guideId": "layout-typography",
       "cssSlice": "styles/productivity.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/layout"
       ],
       "cliCommand": "npx mosaic-ui add Layout",
       "props": [
@@ -3384,7 +3636,8 @@
       "guideId": "layout-typography",
       "cssSlice": "styles/productivity.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/layout"
       ],
       "cliCommand": "npx mosaic-ui add Layout",
       "props": [
@@ -3420,7 +3673,8 @@
       "guideId": "layout-typography",
       "cssSlice": "styles/productivity.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/layout"
       ],
       "cliCommand": "npx mosaic-ui add Layout",
       "props": [
@@ -3445,7 +3699,8 @@
       "guideId": "layout-typography",
       "cssSlice": "styles/productivity.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/layout"
       ],
       "cliCommand": "npx mosaic-ui add Layout",
       "description": "Vertical or horizontal flex stack with consistent gap spacing.\nEN: Replaces ad-hoc flex wrapper divs with a predictable alignment primitive.\nVI: Khối xếp dọc hoặc ngang chuẩn hóa khoảng cách gap và căn chỉnh.",
@@ -3501,7 +3756,8 @@
       "guideId": "layout-typography",
       "cssSlice": "styles/productivity.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/layout"
       ],
       "cliCommand": "npx mosaic-ui add Typography",
       "props": [
@@ -3525,7 +3781,8 @@
       "guideId": "layout-typography",
       "cssSlice": "styles/productivity.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/layout"
       ],
       "cliCommand": "npx mosaic-ui add Typography",
       "props": [
@@ -3550,7 +3807,8 @@
       "guideId": "layout-typography",
       "cssSlice": "styles/productivity.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/layout"
       ],
       "cliCommand": "npx mosaic-ui add Typography",
       "props": [
@@ -3569,7 +3827,8 @@
       "guideId": "layout-typography",
       "cssSlice": "styles/productivity.css",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/layout"
       ],
       "cliCommand": "npx mosaic-ui add Typography",
       "props": [
@@ -3834,11 +4093,125 @@
       "example": "import { FilterBuilder, ToolCallCard, StreamingMessage, DiffViewer, PromptComposer } from '@mosaic/ui';\n\n<ToolCallCard toolName=\"run_a11y_audit\" status=\"queued\" requiresApproval onApprove={approve} />\n<StreamingMessage role=\"assistant\" reasoning=\"...\" content=\"...\" />"
     },
     {
+      "name": "Field",
+      "kind": "component",
+      "sourcePath": "src/components/ui/Form.tsx",
+      "cssSlice": "styles/inputs.css",
+      "imports": [
+        "@mosaic/ui",
+        "@mosaic/ui/inputs"
+      ],
+      "cliCommand": "npx mosaic-ui add Form",
+      "description": "Accessible form field wrapper that automatically wires `id`, `aria-describedby`,\n`aria-invalid`, and `aria-required` onto a single child control (works cleanly with\nReact Hook Form, Zod, and React 19 `useActionState`).",
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "htmlFor",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "error",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "required": false,
+          "defaultValue": "false"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "defaultValue": "false"
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "Fieldset",
+      "kind": "component",
+      "sourcePath": "src/components/ui/Form.tsx",
+      "cssSlice": "styles/inputs.css",
+      "imports": [
+        "@mosaic/ui",
+        "@mosaic/ui/inputs"
+      ],
+      "cliCommand": "npx mosaic-ui add Form",
+      "supportsRef": true,
+      "description": "Semantic `<fieldset>` + `<legend>` container for grouping related form fields and radio/checkbox sets.",
+      "inherits": [
+        "FieldsetHTMLAttributes<HTMLFieldSetElement>"
+      ],
+      "props": [
+        {
+          "name": "legend",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "description",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "children",
+          "type": "ReactNode",
+          "required": true
+        }
+      ]
+    },
+    {
+      "name": "FormErrorSummary",
+      "kind": "component",
+      "sourcePath": "src/components/ui/Form.tsx",
+      "cssSlice": "styles/inputs.css",
+      "imports": [
+        "@mosaic/ui",
+        "@mosaic/ui/inputs"
+      ],
+      "cliCommand": "npx mosaic-ui add Form",
+      "supportsRef": true,
+      "description": "Accessible error summary banner (`role=\"alert\"`) that lists validation issues and\njumps focus directly to the offending field when clicked.",
+      "inherits": [
+        "HTMLAttributes<HTMLDivElement>"
+      ],
+      "props": [
+        {
+          "name": "title",
+          "type": "string",
+          "required": false
+        },
+        {
+          "name": "errors",
+          "type": "readonly FormErrorItem[]",
+          "required": false,
+          "defaultValue": "[]"
+        }
+      ]
+    },
+    {
       "name": "Portal",
       "kind": "component",
       "sourcePath": "src/components/ui/core/Portal.tsx",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/overlays"
       ],
       "cliCommand": "npx mosaic-ui add Portal",
       "props": [
@@ -3855,7 +4228,8 @@
       "sourcePath": "src/components/ui/core/Slot.tsx",
       "imports": [
         "@mosaic/ui",
-        "@mosaic/ui/button"
+        "@mosaic/ui/button",
+        "@mosaic/ui/actions"
       ],
       "cliCommand": "npx mosaic-ui add Slot",
       "supportsRef": true,
@@ -3935,6 +4309,16 @@
       ]
     },
     {
+      "name": "useFormReset",
+      "kind": "hook",
+      "sourcePath": "src/components/ui/core/useFormReset.ts",
+      "imports": [
+        "@mosaic/ui",
+        "@mosaic/ui/inputs"
+      ],
+      "description": "Listens for native HTML `<form>` `reset` events on the nearest ancestor form\nso custom controlled/uncontrolled inputs restore their initial default value."
+    },
+    {
       "name": "isComposingEvent",
       "kind": "utility",
       "sourcePath": "src/components/ui/core/overlayStack.ts",
@@ -3947,7 +4331,8 @@
       "kind": "hook",
       "sourcePath": "src/components/ui/core/overlayStack.ts",
       "imports": [
-        "@mosaic/ui"
+        "@mosaic/ui",
+        "@mosaic/ui/overlays"
       ]
     },
     {

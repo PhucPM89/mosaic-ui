@@ -27,6 +27,9 @@ function checkCssPurity(filePath) {
     ) {
       failures.push(`${rel}:${idx + 1} uses physical directional CSS (use logical inline-start/end for RTL)`);
     }
+    if (/\bz-index\s*:\s*\d+/.test(line)) {
+      failures.push(`${rel}:${idx + 1} uses hardcoded numeric z-index (consume --z-* tokens from tokens.css)`);
+    }
   });
 }
 
@@ -52,7 +55,19 @@ for (const file of readdirSync(uiDir)) {
 
 const distLibDir = resolve(rootDir, 'dist-lib');
 if (existsSync(distLibDir)) {
-  for (const bundle of ['mosaic-ui.js', 'button.js', 'data-table.js', 'agent.js']) {
+  for (const bundle of [
+    'mosaic-ui.js',
+    'button.js',
+    'data-table.js',
+    'agent.js',
+    'actions.js',
+    'inputs.js',
+    'navigation.js',
+    'overlays.js',
+    'feedback.js',
+    'data.js',
+    'layout.js',
+  ]) {
     const p = join(distLibDir, bundle);
     if (!existsSync(p)) {
       failures.push(`Missing dist-lib/${bundle}`);
@@ -78,4 +93,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log('Architecture gate OK: 0 hardcoded colors in UI CSS, 0 transition:all, RSC "use client" verified, 0 workbench leaks.');
+console.log('Architecture gate OK: 0 hardcoded colors, 0 transition:all, 0 physical RTL CSS, 0 hardcoded z-index, RSC "use client" verified, 0 workbench leaks.');

@@ -232,6 +232,22 @@ export const COMPONENT_FIXTURE_PRESETS: Record<string, SmartFixtureSpec> = {
     defaultProps: { label: 'Upload assets', accept: '.png,.svg', files: [] },
   },
   PinInput: { defaultProps: { label: 'Verification code', length: 6 } },
+  Field: {
+    defaultChildren: 'Field control',
+    defaultProps: { label: 'Workspace slug', description: 'Lowercase letters and hyphens', required: true },
+  },
+  Fieldset: {
+    defaultChildren: 'Grouped form fields',
+    defaultProps: { legend: 'Deployment settings', description: 'Configure target regions' },
+  },
+  FormErrorSummary: {
+    defaultProps: {
+      errors: [
+        { fieldId: 'email', label: 'Email', message: 'Enter a valid work email address' },
+        { fieldId: 'region', label: 'Region', message: 'Choose a primary deployment region' },
+      ],
+    },
+  },
   Stepper: {
     defaultProps: {
       activeIndex: 1,

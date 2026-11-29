@@ -71,6 +71,25 @@
     --shadow-md: 0 10px 28px rgba(17, 24, 39, 0.12);
     --shadow-lg: 0 20px 44px rgba(17, 24, 39, 0.16);
 
+    /* Spacing scale (4px architectural grid) */
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --space-6: 24px;
+    --space-8: 32px;
+
+    /* Elevation / Z-Index stacking scale */
+    --z-base: 1;
+    --z-sticky: 2;
+    --z-dropdown: 80;
+    --z-popover: 85;
+    --z-hovercard: 86;
+    --z-modal: 90;
+    --z-toast: 95;
+    --z-tooltip: 100;
+
     /* Motion */
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --dur-fast: 150ms;

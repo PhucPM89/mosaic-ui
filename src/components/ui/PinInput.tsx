@@ -1,10 +1,13 @@
 'use client';
-import { useId, useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
+import { forwardRef, useId, useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { isComposingEvent } from './core/overlayStack';
 import { useControllableState } from './core/useControllableState';
+import { useFormReset } from './core/useFormReset';
+import { mergeRefs } from './core/mergeRefs';
 
 export interface PinInputProps {
   label: string;
+  name?: string;
   length?: number;
   value?: string;
   defaultValue?: string;
@@ -15,24 +18,32 @@ export interface PinInputProps {
   disabled?: boolean;
 }
 
-export function PinInput({
-  label,
-  length = 6,
-  value,
-  defaultValue = '',
-  onChange,
-  onComplete,
-  masked = false,
-  error,
-  disabled = false,
-}: PinInputProps) {
+export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(function PinInput(
+  {
+    label,
+    name,
+    length = 6,
+    value,
+    defaultValue = '',
+    onChange,
+    onComplete,
+    masked = false,
+    error,
+    disabled = false,
+  },
+  ref
+) {
+  const initialRef = useRef(defaultValue);
   const [current, setCurrent] = useControllableState({
     value,
     defaultValue,
     onChange,
   });
+  const wrapRef = useRef<HTMLDivElement>(null);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const baseId = useId();
+
+  useFormReset(wrapRef, () => setCurrent(initialRef.current));
 
   const chars = Array.from({ length }, (_, idx) => current[idx] ?? '');
 
@@ -91,17 +102,24 @@ export function PinInput({
   };
 
   return (
-    <div className="ui-field">
+    <div ref={wrapRef} className="ui-field">
       <label htmlFor={`${baseId}-0`} className="ui-field__label">
         {label}
       </label>
+      {name && <input type="hidden" name={name} value={current} />}
       <div className="ui-pin-group" role="group" aria-label={label}>
         {chars.map((char, idx) => (
           <input
             key={idx}
-            ref={(el) => {
-              inputRefs.current[idx] = el;
-            }}
+            ref={
+              idx === 0
+                ? mergeRefs((el) => {
+                    inputRefs.current[0] = el;
+                  }, ref)
+                : (el) => {
+                    inputRefs.current[idx] = el;
+                  }
+            }
             id={`${baseId}-${idx}`}
             type={masked ? 'password' : 'text'}
             inputMode="numeric"
@@ -121,4 +139,4 @@ export function PinInput({
       {error && <span className="ui-field__error">{error}</span>}
     </div>
   );
-}
+});

@@ -1,5 +1,6 @@
 'use client';
 import {
+  forwardRef,
   useEffect,
   useId,
   useMemo,
@@ -14,6 +15,8 @@ import { isComposingEvent, useOverlayEscape } from './core/overlayStack';
 import { useControllableState } from './core/useControllableState';
 import { useFloatingPosition } from './core/useFloatingPosition';
 import { useMosaicLocale } from './core/i18n';
+import { useFormReset } from './core/useFormReset';
+import { mergeRefs } from './core/mergeRefs';
 
 export interface ComboboxOption {
   value: string;
@@ -33,18 +36,22 @@ export interface ComboboxProps {
   disabled?: boolean;
 }
 
-export function Combobox({
-  label,
-  name,
-  options,
-  value,
-  defaultValue = [],
-  onChange,
-  onCreateOption,
-  placeholder,
-  disabled = false,
-}: ComboboxProps) {
+export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Combobox(
+  {
+    label,
+    name,
+    options,
+    value,
+    defaultValue = [],
+    onChange,
+    onCreateOption,
+    placeholder,
+    disabled = false,
+  },
+  ref
+) {
   const { messages } = useMosaicLocale();
+  const initialRef = useRef<string[]>(defaultValue);
   const resolvedPlaceholder = placeholder ?? messages.searchOrSelect;
   const [selected, setSelected] = useControllableState<string[]>({
     value,
@@ -61,6 +68,11 @@ export function Combobox({
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const inputId = useId();
   const listboxId = useId();
+
+  useFormReset(wrapRef, () => {
+    setSelected(initialRef.current);
+    setQuery('');
+  });
 
   const coords = useFloatingPosition(wrapRef, menuRef, open, 'bottom-start', 6);
 
@@ -232,7 +244,7 @@ export function Combobox({
             );
           })}
           <input
-            ref={inputRef}
+            ref={mergeRefs(inputRef, ref)}
             id={inputId}
             type="text"
             role="combobox"
@@ -335,4 +347,4 @@ export function Combobox({
       )}
     </div>
   );
-}
+});

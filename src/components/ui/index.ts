@@ -157,6 +157,15 @@ export {
   type ToolCallCardProps,
   type ToolCallStatus,
 } from './AgentUI';
+export {
+  Field,
+  Fieldset,
+  FormErrorSummary,
+  type FieldProps,
+  type FieldsetProps,
+  type FormErrorItem,
+  type FormErrorSummaryProps,
+} from './Form';
 export { Portal, type PortalProps } from './core/Portal';
 export { Slot, type SlotProps } from './core/Slot';
 export {
@@ -169,6 +178,7 @@ export {
   type MosaicMessages,
 } from './core/i18n';
 export { useControllableState } from './core/useControllableState';
+export { useFormReset } from './core/useFormReset';
 export { isComposingEvent, useOverlayEscape } from './core/overlayStack';
 export {
   useClipboard,

@@ -1,11 +1,13 @@
 'use client';
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { forwardRef, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { Portal } from './core/Portal';
 import { useOverlayEscape } from './core/overlayStack';
 import { useControllableState } from './core/useControllableState';
 import { useFloatingPosition } from './core/useFloatingPosition';
 import { useMosaicLocale } from './core/i18n';
+import { useFormReset } from './core/useFormReset';
+import { mergeRefs } from './core/mergeRefs';
 
 export interface DateRange {
   start: Date | null;
@@ -364,23 +366,28 @@ export interface DatePickerProps {
   disabled?: boolean;
 }
 
-export function DatePicker({
-  label,
-  name,
-  mode = 'single',
-  locale: localeProp,
-  value,
-  defaultValue = null,
-  onChange,
-  rangeValue,
-  defaultRangeValue = { start: null, end: null },
-  onRangeChange,
-  placeholder,
-  disabled = false,
-}: DatePickerProps) {
+export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(function DatePicker(
+  {
+    label,
+    name,
+    mode = 'single',
+    locale: localeProp,
+    value,
+    defaultValue = null,
+    onChange,
+    rangeValue,
+    defaultRangeValue = { start: null, end: null },
+    onRangeChange,
+    placeholder,
+    disabled = false,
+  },
+  ref
+) {
   const { locale: ctxLocale, messages } = useMosaicLocale();
   const resolvedPlaceholder = placeholder ?? messages.selectDate;
   const locale = localeProp ?? (ctxLocale === 'vi' ? 'vi-VN' : 'en-US');
+  const initialSingleRef = useRef<Date | null>(defaultValue);
+  const initialRangeRef = useRef<DateRange>(defaultRangeValue);
   const [open, setOpen] = useState(false);
   const [single, setSingle] = useControllableState<Date | null>({
     value,
@@ -398,6 +405,11 @@ export function DatePicker({
   const popRef = useRef<HTMLDivElement>(null);
   const triggerId = useId();
   const coords = useFloatingPosition(wrapRef, popRef, open, 'bottom-start', 6);
+
+  useFormReset(wrapRef, () => {
+    setSingle(initialSingleRef.current);
+    setRange(initialRangeRef.current);
+  });
 
   useOverlayEscape(open, () => {
     setOpen(false);
@@ -455,7 +467,7 @@ export function DatePicker({
         className={`ui-datepicker-field ${disabled ? 'ui-field__control--disabled' : ''}`.trim()}
       >
         <button
-          ref={triggerRef}
+          ref={mergeRefs(triggerRef, ref)}
           id={triggerId}
           type="button"
           disabled={disabled}
@@ -521,4 +533,4 @@ export function DatePicker({
       )}
     </div>
   );
-}
+});

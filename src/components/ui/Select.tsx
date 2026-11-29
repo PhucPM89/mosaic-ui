@@ -1,11 +1,23 @@
 'use client';
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import {
+  forwardRef,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactElement,
+  type Ref,
+} from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { Portal } from './core/Portal';
 import { isComposingEvent, useOverlayEscape } from './core/overlayStack';
 import { useControllableState } from './core/useControllableState';
 import { useFloatingPosition } from './core/useFloatingPosition';
 import { useMosaicLocale } from './core/i18n';
+import { useFormReset } from './core/useFormReset';
+import { mergeRefs } from './core/mergeRefs';
 
 export interface SelectOption<T extends string = string> {
   value: T;
@@ -28,20 +40,24 @@ export interface SelectProps<T extends string = string> {
   error?: string;
 }
 
-export function Select<T extends string = string>({
-  label,
-  name,
-  ariaLabel,
-  options = [],
-  value,
-  defaultValue = '',
-  onChange,
-  placeholder,
-  searchable = false,
-  disabled = false,
-  error,
-}: SelectProps<T>) {
+function SelectInner<T extends string = string>(
+  {
+    label,
+    name,
+    ariaLabel,
+    options = [],
+    value,
+    defaultValue = '',
+    onChange,
+    placeholder,
+    searchable = false,
+    disabled = false,
+    error,
+  }: SelectProps<T>,
+  ref: Ref<HTMLButtonElement>
+) {
   const { messages } = useMosaicLocale();
+  const initialRef = useRef<T | ''>(defaultValue);
   const resolvedPlaceholder = placeholder ?? messages.chooseOption;
   const [currentValue, setCurrentValue] = useControllableState<T | ''>({
     value,
@@ -59,6 +75,11 @@ export function Select<T extends string = string>({
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const typeaheadRef = useRef('');
   const typeaheadTimerRef = useRef<number | null>(null);
+
+  useFormReset(triggerRef, () => {
+    setCurrentValue(initialRef.current);
+    setQuery('');
+  });
   const triggerId = useId();
   const listboxId = useId();
 
@@ -190,7 +211,7 @@ export function Select<T extends string = string>({
       {name && <input type="hidden" name={name} value={currentValue} />}
       <div className="ui-select" onKeyDown={handleKeyDown}>
         <button
-          ref={triggerRef}
+          ref={mergeRefs(triggerRef, ref)}
           id={triggerId}
           type="button"
           disabled={disabled}
@@ -292,3 +313,7 @@ export function Select<T extends string = string>({
     </div>
   );
 }
+
+export const Select = forwardRef(SelectInner) as <T extends string = string>(
+  props: SelectProps<T> & { ref?: Ref<HTMLButtonElement> }
+) => ReactElement;

@@ -1,11 +1,13 @@
 'use client';
-import { useEffect, useId, useRef, useState } from 'react';
+import { forwardRef, useEffect, useId, useRef, useState } from 'react';
 import { Clock } from 'lucide-react';
 import { Portal } from './core/Portal';
 import { useOverlayEscape } from './core/overlayStack';
 import { useControllableState } from './core/useControllableState';
 import { useFloatingPosition } from './core/useFloatingPosition';
 import { useMosaicLocale } from './core/i18n';
+import { useFormReset } from './core/useFormReset';
+import { mergeRefs } from './core/mergeRefs';
 
 export interface TimePickerProps {
   label: string;
@@ -30,17 +32,21 @@ function formatTimeDisplay(hhmm: string, format: '24h' | '12h'): string {
   return `${String(h12).padStart(2, '0')}:${mStr ?? '00'} ${period}`;
 }
 
-export function TimePicker({
-  label,
-  name,
-  format = '24h',
-  value,
-  defaultValue = '09:30',
-  onChange,
-  minuteStep = 15,
-  disabled = false,
-}: TimePickerProps) {
+export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(function TimePicker(
+  {
+    label,
+    name,
+    format = '24h',
+    value,
+    defaultValue = '09:30',
+    onChange,
+    minuteStep = 15,
+    disabled = false,
+  },
+  ref
+) {
   const { messages } = useMosaicLocale();
+  const initialRef = useRef(defaultValue);
   const [current, setCurrent] = useControllableState({
     value,
     defaultValue,
@@ -53,6 +59,8 @@ export function TimePicker({
   const activeMinRef = useRef<HTMLButtonElement | null>(null);
   const id = useId();
   const coords = useFloatingPosition(triggerRef, popRef, open, 'bottom-start', 6);
+
+  useFormReset(triggerRef, () => setCurrent(initialRef.current));
 
   const [selHour, selMin] = current.split(':');
   const minutes = Array.from(
@@ -95,7 +103,7 @@ export function TimePicker({
       {name && <input type="hidden" name={name} value={current} />}
       <div className="ui-datepicker-wrap">
         <button
-          ref={triggerRef}
+          ref={mergeRefs(triggerRef, ref)}
           id={id}
           type="button"
           disabled={disabled}
@@ -167,4 +175,4 @@ export function TimePicker({
       </div>
     </div>
   );
-}
+});

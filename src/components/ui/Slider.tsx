@@ -1,10 +1,12 @@
 'use client';
-import { useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { forwardRef, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { useControllableState } from './core/useControllableState';
+import { useFormReset } from './core/useFormReset';
 import { isRtlElement } from './core/rtl';
 
 export interface SliderProps {
   label: string;
+  name?: string;
   value?: number;
   defaultValue?: number;
   onChange?: (value: number) => void;
@@ -15,17 +17,22 @@ export interface SliderProps {
   disabled?: boolean;
 }
 
-export function Slider({
-  label,
-  value,
-  defaultValue = 50,
-  onChange,
-  min = 0,
-  max = 100,
-  step = 1,
-  unit = '',
-  disabled = false,
-}: SliderProps) {
+export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
+  {
+    label,
+    name,
+    value,
+    defaultValue = 50,
+    onChange,
+    min = 0,
+    max = 100,
+    step = 1,
+    unit = '',
+    disabled = false,
+  },
+  ref
+) {
+  const initialRef = useRef(defaultValue);
   const [current, setCurrent] = useControllableState({
     value,
     defaultValue,
@@ -34,6 +41,8 @@ export function Slider({
   const [interacting, setInteracting] = useState(false);
   const trackRef = useRef<HTMLDivElement>(null);
   const labelId = useId();
+
+  useFormReset(trackRef, () => setCurrent(initialRef.current));
 
   const clampAndSnap = (raw: number) => {
     const snapped = Math.round((raw - min) / step) * step + min;
@@ -91,6 +100,7 @@ export function Slider({
 
   return (
     <div className="ui-slider">
+      {name && <input type="hidden" name={name} value={String(current)} />}
       <div className="ui-slider__header">
         <span id={labelId} className="ui-field__label">
           {label}
@@ -111,6 +121,7 @@ export function Slider({
         <div className="ui-slider__rail">
           <div className="ui-slider__fill" style={{ width: `${pct}%` }} />
           <div
+            ref={ref}
             role="slider"
             tabIndex={disabled ? -1 : 0}
             aria-labelledby={labelId}
@@ -135,4 +146,4 @@ export function Slider({
       </div>
     </div>
   );
-}
+});

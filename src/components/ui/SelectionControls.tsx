@@ -1,9 +1,12 @@
 'use client';
-import { useEffect, useId, useRef } from 'react';
+import { forwardRef, useEffect, useId, useRef, type ReactElement, type Ref } from 'react';
 import { Check, Minus } from 'lucide-react';
+import { mergeRefs } from './core/mergeRefs';
 
 export interface CheckboxProps {
   label: string;
+  name?: string;
+  value?: string;
   ariaLabel?: string;
   description?: string;
   checked: boolean;
@@ -12,15 +15,20 @@ export interface CheckboxProps {
   onChange: (checked: boolean) => void;
 }
 
-export function Checkbox({
-  label,
-  ariaLabel,
-  description,
-  checked,
-  indeterminate = false,
-  disabled = false,
-  onChange,
-}: CheckboxProps) {
+export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox(
+  {
+    label,
+    name,
+    value,
+    ariaLabel,
+    description,
+    checked,
+    indeterminate = false,
+    disabled = false,
+    onChange,
+  },
+  ref
+) {
   const inputRef = useRef<HTMLInputElement>(null);
   const id = useId();
 
@@ -38,8 +46,10 @@ export function Checkbox({
       className={`ui-check-row ${disabled ? 'ui-check-row--disabled' : ''}`.trim()}
     >
       <input
-        ref={inputRef}
+        ref={mergeRefs(inputRef, ref)}
         id={id}
+        name={name}
+        value={value}
         type="checkbox"
         aria-label={ariaLabel}
         checked={checked}
@@ -59,23 +69,30 @@ export function Checkbox({
       )}
     </label>
   );
-}
+});
 
 export interface SwitchProps {
   label: string;
+  name?: string;
+  value?: string;
   description?: string;
   checked: boolean;
   disabled?: boolean;
   onChange: (checked: boolean) => void;
 }
 
-export function Switch({
-  label,
-  description,
-  checked,
-  disabled = false,
-  onChange,
-}: SwitchProps) {
+export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
+  {
+    label,
+    name,
+    value,
+    description,
+    checked,
+    disabled = false,
+    onChange,
+  },
+  ref
+) {
   const id = useId();
 
   return (
@@ -84,7 +101,10 @@ export function Switch({
       className={`ui-check-row ${disabled ? 'ui-check-row--disabled' : ''}`.trim()}
     >
       <input
+        ref={ref}
         id={id}
+        name={name}
+        value={value}
         type="checkbox"
         role="switch"
         checked={checked}
@@ -101,7 +121,7 @@ export function Switch({
       </span>
     </label>
   );
-}
+});
 
 export interface RadioOption<T extends string> {
   value: T;
@@ -118,15 +138,18 @@ export interface RadioGroupProps<T extends string> {
   onChange: (value: T) => void;
 }
 
-export function RadioGroup<T extends string>({
-  name,
-  ariaLabel,
-  options = [],
-  value,
-  onChange,
-}: RadioGroupProps<T>) {
+function RadioGroupInner<T extends string>(
+  {
+    name,
+    ariaLabel,
+    options = [],
+    value,
+    onChange,
+  }: RadioGroupProps<T>,
+  ref: Ref<HTMLDivElement>
+) {
   return (
-    <div role="radiogroup" aria-label={ariaLabel} className="ui-radio-group">
+    <div ref={ref} role="radiogroup" aria-label={ariaLabel} className="ui-radio-group">
       {options.map((opt) => {
         const checked = opt.value === value;
         return (
@@ -156,3 +179,7 @@ export function RadioGroup<T extends string>({
     </div>
   );
 }
+
+export const RadioGroup = forwardRef(RadioGroupInner) as <T extends string>(
+  props: RadioGroupProps<T> & { ref?: Ref<HTMLDivElement> }
+) => ReactElement;

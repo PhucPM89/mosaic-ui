@@ -17,7 +17,7 @@ describe('Agent-Native AST Registry v2 & Stdio MCP Server', () => {
     expect(button).toBeDefined();
     expect(button.supportsRef).toBe(true);
     expect(button.cssSlice).toBe('styles/actions.css');
-    expect(button.imports).toEqual(['@mosaic/ui', '@mosaic/ui/button']);
+    expect(button.imports).toEqual(['@mosaic/ui', '@mosaic/ui/button', '@mosaic/ui/actions']);
     expect(button.example).toContain('Publish release');
     const variantProp = button.props.find((p: { name: string }) => p.name === 'variant');
     expect(variantProp.type).toContain('"primary"');

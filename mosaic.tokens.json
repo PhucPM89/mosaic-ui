@@ -1,0 +1,576 @@
+{
+  "$description": "W3C Design Tokens Community Group (DTCG) format export for @mosaic/ui",
+  "color": {
+    "$type": "color",
+    "bg-page": {
+      "$value": "#f5f6f8",
+      "$extensions": {
+        "com.mosaic.cssVar": "--bg-page",
+        "modes": {
+          "dark": "#0d1117"
+        }
+      }
+    },
+    "bg-surface": {
+      "$value": "#ffffff",
+      "$extensions": {
+        "com.mosaic.cssVar": "--bg-surface",
+        "modes": {
+          "dark": "#151b24"
+        }
+      }
+    },
+    "bg-subtle": {
+      "$value": "#eceff4",
+      "$extensions": {
+        "com.mosaic.cssVar": "--bg-subtle",
+        "modes": {
+          "dark": "#1e2633"
+        }
+      }
+    },
+    "bg-hover": {
+      "$value": "#e4e8f0",
+      "$extensions": {
+        "com.mosaic.cssVar": "--bg-hover",
+        "modes": {
+          "dark": "#283244"
+        }
+      }
+    },
+    "bg-inverse": {
+      "$value": "#111827",
+      "$extensions": {
+        "com.mosaic.cssVar": "--bg-inverse",
+        "modes": {
+          "dark": "#f3f5f8"
+        }
+      }
+    },
+    "text-inverse": {
+      "$value": "#ffffff",
+      "$extensions": {
+        "com.mosaic.cssVar": "--text-inverse",
+        "modes": {
+          "dark": "#111827"
+        }
+      }
+    },
+    "bg-code": {
+      "$value": "#111827",
+      "$extensions": {
+        "com.mosaic.cssVar": "--bg-code",
+        "modes": {
+          "dark": "#0b0f16"
+        }
+      }
+    },
+    "text-code": {
+      "$value": "#e5e7eb",
+      "$extensions": {
+        "com.mosaic.cssVar": "--text-code",
+        "modes": {
+          "dark": "#e5e7eb"
+        }
+      }
+    },
+    "text-code-muted": {
+      "$value": "#9ca3af",
+      "$extensions": {
+        "com.mosaic.cssVar": "--text-code-muted",
+        "modes": {
+          "dark": "#9ca7b8"
+        }
+      }
+    },
+    "codeblock-border": {
+      "$value": "rgba(255, 255, 255, 0.1)",
+      "$extensions": {
+        "com.mosaic.cssVar": "--codeblock-border"
+      }
+    },
+    "codeblock-bar": {
+      "$value": "rgba(255, 255, 255, 0.04)",
+      "$extensions": {
+        "com.mosaic.cssVar": "--codeblock-bar"
+      }
+    },
+    "codeblock-hover": {
+      "$value": "rgba(255, 255, 255, 0.1)",
+      "$extensions": {
+        "com.mosaic.cssVar": "--codeblock-hover"
+      }
+    },
+    "backdrop-scrim": {
+      "$value": "rgba(15, 23, 42, 0.5)",
+      "$extensions": {
+        "com.mosaic.cssVar": "--backdrop-scrim",
+        "modes": {
+          "dark": "rgba(2, 6, 23, 0.72)"
+        }
+      }
+    },
+    "split-divider-on-accent": {
+      "$value": "rgba(255, 255, 255, 0.25)",
+      "$extensions": {
+        "com.mosaic.cssVar": "--split-divider-on-accent"
+      }
+    },
+    "hold-progress-fill": {
+      "$value": "rgba(0, 0, 0, 0.25)",
+      "$extensions": {
+        "com.mosaic.cssVar": "--hold-progress-fill"
+      }
+    },
+    "switch-thumb": {
+      "$value": "#ffffff",
+      "$extensions": {
+        "com.mosaic.cssVar": "--switch-thumb",
+        "modes": {
+          "dark": "#ffffff"
+        }
+      }
+    },
+    "text-primary": {
+      "$value": "#111827",
+      "$extensions": {
+        "com.mosaic.cssVar": "--text-primary",
+        "modes": {
+          "dark": "#f3f5f8"
+        }
+      }
+    },
+    "text-muted": {
+      "$value": "#4b5563",
+      "$extensions": {
+        "com.mosaic.cssVar": "--text-muted",
+        "modes": {
+          "dark": "#9ca7b8"
+        }
+      }
+    },
+    "text-on-accent": {
+      "$value": "#ffffff",
+      "$extensions": {
+        "com.mosaic.cssVar": "--text-on-accent",
+        "modes": {
+          "dark": "#ffffff"
+        }
+      }
+    },
+    "text-on-danger": {
+      "$value": "#ffffff",
+      "$extensions": {
+        "com.mosaic.cssVar": "--text-on-danger",
+        "modes": {
+          "dark": "#111827"
+        }
+      }
+    },
+    "text-on-success": {
+      "$value": "#ffffff",
+      "$extensions": {
+        "com.mosaic.cssVar": "--text-on-success",
+        "modes": {
+          "dark": "#052e16"
+        }
+      }
+    },
+    "border-hairline": {
+      "$value": "#dce1ea",
+      "$extensions": {
+        "com.mosaic.cssVar": "--border-hairline",
+        "modes": {
+          "dark": "#2a3444"
+        }
+      }
+    },
+    "border-strong": {
+      "$value": "#bcc5d4",
+      "$extensions": {
+        "com.mosaic.cssVar": "--border-strong",
+        "modes": {
+          "dark": "#3c485c"
+        }
+      }
+    },
+    "accent": {
+      "$value": "#1d4ed8",
+      "$extensions": {
+        "com.mosaic.cssVar": "--accent",
+        "modes": {
+          "dark": "#2563eb"
+        }
+      }
+    },
+    "accent-hover": {
+      "$value": "#1e40af",
+      "$extensions": {
+        "com.mosaic.cssVar": "--accent-hover",
+        "modes": {
+          "dark": "#1d4ed8"
+        }
+      }
+    },
+    "accent-soft": {
+      "$value": "#eef2ff",
+      "$extensions": {
+        "com.mosaic.cssVar": "--accent-soft",
+        "modes": {
+          "dark": "rgba(59, 130, 246, 0.16)"
+        }
+      }
+    },
+    "accent-text": {
+      "$value": "#1e40af",
+      "$extensions": {
+        "com.mosaic.cssVar": "--accent-text",
+        "modes": {
+          "dark": "#93c5fd"
+        }
+      }
+    },
+    "success": {
+      "$value": "#15803d",
+      "$extensions": {
+        "com.mosaic.cssVar": "--success",
+        "modes": {
+          "dark": "#4ade80"
+        }
+      }
+    },
+    "success-soft": {
+      "$value": "#ecfdf3",
+      "$extensions": {
+        "com.mosaic.cssVar": "--success-soft",
+        "modes": {
+          "dark": "rgba(74, 222, 128, 0.14)"
+        }
+      }
+    },
+    "success-border": {
+      "$value": "#bbf7d0",
+      "$extensions": {
+        "com.mosaic.cssVar": "--success-border",
+        "modes": {
+          "dark": "rgba(74, 222, 128, 0.32)"
+        }
+      }
+    },
+    "warning": {
+      "$value": "#b45309",
+      "$extensions": {
+        "com.mosaic.cssVar": "--warning",
+        "modes": {
+          "dark": "#fbbf24"
+        }
+      }
+    },
+    "warning-soft": {
+      "$value": "#fffbeb",
+      "$extensions": {
+        "com.mosaic.cssVar": "--warning-soft",
+        "modes": {
+          "dark": "rgba(251, 191, 36, 0.14)"
+        }
+      }
+    },
+    "warning-border": {
+      "$value": "#fde68a",
+      "$extensions": {
+        "com.mosaic.cssVar": "--warning-border",
+        "modes": {
+          "dark": "rgba(251, 191, 36, 0.32)"
+        }
+      }
+    },
+    "danger": {
+      "$value": "#b91c1c",
+      "$extensions": {
+        "com.mosaic.cssVar": "--danger",
+        "modes": {
+          "dark": "#f87171"
+        }
+      }
+    },
+    "danger-hover": {
+      "$value": "#991b1b",
+      "$extensions": {
+        "com.mosaic.cssVar": "--danger-hover",
+        "modes": {
+          "dark": "#ef4444"
+        }
+      }
+    },
+    "danger-soft": {
+      "$value": "#fef2f2",
+      "$extensions": {
+        "com.mosaic.cssVar": "--danger-soft",
+        "modes": {
+          "dark": "rgba(248, 113, 113, 0.14)"
+        }
+      }
+    },
+    "danger-border": {
+      "$value": "#fecaca",
+      "$extensions": {
+        "com.mosaic.cssVar": "--danger-border",
+        "modes": {
+          "dark": "rgba(248, 113, 113, 0.32)"
+        }
+      }
+    },
+    "info": {
+      "$value": "#1d4ed8",
+      "$extensions": {
+        "com.mosaic.cssVar": "--info",
+        "modes": {
+          "dark": "#60a5fa"
+        }
+      }
+    },
+    "info-soft": {
+      "$value": "#eff6ff",
+      "$extensions": {
+        "com.mosaic.cssVar": "--info-soft",
+        "modes": {
+          "dark": "rgba(96, 165, 250, 0.14)"
+        }
+      }
+    },
+    "info-border": {
+      "$value": "#bfdbfe",
+      "$extensions": {
+        "com.mosaic.cssVar": "--info-border",
+        "modes": {
+          "dark": "rgba(96, 165, 250, 0.32)"
+        }
+      }
+    }
+  },
+  "dimension": {
+    "$type": "dimension",
+    "text-heading": {
+      "$value": "1.125rem",
+      "$extensions": {
+        "com.mosaic.cssVar": "--text-heading"
+      }
+    },
+    "text-body": {
+      "$value": "0.9375rem",
+      "$extensions": {
+        "com.mosaic.cssVar": "--text-body"
+      }
+    },
+    "text-sm": {
+      "$value": "0.8125rem",
+      "$extensions": {
+        "com.mosaic.cssVar": "--text-sm"
+      }
+    },
+    "radius-sm": {
+      "$value": "6px",
+      "$extensions": {
+        "com.mosaic.cssVar": "--radius-sm"
+      }
+    },
+    "radius-md": {
+      "$value": "8px",
+      "$extensions": {
+        "com.mosaic.cssVar": "--radius-md"
+      }
+    },
+    "radius-lg": {
+      "$value": "12px",
+      "$extensions": {
+        "com.mosaic.cssVar": "--radius-lg"
+      }
+    },
+    "radius-pill": {
+      "$value": "9999px",
+      "$extensions": {
+        "com.mosaic.cssVar": "--radius-pill"
+      }
+    },
+    "space-1": {
+      "$value": "4px",
+      "$extensions": {
+        "com.mosaic.cssVar": "--space-1"
+      }
+    },
+    "space-2": {
+      "$value": "8px",
+      "$extensions": {
+        "com.mosaic.cssVar": "--space-2"
+      }
+    },
+    "space-3": {
+      "$value": "12px",
+      "$extensions": {
+        "com.mosaic.cssVar": "--space-3"
+      }
+    },
+    "space-4": {
+      "$value": "16px",
+      "$extensions": {
+        "com.mosaic.cssVar": "--space-4"
+      }
+    },
+    "space-5": {
+      "$value": "20px",
+      "$extensions": {
+        "com.mosaic.cssVar": "--space-5"
+      }
+    },
+    "space-6": {
+      "$value": "24px",
+      "$extensions": {
+        "com.mosaic.cssVar": "--space-6"
+      }
+    },
+    "space-8": {
+      "$value": "32px",
+      "$extensions": {
+        "com.mosaic.cssVar": "--space-8"
+      }
+    }
+  },
+  "fontFamily": {
+    "$type": "fontFamily",
+    "sans": {
+      "$value": "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif",
+      "$extensions": {
+        "com.mosaic.cssVar": "--font-sans"
+      }
+    },
+    "mono": {
+      "$value": "'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+      "$extensions": {
+        "com.mosaic.cssVar": "--font-mono"
+      }
+    }
+  },
+  "shadow": {
+    "$type": "shadow",
+    "shadow-sm": {
+      "$value": "0 1px 2px rgba(17, 24, 39, 0.06)",
+      "$extensions": {
+        "com.mosaic.cssVar": "--shadow-sm",
+        "modes": {
+          "dark": "0 1px 2px rgba(0, 0, 0, 0.3)"
+        }
+      }
+    },
+    "shadow-md": {
+      "$value": "0 10px 28px rgba(17, 24, 39, 0.12)",
+      "$extensions": {
+        "com.mosaic.cssVar": "--shadow-md",
+        "modes": {
+          "dark": "0 10px 28px rgba(0, 0, 0, 0.45)"
+        }
+      }
+    },
+    "shadow-lg": {
+      "$value": "0 20px 44px rgba(17, 24, 39, 0.16)",
+      "$extensions": {
+        "com.mosaic.cssVar": "--shadow-lg",
+        "modes": {
+          "dark": "0 20px 44px rgba(0, 0, 0, 0.58)"
+        }
+      }
+    },
+    "focus-ring": {
+      "$value": "0 0 0 3px rgba(29, 78, 216, 0.28)",
+      "$extensions": {
+        "com.mosaic.cssVar": "--focus-ring",
+        "modes": {
+          "dark": "0 0 0 3px rgba(96, 165, 250, 0.34)"
+        }
+      }
+    },
+    "focus-ring-danger": {
+      "$value": "0 0 0 3px rgba(185, 28, 28, 0.22)",
+      "$extensions": {
+        "com.mosaic.cssVar": "--focus-ring-danger",
+        "modes": {
+          "dark": "0 0 0 3px rgba(248, 113, 113, 0.28)"
+        }
+      }
+    }
+  },
+  "duration": {
+    "$type": "duration",
+    "fast": {
+      "$value": "150ms",
+      "$extensions": {
+        "com.mosaic.cssVar": "--dur-fast"
+      }
+    },
+    "base": {
+      "$value": "210ms",
+      "$extensions": {
+        "com.mosaic.cssVar": "--dur-base"
+      }
+    }
+  },
+  "cubicBezier": {
+    "$type": "cubicBezier",
+    "out": {
+      "$value": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "$extensions": {
+        "com.mosaic.cssVar": "--ease-out"
+      }
+    }
+  },
+  "zIndex": {
+    "$type": "number",
+    "base": {
+      "$value": 1,
+      "$extensions": {
+        "com.mosaic.cssVar": "--z-base"
+      }
+    },
+    "sticky": {
+      "$value": 2,
+      "$extensions": {
+        "com.mosaic.cssVar": "--z-sticky"
+      }
+    },
+    "dropdown": {
+      "$value": 80,
+      "$extensions": {
+        "com.mosaic.cssVar": "--z-dropdown"
+      }
+    },
+    "popover": {
+      "$value": 85,
+      "$extensions": {
+        "com.mosaic.cssVar": "--z-popover"
+      }
+    },
+    "hovercard": {
+      "$value": 86,
+      "$extensions": {
+        "com.mosaic.cssVar": "--z-hovercard"
+      }
+    },
+    "modal": {
+      "$value": 90,
+      "$extensions": {
+        "com.mosaic.cssVar": "--z-modal"
+      }
+    },
+    "toast": {
+      "$value": 95,
+      "$extensions": {
+        "com.mosaic.cssVar": "--z-toast"
+      }
+    },
+    "tooltip": {
+      "$value": 100,
+      "$extensions": {
+        "com.mosaic.cssVar": "--z-tooltip"
+      }
+    }
+  }
+}

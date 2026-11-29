@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.5.0
+
+### Phase 2 — Industrial Core, Form Architecture, W3C DTCG Tokens & Domain Subpaths
+- **Full `forwardRef` Coverage on Interactive Form Controls**: Upgraded `Select`, `Combobox`, `DatePicker`, `TimePicker`, `Slider`, `PinInput`, `Checkbox`, `Switch`, `RadioGroup`, `NumberField`, `SearchInput`, `ColorPicker`, `TagInput`, `Fieldset`, and `FormErrorSummary` to forward DOM refs cleanly for React Hook Form, Zod, and focus-management ergonomics.
+- **Native `<form>` Participation & `form.reset()`**: Added `useFormReset` (`src/components/ui/core/useFormReset.ts`), wired native `<input type="hidden">` submission into `Slider`, `PinInput`, `TagInput`, and `ColorPicker` (joining `Select`, `Combobox`, `DatePicker`, `TimePicker`), and bound all custom controls to ancestor `<form>` `reset` events.
+- **Form Composition Primitives**: Added `<Field>`, `<Fieldset>`, and `<FormErrorSummary>` (`src/components/ui/Form.tsx`) to automatically wire `htmlFor`, `aria-describedby`, `aria-invalid`, `aria-required`, and click-to-focus error summary navigation.
+- **W3C DTCG Token Export + `--z-*` & `--space-*` Scales**: Added architectural spacing (`--space-1`..`--space-8`) and elevation (`--z-base`..`--z-tooltip: 100`) scales to `src/styles/tokens.css`, eliminated all 10 hardcoded `z-index` literals across UI stylesheets (enforced permanently in `scripts/verify-architecture.mjs`), and generated W3C Design Tokens (`mosaic.tokens.json`, exported as `@mosaic/ui/tokens.json`).
+- **8 Domain Subpath Exports**: Expanded `package.json` and `vite.lib.config.ts` with targeted tree-shakeable entrypoints (`@mosaic/ui/actions`, `/inputs`, `/navigation`, `/overlays`, `/feedback`, `/data`, `/layout`, `/agent` alongside `/button`, `/data-table`, `/tokens.json`) verified end-to-end by `npm run verify:smoke`.
+
 ## 2.2.0
 
 ### Phase 1 — Production Ironclad (Portal RTL, Behavioral RTL Parity, WCAG 1.4.13, Open-Overlay Browser Gate & CI Matrix)

@@ -63,7 +63,7 @@
 .ui-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: var(--z-modal);
   background-color: var(--backdrop-scrim);
   display: flex;
   align-items: center;
@@ -259,7 +259,7 @@
 /* --- Tooltip & Popover (Portal-mounted) --- */
 .ui-tooltip {
   position: fixed;
-  z-index: 85;
+  z-index: var(--z-tooltip);
   padding: 6px 10px;
   border-radius: var(--radius-sm);
   background-color: var(--bg-inverse);
@@ -273,7 +273,7 @@
 
 .ui-popover {
   position: fixed;
-  z-index: 85;
+  z-index: var(--z-popover);
   min-width: 240px;
   padding: 14px;
   border-radius: var(--radius-md);
@@ -286,7 +286,7 @@
 
 .ui-hovercard {
   position: fixed;
-  z-index: 86;
+  z-index: var(--z-hovercard);
   width: 280px;
   padding: 14px;
   border-radius: var(--radius-md);

@@ -19,6 +19,7 @@ const CSS_DOMAIN_MAP = {
   PinInput: 'inputs.css',
   ExtraInputs: 'inputs.css',
   TimePicker: 'inputs.css',
+  Form: 'inputs.css',
   DropdownMenu: 'overlays.css',
   Dialog: 'overlays.css',
   CommandPalette: 'overlays.css',

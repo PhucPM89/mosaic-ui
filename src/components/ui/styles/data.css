@@ -463,7 +463,7 @@
 
 .ui-barlist__label {
   position: relative;
-  z-index: 1;
+  z-index: var(--z-base);
   font-size: var(--text-sm);
   font-weight: 500;
 }
@@ -483,7 +483,7 @@
 .ui-table-wrap--virtual thead th {
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: var(--z-sticky);
   background-color: var(--bg-subtle);
 }
 }

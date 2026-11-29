@@ -22,6 +22,7 @@ const CSS_DOMAIN_MAP = {
   PinInput: 'styles/inputs.css',
   ExtraInputs: 'styles/inputs.css',
   TimePicker: 'styles/inputs.css',
+  Form: 'styles/inputs.css',
   DropdownMenu: 'styles/overlays.css',
   Dialog: 'styles/overlays.css',
   CommandPalette: 'styles/overlays.css',
@@ -203,7 +204,9 @@ function extractCatalogExamples(catalogPath) {
 function extractCssTokens(tokensPath) {
   const raw = readFileSync(tokensPath, 'utf8');
   const rootBlockMatch = raw.match(/:root\s*\{([\s\S]*?)\n\s*\}/);
-  const darkBlockMatch = raw.match(/\[data-surface='dark'\]\s*\{([\s\S]*?)\n\s*\}/);
+  const darkBlockMatch = raw.match(
+    /\[data-surface='dark'\](?:,\s*\[data-theme='dark'\])?\s*\{([\s\S]*?)\n\s*\}/,
+  );
   const parseVars = (block) => {
     const map = new Map();
     if (!block) return map;
@@ -224,12 +227,62 @@ function extractCssTokens(tokensPath) {
   }));
 }
 
+function buildDtcgTokens(tokens) {
+  const doc = {
+    $description: 'W3C Design Tokens Community Group (DTCG) format export for @mosaic/ui',
+    color: { $type: 'color' },
+    dimension: { $type: 'dimension' },
+    fontFamily: { $type: 'fontFamily' },
+    shadow: { $type: 'shadow' },
+    duration: { $type: 'duration' },
+    cubicBezier: { $type: 'cubicBezier' },
+    zIndex: { $type: 'number' },
+  };
+
+  for (const tok of tokens) {
+    const key = tok.name.replace(/^--/, '');
+    const val = tok.light ?? tok.dark ?? '';
+    const entry = {
+      $value: val,
+      $extensions: {
+        'com.mosaic.cssVar': tok.name,
+        ...(tok.dark ? { modes: { dark: tok.dark } } : {}),
+      },
+    };
+
+    if (key.startsWith('z-')) {
+      entry.$value = Number(val);
+      doc.zIndex[key.slice(2)] = entry;
+    } else if (key.startsWith('font-')) {
+      doc.fontFamily[key.slice(5)] = entry;
+    } else if (key.startsWith('dur-')) {
+      doc.duration[key.slice(4)] = entry;
+    } else if (key.startsWith('ease-')) {
+      doc.cubicBezier[key.slice(5)] = entry;
+    } else if (key.startsWith('shadow-') || key.startsWith('focus-ring')) {
+      doc.shadow[key] = entry;
+    } else if (key.startsWith('space-') || key.startsWith('radius-') || key === 'text-heading' || key === 'text-body' || key === 'text-sm') {
+      doc.dimension[key] = entry;
+    } else {
+      doc.color[key] = entry;
+    }
+  }
+  return doc;
+}
+
 function buildSubpathReverseMap(root) {
   const map = new Map();
   const subpathFiles = [
     ['@mosaic/ui/button', resolve(root, 'src/subpaths/button.ts')],
     ['@mosaic/ui/data-table', resolve(root, 'src/subpaths/data-table.ts')],
     ['@mosaic/ui/agent', resolve(root, 'src/subpaths/agent.ts')],
+    ['@mosaic/ui/actions', resolve(root, 'src/subpaths/actions.ts')],
+    ['@mosaic/ui/inputs', resolve(root, 'src/subpaths/inputs.ts')],
+    ['@mosaic/ui/navigation', resolve(root, 'src/subpaths/navigation.ts')],
+    ['@mosaic/ui/overlays', resolve(root, 'src/subpaths/overlays.ts')],
+    ['@mosaic/ui/feedback', resolve(root, 'src/subpaths/feedback.ts')],
+    ['@mosaic/ui/data', resolve(root, 'src/subpaths/data.ts')],
+    ['@mosaic/ui/layout', resolve(root, 'src/subpaths/layout.ts')],
   ];
   for (const [subpath, file] of subpathFiles) {
     const mods = extractExportsFromIndex(file);
@@ -362,16 +415,35 @@ function extractPrimitivesAst(root, guides, subpathMap, examples) {
       }
     } else if (ts.isVariableDeclaration(decl) && decl.initializer) {
       let init = decl.initializer;
+      while (ts.isAsExpression(init) || ts.isParenthesizedExpression(init)) {
+        init = init.expression;
+      }
       if (ts.isCallExpression(init) && init.expression.getText().includes('forwardRef')) {
         supportsRef = true;
-        const innerFn = init.arguments[0];
-        if (ts.isFunctionExpression(innerFn) || ts.isArrowFunction(innerFn)) {
+        const innerArg = init.arguments[0];
+        let innerFn = innerArg;
+        if (innerArg && ts.isIdentifier(innerArg)) {
+          const innerSym = checker.getSymbolAtLocation(innerArg);
+          const innerDecl = innerSym?.valueDeclaration;
+          if (innerDecl && ts.isFunctionDeclaration(innerDecl)) {
+            innerFn = innerDecl;
+          }
+        }
+        if (
+          innerFn &&
+          (ts.isFunctionExpression(innerFn) ||
+            ts.isArrowFunction(innerFn) ||
+            ts.isFunctionDeclaration(innerFn))
+        ) {
           defaults = extractDefaultsFromFn(innerFn);
         }
         if (init.typeArguments && init.typeArguments.length >= 2) {
           propsType = checker.getTypeFromTypeNode(init.typeArguments[1]);
         } else if (
-          (ts.isFunctionExpression(innerFn) || ts.isArrowFunction(innerFn)) &&
+          innerFn &&
+          (ts.isFunctionExpression(innerFn) ||
+            ts.isArrowFunction(innerFn) ||
+            ts.isFunctionDeclaration(innerFn)) &&
           innerFn.parameters.length > 0
         ) {
           propsType = checker.getTypeAtLocation(innerFn.parameters[0]);
@@ -473,6 +545,12 @@ const registry = {
 writeFileSync(
   resolve(rootDir, 'mosaic.registry.json'),
   `${JSON.stringify(registry, null, 2)}\n`,
+  'utf8',
+);
+
+writeFileSync(
+  resolve(rootDir, 'mosaic.tokens.json'),
+  `${JSON.stringify(buildDtcgTokens(tokens), null, 2)}\n`,
   'utf8',
 );
 

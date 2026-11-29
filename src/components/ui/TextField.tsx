@@ -12,6 +12,8 @@ import {
 } from 'react';
 import { Eye, EyeOff, Minus, Plus, X } from 'lucide-react';
 import { useControllableState } from './core/useControllableState';
+import { useFormReset } from './core/useFormReset';
+import { mergeRefs } from './core/mergeRefs';
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'prefix' | 'value' | 'defaultValue'> {
   label: string;
@@ -248,30 +250,40 @@ export interface NumberFieldProps {
   id?: string;
 }
 
-export function NumberField({
-  label,
-  name,
-  required,
-  value,
-  defaultValue = 0,
-  onChange,
-  min = Number.NEGATIVE_INFINITY,
-  max = Number.POSITIVE_INFINITY,
-  step = 1,
-  disabled = false,
-  helperText,
-  error,
-  id,
-}: NumberFieldProps) {
+export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(function NumberField(
+  {
+    label,
+    name,
+    required,
+    value,
+    defaultValue = 0,
+    onChange,
+    min = Number.NEGATIVE_INFINITY,
+    max = Number.POSITIVE_INFINITY,
+    step = 1,
+    disabled = false,
+    helperText,
+    error,
+    id,
+  },
+  ref
+) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const hintId = `${inputId}-hint`;
+  const initialRef = useRef(defaultValue);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [current, setCurrent] = useControllableState({
     value,
     defaultValue,
     onChange,
   });
   const [draft, setDraft] = useState<string | null>(null);
+
+  useFormReset(inputRef, () => {
+    setDraft(null);
+    setCurrent(initialRef.current);
+  });
 
   const clamp = (n: number) => {
     const rounded = Number(n.toFixed(6));
@@ -299,6 +311,7 @@ export function NumberField({
         }`.trim()}
       >
         <input
+          ref={mergeRefs(inputRef, ref)}
           id={inputId}
           name={name}
           required={required}
@@ -370,4 +383,4 @@ export function NumberField({
       )}
     </div>
   );
-}
+});

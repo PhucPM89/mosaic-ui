@@ -1,12 +1,15 @@
 'use client';
-import { useId, useState, type KeyboardEvent } from 'react';
+import { forwardRef, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Check, Pencil, Search, X } from 'lucide-react';
 import { useControllableState } from './core/useControllableState';
 import { isComposingEvent } from './core/overlayStack';
 import { useMosaicLocale } from './core/i18n';
+import { useFormReset } from './core/useFormReset';
+import { mergeRefs } from './core/mergeRefs';
 
 export interface SearchInputProps {
   label?: string;
+  name?: string;
   ariaLabel?: string;
   value?: string;
   defaultValue?: string;
@@ -15,16 +18,22 @@ export interface SearchInputProps {
   shortcutHint?: string;
 }
 
-export function SearchInput({
-  label,
-  ariaLabel,
-  value,
-  defaultValue = '',
-  onChange,
-  placeholder,
-  shortcutHint,
-}: SearchInputProps) {
+export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(function SearchInput(
+  {
+    label,
+    name,
+    ariaLabel,
+    value,
+    defaultValue = '',
+    onChange,
+    placeholder,
+    shortcutHint,
+  },
+  ref
+) {
   const { messages } = useMosaicLocale();
+  const initialRef = useRef(defaultValue);
+  const inputRef = useRef<HTMLInputElement>(null);
   const resolvedAriaLabel = ariaLabel ?? messages.search;
   const resolvedPlaceholder = placeholder ?? messages.searchPlaceholder;
   const [current, setCurrent] = useControllableState({
@@ -33,6 +42,8 @@ export function SearchInput({
     onChange,
   });
   const id = useId();
+
+  useFormReset(inputRef, () => setCurrent(initialRef.current));
 
   return (
     <div className="ui-field">
@@ -44,7 +55,9 @@ export function SearchInput({
       <div className="ui-field__control">
         <Search size={15} className="ui-field__affix" aria-hidden="true" />
         <input
+          ref={mergeRefs(inputRef, ref)}
           id={id}
+          name={name}
           type="search"
           aria-label={!label ? resolvedAriaLabel : undefined}
           value={current}
@@ -73,7 +86,7 @@ export function SearchInput({
       </div>
     </div>
   );
-}
+});
 
 export interface EditableTextProps {
   value?: string;
@@ -158,25 +171,34 @@ const DEFAULT_SWATCHES = ['#1d4ed8', '#047857', '#6d28d9', '#be123c', '#b45309',
 
 export interface ColorPickerProps {
   label: string;
+  name?: string;
   value?: string;
   defaultValue?: string;
   onChange?: (hex: string) => void;
   swatches?: readonly string[];
 }
 
-export function ColorPicker({
-  label,
-  value,
-  defaultValue = '#1d4ed8',
-  onChange,
-  swatches = DEFAULT_SWATCHES,
-}: ColorPickerProps) {
+export const ColorPicker = forwardRef<HTMLInputElement, ColorPickerProps>(function ColorPicker(
+  {
+    label,
+    name,
+    value,
+    defaultValue = '#1d4ed8',
+    onChange,
+    swatches = DEFAULT_SWATCHES,
+  },
+  ref
+) {
+  const initialRef = useRef(defaultValue);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [current, setCurrent] = useControllableState({
     value,
     defaultValue,
     onChange,
   });
   const id = useId();
+
+  useFormReset(inputRef, () => setCurrent(initialRef.current));
 
   return (
     <div className="ui-field">
@@ -205,7 +227,9 @@ export function ColorPicker({
         </div>
         <div className="ui-color-picker__input-wrap">
           <input
+            ref={mergeRefs(inputRef, ref)}
             id={id}
+            name={name}
             type="color"
             value={current}
             aria-label={`${label} picker`}
@@ -219,23 +243,30 @@ export function ColorPicker({
       </div>
     </div>
   );
-}
+});
 
 export interface TagInputProps {
   label: string;
+  name?: string;
   value?: string[];
   defaultValue?: string[];
   onChange?: (tags: string[]) => void;
   placeholder?: string;
 }
 
-export function TagInput({
-  label,
-  value,
-  defaultValue = [],
-  onChange,
-  placeholder = 'Type and press Enter...',
-}: TagInputProps) {
+export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(function TagInput(
+  {
+    label,
+    name,
+    value,
+    defaultValue = [],
+    onChange,
+    placeholder = 'Type and press Enter...',
+  },
+  ref
+) {
+  const initialRef = useRef(defaultValue);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [tags, setTags] = useControllableState<string[]>({
     value,
     defaultValue,
@@ -243,6 +274,11 @@ export function TagInput({
   });
   const [draft, setDraft] = useState('');
   const id = useId();
+
+  useFormReset(inputRef, () => {
+    setTags(initialRef.current);
+    setDraft('');
+  });
 
   const addTag = (raw: string) => {
     const clean = raw.trim();
@@ -268,6 +304,7 @@ export function TagInput({
       <label htmlFor={id} className="ui-field__label">
         {label}
       </label>
+      {name && <input type="hidden" name={name} value={tags.join(',')} />}
       <div className="ui-combobox">
         <div className="ui-combobox__tags">
           {tags.map((tag) => (
@@ -284,6 +321,7 @@ export function TagInput({
             </span>
           ))}
           <input
+            ref={mergeRefs(inputRef, ref)}
             id={id}
             type="text"
             value={draft}
@@ -296,4 +334,4 @@ export function TagInput({
       </div>
     </div>
   );
-}
+});
