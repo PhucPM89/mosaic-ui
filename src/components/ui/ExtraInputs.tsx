@@ -1,3 +1,4 @@
+'use client';
 import { useId, useState, type KeyboardEvent } from 'react';
 import { Check, Pencil, Search, X } from 'lucide-react';
 import { useControllableState } from './core/useControllableState';
@@ -239,8 +240,10 @@ export function TagInput({
 
   const addTag = (raw: string) => {
     const clean = raw.trim();
-    if (!clean || tags.includes(clean)) return;
-    setTags([...tags, clean]);
+    if (!clean) return;
+    if (!tags.includes(clean)) {
+      setTags([...tags, clean]);
+    }
     setDraft('');
   };
 

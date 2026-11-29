@@ -1,3 +1,4 @@
+'use client';
 import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ChevronRight, File, Folder, FolderOpen } from 'lucide-react';
 import { useControllableState } from './core/useControllableState';

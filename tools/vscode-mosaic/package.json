@@ -33,7 +33,7 @@
       "editor/title": [
         {
           "command": "mosaicUi.openPreview",
-          "when": "resourceExtname == .tsx || resourceFilename == ui.css || resourceFilename == tokens.css",
+          "when": "resourceExtname == .tsx || resourceExtname == .css",
           "group": "navigation"
         }
       ]
@@ -43,7 +43,7 @@
         "command": "mosaicUi.openPreview",
         "key": "ctrl+shift+m",
         "mac": "cmd+shift+m",
-        "when": "editorTextFocus && (resourceExtname == .tsx || resourceFilename == ui.css || resourceFilename == tokens.css)"
+        "when": "editorTextFocus && (resourceExtname == .tsx || resourceExtname == .css)"
       }
     ]
   }

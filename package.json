@@ -1,6 +1,6 @@
 {
   "name": "@mosaic/ui",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Agent-native, token-driven React 18/19 UI primitives and bilingual workbench with zero runtime CSS-in-JS.",
   "license": "Apache-2.0",
   "type": "module",
@@ -30,7 +30,8 @@
       "types": "./dist-lib/types/subpaths/agent.d.ts",
       "import": "./dist-lib/agent.js"
     },
-    "./styles.css": "./dist-lib/styles.css"
+    "./styles.css": "./dist-lib/styles.css",
+    "./styles/*.css": "./src/components/ui/styles/*.css"
   },
   "files": [
     "dist-lib",
@@ -51,6 +52,7 @@
     "build:vscode-ext": "node scripts/build-vscode-ext.mjs",
     "build": "tsc -b && vite build",
     "build:lib": "vite build --config vite.lib.config.ts && tsc -p tsconfig.lib.json",
+    "verify:arch": "node scripts/verify-architecture.mjs",
     "verify:size": "node scripts/verify-size.mjs",
     "preview": "vite preview",
     "test": "vitest run",

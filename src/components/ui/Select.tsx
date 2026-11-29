@@ -1,3 +1,4 @@
+'use client';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { Portal } from './core/Portal';

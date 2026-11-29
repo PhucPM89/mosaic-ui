@@ -1,3 +1,4 @@
+'use client';
 import { memo, useDeferredValue, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Columns3, Download, Search } from 'lucide-react';
 import { Checkbox } from './SelectionControls';

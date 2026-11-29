@@ -1,3 +1,4 @@
+'use client';
 import { useState, type KeyboardEvent } from 'react';
 import { ArrowUp, Check, Plus, Square, X } from 'lucide-react';
 import { Button, IconButton } from './Button';

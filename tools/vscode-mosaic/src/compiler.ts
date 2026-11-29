@@ -107,6 +107,17 @@ export function compileTsxModule(relPath: string, source: string): string {
   return result.code;
 }
 
+function resolveCssImports(cssFilePath: string, overrides?: Map<string, string>, seen = new Set<string>()): string {
+  const norm = resolve(cssFilePath);
+  if (seen.has(norm)) return '';
+  seen.add(norm);
+  const raw = readWithOverride(norm, overrides);
+  return raw.replace(/@import\s+['"](\.[^'"]+)['"]\s*;/g, (_match, relPath: string) => {
+    const target = resolve(norm, '..', relPath);
+    return resolveCssImports(target, overrides, seen);
+  });
+}
+
 export function buildLivePreviewPayload(
   workspaceRoot: string,
   activeFilePath?: string,
@@ -143,7 +154,7 @@ export function buildLivePreviewPayload(
   return {
     tokensCss: readWithOverride(resolve(workspaceRoot, 'src/styles/tokens.css'), overrides),
     globalCss: readWithOverride(resolve(workspaceRoot, 'src/styles/global.css'), overrides),
-    uiCss: readWithOverride(resolve(workspaceRoot, 'src/components/ui/ui.css'), overrides),
+    uiCss: resolveCssImports(resolve(workspaceRoot, 'src/components/ui/ui.css'), overrides),
     workbenchCss: readWithOverride(resolve(workspaceRoot, 'src/workbench/workbench.css'), overrides),
     modules,
     activeCatalogId: resolveCatalogIdForFile(activeFile, fallbackCatalogId),

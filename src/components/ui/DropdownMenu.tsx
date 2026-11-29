@@ -1,3 +1,4 @@
+'use client';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Portal } from './core/Portal';
 import { useOverlayEscape } from './core/overlayStack';

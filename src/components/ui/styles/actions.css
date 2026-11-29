@@ -1,0 +1,214 @@
+/* @mosaic/ui — actions.css */
+@layer mosaic.components {
+/* --- Button & ButtonGroup --- */
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  text-decoration: none;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out);
+}
+
+.ui-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.ui-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ui-btn--sm {
+  height: 32px;
+  padding: 0 12px;
+  font-size: var(--text-sm);
+}
+
+.ui-btn--md {
+  height: 38px;
+  padding: 0 16px;
+  font-size: var(--text-body);
+}
+
+.ui-btn--lg {
+  height: 44px;
+  padding: 0 20px;
+  font-size: var(--text-body);
+}
+
+.ui-btn--icon.ui-btn--sm {
+  width: 32px;
+  padding: 0;
+}
+
+.ui-btn--icon.ui-btn--md {
+  width: 38px;
+  padding: 0;
+}
+
+.ui-btn--icon.ui-btn--lg {
+  width: 44px;
+  padding: 0;
+}
+
+.ui-btn--primary {
+  background-color: var(--accent);
+  color: var(--text-on-accent);
+}
+.ui-btn--primary:hover:not(:disabled) {
+  background-color: var(--accent-hover);
+}
+
+.ui-btn--secondary {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}
+.ui-btn--secondary:hover:not(:disabled) {
+  background-color: var(--bg-subtle);
+}
+
+.ui-btn--ghost {
+  background-color: transparent;
+  color: var(--text-primary);
+}
+.ui-btn--ghost:hover:not(:disabled) {
+  background-color: var(--bg-subtle);
+}
+
+.ui-btn--destructive {
+  background-color: var(--danger);
+  color: var(--text-on-danger);
+}
+.ui-btn--destructive:hover:not(:disabled) {
+  background-color: var(--danger-hover);
+}
+
+.ui-btn-group {
+  display: inline-flex;
+  align-items: center;
+}
+
+.ui-btn-group > .ui-btn:not(:first-child) {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  margin-left: -1px;
+}
+
+.ui-btn-group > .ui-btn:not(:last-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.ui-btn-group > .ui-btn:focus-visible {
+  position: relative;
+  z-index: 2;
+}
+
+.ui-spinner {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: ui-spin 0.65s linear infinite;
+}
+
+.ui-spinner--md {
+  width: 20px;
+  height: 20px;
+}
+
+.ui-spinner--lg {
+  width: 28px;
+  height: 28px;
+  border-width: 2.5px;
+}
+
+@keyframes ui-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* --- Additional Button Variants: Outline, Link, Toggle, SplitButton --- */
+.ui-btn--outline {
+  background-color: transparent;
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+.ui-btn--outline:hover:not(:disabled) {
+  background-color: var(--accent-soft);
+}
+
+.ui-btn--link {
+  background-color: transparent;
+  color: var(--accent-text);
+  padding-left: 4px;
+  padding-right: 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ui-btn--link:hover:not(:disabled) {
+  opacity: 0.82;
+}
+
+.ui-btn--toggle {
+  background-color: var(--bg-surface);
+  color: var(--text-muted);
+  border-color: var(--border-strong);
+}
+.ui-btn--toggle:hover:not(:disabled) {
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+}
+.ui-btn--toggle-active {
+  background-color: var(--accent-soft);
+  color: var(--accent-text);
+  border-color: var(--accent);
+}
+
+.ui-split-btn__arrow {
+  border-left: 1px solid var(--split-divider-on-accent);
+}
+.ui-btn--secondary.ui-split-btn__arrow {
+  border-left: 1px solid var(--border-strong);
+}
+
+.ui-btn--soft {
+  background-color: var(--accent-soft);
+  color: var(--accent-text);
+  border-color: transparent;
+}
+.ui-btn--soft:hover:not(:disabled) {
+  filter: brightness(0.96);
+}
+
+.ui-hold-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.ui-hold-btn__fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background-color: var(--hold-progress-fill);
+  pointer-events: none;
+}
+}

@@ -1,3 +1,4 @@
+'use client';
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { Check, Copy, TrendingDown, TrendingUp } from 'lucide-react';
 import { useClipboard } from './core/hooks';

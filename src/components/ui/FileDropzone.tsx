@@ -1,3 +1,4 @@
+'use client';
 import { useId, useRef, useState, type DragEvent } from 'react';
 import { FileText, Upload, X } from 'lucide-react';
 

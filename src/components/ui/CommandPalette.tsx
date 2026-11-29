@@ -1,3 +1,4 @@
+'use client';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Search } from 'lucide-react';
 import { Portal } from './core/Portal';

@@ -1,3 +1,4 @@
+'use client';
 import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 
 export interface SegmentedOption<T extends string> {

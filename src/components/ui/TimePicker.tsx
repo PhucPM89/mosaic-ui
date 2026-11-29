@@ -1,3 +1,4 @@
+'use client';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Clock } from 'lucide-react';
 import { Portal } from './core/Portal';

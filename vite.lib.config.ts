@@ -22,6 +22,7 @@ export default defineConfig({
     rollupOptions: {
       external: ['react', 'react-dom', 'react/jsx-runtime', 'lucide-react'],
       output: {
+        banner: "'use client';",
         assetFileNames: (assetInfo) =>
           assetInfo.name?.endsWith('.css') ? 'styles.css' : 'assets/[name]-[hash][extname]',
       },

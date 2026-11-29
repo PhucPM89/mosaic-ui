@@ -1,3 +1,4 @@
+'use client';
 import { useRef, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { useControllableState } from './core/useControllableState';
 

@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.1.0
+
+### Pillar 1 — Foundation Hardening & Modularity
+- Split monolithic `ui.css` into 8 `@layer mosaic.components` domain files under `src/components/ui/styles/` (`base.css`, `actions.css`, `navigation.css`, `inputs.css`, `overlays.css`, `feedback.css`, `data.css`, `productivity.css`) and exposed `@mosaic/ui/styles/*.css` subpath exports.
+- Upgraded `bin/mosaic-ui.mjs add` to copy only transitive `.tsx` dependencies and required CSS domain slices, merging incrementally into target `ui.css`.
+- Eliminated all remaining hardcoded `#hex` and `rgba(...)` literals in UI stylesheets by adding semantic tokens (`--text-on-danger`, `--text-on-success`, `--text-code-muted`, `--codeblock-border`, `--codeblock-bar`, `--codeblock-hover`, `--backdrop-scrim`, `--split-divider-on-accent`, `--hold-progress-fill`, `--focus-ring-danger`) in `src/styles/tokens.css`.
+- Added `'use client';` directives across all UI primitives, hooks, and subpaths plus Rollup output banner for Next.js App Router / React Server Components compatibility.
+- Added automated `npm run verify:arch` gate (`scripts/verify-architecture.mjs`) and wired it into GitHub Actions CI.
+- Fixed `TagInput` duplicate submission leaving stale draft text in input (`src/components/ui/ExtraInputs.tsx`).
+- Expanded test suite (`src/components/ui/__tests__/extended.test.tsx`, 43 total tests) covering `Tabs`, `Checkbox` indeterminate, `Switch`, `RadioGroup`, `SearchInput`, `TagInput`, `ColorPicker`, `ContextMenu`, `Popover`, `Tooltip`, `HoverCard`, `DataTable` manual mode, `TimePicker` 12h, and `mosaic-ui` CLI modular slicing.
+- Updated VS Code live preview compiler to expand `@import './styles/*.css'` recursively and show preview button on any `.css` / `.tsx` file.
+
 ## 1.0.0
 
 ### Agent-Native & Dual-Distribution Release

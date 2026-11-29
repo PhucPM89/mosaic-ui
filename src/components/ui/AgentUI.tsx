@@ -1,3 +1,4 @@
+'use client';
 import { useState } from 'react';
 import { Check, ChevronDown, Clock, Terminal, XCircle } from 'lucide-react';
 import { Button, CopyButton } from './Button';

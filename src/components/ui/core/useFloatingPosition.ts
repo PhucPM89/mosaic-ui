@@ -1,3 +1,4 @@
+'use client';
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
 export type FloatingPlacement = 'bottom-start' | 'bottom-end' | 'top-center' | 'bottom-center';

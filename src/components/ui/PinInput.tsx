@@ -1,3 +1,4 @@
+'use client';
 import { useId, useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
 import { isComposingEvent } from './core/overlayStack';
 import { useControllableState } from './core/useControllableState';

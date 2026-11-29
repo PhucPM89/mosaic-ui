@@ -1,3 +1,4 @@
+'use client';
 import { useEffect, useId, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 
 const stack: string[] = [];

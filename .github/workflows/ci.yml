@@ -19,6 +19,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build:lib
+      - run: npm run verify:arch
       - run: npm run verify:size
       - run: npm run build
       - run: node bin/mosaic-ui.mjs list
