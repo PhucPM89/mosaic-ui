@@ -1,0 +1,74 @@
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+
+export interface PortalProps {
+  children: ReactNode;
+}
+
+const THEME_ATTRS = ['data-surface', 'data-accent', 'data-radius'] as const;
+
+export function Portal({ children }: PortalProps) {
+  const anchorRef = useRef<HTMLSpanElement>(null);
+  const [container] = useState<HTMLDivElement | null>(() => {
+    if (typeof document === 'undefined') return null;
+    const el = document.createElement('div');
+    el.className = 'ui-portal-root';
+    return el;
+  });
+
+  useLayoutEffect(() => {
+    if (!container) return;
+
+    const syncTheme = () => {
+      const anchor = anchorRef.current;
+      if (!anchor) return;
+      for (const attr of THEME_ATTRS) {
+        const host = anchor.closest(`[${attr}]`);
+        const inherited = host?.getAttribute(attr);
+        if (inherited) {
+          container.setAttribute(attr, inherited);
+        } else {
+          container.removeAttribute(attr);
+        }
+      }
+
+      // Propagate inline CSS variable overrides (e.g. from Token Studio)
+      const styledHost = anchor.closest('[style*="--accent"]') as HTMLElement | null;
+      if (styledHost) {
+        for (const prop of ['--accent', '--accent-hover', '--accent-text', '--radius-sm', '--radius-md', '--radius-lg']) {
+          const val = styledHost.style.getPropertyValue(prop);
+          if (val) container.style.setProperty(prop, val);
+          else container.style.removeProperty(prop);
+        }
+      }
+    };
+
+    document.body.appendChild(container);
+    syncTheme();
+
+    // Observe only direct ancestor chain (zero subtree:true global DOM overhead)
+    const observers: MutationObserver[] = [];
+    let current: HTMLElement | null = anchorRef.current?.parentElement ?? null;
+    while (current) {
+      const obs = new MutationObserver(syncTheme);
+      obs.observe(current, {
+        attributes: true,
+        attributeFilter: [...THEME_ATTRS, 'style'],
+      });
+      observers.push(obs);
+      current = current.parentElement;
+    }
+
+    return () => {
+      for (const obs of observers) obs.disconnect();
+      container.remove();
+    };
+  }, [container]);
+
+  return (
+    <>
+      <span ref={anchorRef} style={{ display: 'none' }} aria-hidden="true" />
+      {container ? createPortal(children, container) : null}
+    </>
+  );
+}

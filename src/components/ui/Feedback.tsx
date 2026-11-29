@@ -1,0 +1,282 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { AlertCircle, CheckCircle2, Info, TriangleAlert, X } from 'lucide-react';
+import { Button } from './Button';
+
+export type FeedbackTone = 'info' | 'success' | 'warning' | 'error';
+
+export interface AlertProps {
+  tone?: FeedbackTone;
+  title: string;
+  description?: string;
+  onDismiss?: () => void;
+  action?: ReactNode;
+}
+
+const TONE_ICONS: Record<FeedbackTone, typeof Info> = {
+  info: Info,
+  success: CheckCircle2,
+  warning: TriangleAlert,
+  error: AlertCircle,
+};
+
+export function Alert({
+  tone = 'info',
+  title,
+  description,
+  onDismiss,
+  action,
+}: AlertProps) {
+  const Icon = TONE_ICONS[tone];
+
+  return (
+    <div role={tone === 'error' ? 'alert' : 'status'} className={`ui-alert ui-alert--${tone}`}>
+      <Icon size={18} className="ui-alert__icon" aria-hidden="true" />
+      <div className="ui-alert__content">
+        <div className="ui-alert__title">{title}</div>
+        {description && <div className="ui-alert__desc">{description}</div>}
+      </div>
+      {action}
+      {onDismiss && (
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label="Dismiss alert"
+          onClick={onDismiss}
+          leftIcon={<X size={14} />}
+        >
+          Dismiss
+        </Button>
+      )}
+    </div>
+  );
+}
+
+export interface ToastAction {
+  label: string;
+  onClick: () => void;
+}
+
+export interface ToastItem {
+  id: string;
+  tone: FeedbackTone;
+  title: string;
+  description?: string;
+  action?: ToastAction;
+}
+
+interface ToastContextValue {
+  pushToast: (toast: Omit<ToastItem, 'id'>) => string;
+  dismissToast: (id: string) => void;
+  promiseToast: <T>(
+    promise: Promise<T>,
+    messages: {
+      loading: string;
+      success: string | ((val: T) => string);
+      error: string | ((err: unknown) => string);
+    }
+  ) => Promise<T>;
+}
+
+const ToastContext = createContext<ToastContextValue | null>(null);
+const TOAST_DURATION_MS = 4500;
+
+function ToastCard({
+  toast,
+  onDismiss,
+}: {
+  toast: ToastItem;
+  onDismiss: (id: string) => void;
+}) {
+  const Icon = TONE_ICONS[toast.tone];
+  const [paused, setPaused] = useState(false);
+  const remainingRef = useRef(TOAST_DURATION_MS);
+  const startedAtRef = useRef<number>(Date.now());
+
+  useEffect(() => {
+    if (paused) return;
+    startedAtRef.current = Date.now();
+    const timer = window.setTimeout(() => {
+      onDismiss(toast.id);
+    }, remainingRef.current);
+    return () => {
+      window.clearTimeout(timer);
+      remainingRef.current = Math.max(
+        200,
+        remainingRef.current - (Date.now() - startedAtRef.current)
+      );
+    };
+  }, [onDismiss, paused, toast.id]);
+
+  return (
+    <div
+      className="ui-toast"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      <div style={{ display: 'flex', gap: '10px', alignItems: 'flex-start', flex: 1 }}>
+        <Icon
+          size={18}
+          aria-hidden="true"
+          style={{
+            marginTop: 2,
+            color: `var(--${toast.tone === 'error' ? 'danger' : toast.tone})`,
+            flexShrink: 0,
+          }}
+        />
+        <div style={{ flex: 1 }}>
+          <div className="ui-alert__title">{toast.title}</div>
+          {toast.description && <div className="ui-alert__desc">{toast.description}</div>}
+          {toast.action && (
+            <div style={{ marginTop: 8 }}>
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  toast.action?.onClick();
+                  onDismiss(toast.id);
+                }}
+              >
+                {toast.action.label}
+              </Button>
+            </div>
+          )}
+        </div>
+      </div>
+      <button
+        type="button"
+        aria-label="Dismiss notification"
+        className="ui-field__clear"
+        onClick={() => onDismiss(toast.id)}
+      >
+        <X size={14} />
+      </button>
+      <div
+        aria-hidden="true"
+        className="ui-toast__progress"
+        style={{
+          backgroundColor: `var(--${toast.tone === 'error' ? 'danger' : toast.tone})`,
+          animationPlayState: paused ? 'paused' : 'running',
+        }}
+      />
+    </div>
+  );
+}
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
+
+  const dismissToast = useCallback((id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  }, []);
+
+  const pushToast = useCallback((toast: Omit<ToastItem, 'id'>) => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setToasts((prev) => {
+      const deduped = prev.filter(
+        (t) => !(t.title === toast.title && t.tone === toast.tone)
+      );
+      return [...deduped.slice(-3), { ...toast, id }];
+    });
+    return id;
+  }, []);
+
+  const promiseToast = useCallback(
+    async <T,>(
+      promise: Promise<T>,
+      messages: {
+        loading: string;
+        success: string | ((val: T) => string);
+        error: string | ((err: unknown) => string);
+      }
+    ) => {
+      const loadingId = pushToast({ tone: 'info', title: messages.loading });
+      try {
+        const result = await promise;
+        dismissToast(loadingId);
+        pushToast({
+          tone: 'success',
+          title:
+            typeof messages.success === 'function'
+              ? messages.success(result)
+              : messages.success,
+        });
+        return result;
+      } catch (err) {
+        dismissToast(loadingId);
+        pushToast({
+          tone: 'error',
+          title:
+            typeof messages.error === 'function'
+              ? messages.error(err)
+              : messages.error,
+        });
+        throw err;
+      }
+    },
+    [dismissToast, pushToast]
+  );
+
+  return (
+    <ToastContext.Provider value={{ pushToast, dismissToast, promiseToast }}>
+      {children}
+      <div className="ui-toast-viewport" aria-live="polite" aria-atomic="false">
+        {toasts.map((toast) => (
+          <ToastCard key={toast.id} toast={toast} onDismiss={dismissToast} />
+        ))}
+      </div>
+    </ToastContext.Provider>
+  );
+}
+
+export function useToast() {
+  const ctx = useContext(ToastContext);
+  if (!ctx) {
+    throw new Error('useToast must be used within a ToastProvider');
+  }
+  return ctx;
+}
+
+export interface BannerProps {
+  tone?: FeedbackTone;
+  message: string;
+  action?: ReactNode;
+  onDismiss?: () => void;
+}
+
+export function Banner({
+  tone = 'info',
+  message,
+  action,
+  onDismiss,
+}: BannerProps) {
+  const Icon = TONE_ICONS[tone];
+  return (
+    <div role="status" className={`ui-banner ui-banner--${tone}`}>
+      <div className="ui-banner__left">
+        <Icon size={16} aria-hidden="true" />
+        <span>{message}</span>
+      </div>
+      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+        {action}
+        {onDismiss && (
+          <button
+            type="button"
+            aria-label="Dismiss banner"
+            className="ui-field__clear"
+            onClick={onDismiss}
+          >
+            <X size={14} />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

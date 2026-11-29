@@ -1,0 +1,278 @@
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { Check, ChevronDown } from 'lucide-react';
+import { Portal } from './core/Portal';
+import { isComposingEvent, useOverlayEscape } from './core/overlayStack';
+import { useControllableState } from './core/useControllableState';
+import { useFloatingPosition } from './core/useFloatingPosition';
+
+export interface SelectOption<T extends string = string> {
+  value: T;
+  label: string;
+  group?: string;
+  disabled?: boolean;
+}
+
+export interface SelectProps<T extends string = string> {
+  label?: string;
+  ariaLabel?: string;
+  options: readonly SelectOption<T>[];
+  value?: T | '';
+  defaultValue?: T | '';
+  onChange?: (value: T) => void;
+  placeholder?: string;
+  searchable?: boolean;
+  disabled?: boolean;
+  error?: string;
+}
+
+export function Select<T extends string = string>({
+  label,
+  ariaLabel,
+  options,
+  value,
+  defaultValue = '',
+  onChange,
+  placeholder = 'Choose an option',
+  searchable = false,
+  disabled = false,
+  error,
+}: SelectProps<T>) {
+  const [currentValue, setCurrentValue] = useControllableState<T | ''>({
+    value,
+    defaultValue,
+    onChange: (next) => {
+      if (next !== '') onChange?.(next as T);
+    },
+  });
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const typeaheadRef = useRef('');
+  const typeaheadTimerRef = useRef<number | null>(null);
+  const triggerId = useId();
+  const listboxId = useId();
+
+  const coords = useFloatingPosition(triggerRef, menuRef, open, 'bottom-start', 6);
+
+  const selected = options.find((opt) => opt.value === currentValue);
+  const filtered = useMemo(
+    () =>
+      searchable
+        ? options.filter((opt) =>
+            opt.label.toLowerCase().includes(query.trim().toLowerCase())
+          )
+        : options,
+    [options, query, searchable]
+  );
+
+  useOverlayEscape(open, () => {
+    setOpen(false);
+    triggerRef.current?.focus();
+  });
+
+  useEffect(() => {
+    if (!open) return;
+    const handleOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (
+        triggerRef.current &&
+        !triggerRef.current.contains(target) &&
+        menuRef.current &&
+        !menuRef.current.contains(target)
+      ) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (open) {
+      const idx = filtered.findIndex((opt) => opt.value === currentValue && !opt.disabled);
+      setActiveIndex(idx);
+      if (searchable) {
+        requestAnimationFrame(() => searchRef.current?.focus());
+      } else if (idx >= 0) {
+        requestAnimationFrame(() => optionRefs.current[idx]?.scrollIntoView?.({ block: 'nearest' }));
+      }
+    } else {
+      setQuery('');
+    }
+  }, [open, searchable]);
+
+  useEffect(() => {
+    if (open && activeIndex >= 0) {
+      optionRefs.current[activeIndex]?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [activeIndex, open]);
+
+  useEffect(
+    () => () => {
+      if (typeaheadTimerRef.current) window.clearTimeout(typeaheadTimerRef.current);
+    },
+    []
+  );
+
+  const selectOption = (opt: SelectOption<T>) => {
+    if (opt.disabled) return;
+    setCurrentValue(opt.value);
+    setOpen(false);
+    triggerRef.current?.focus();
+  };
+
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (isComposingEvent(event)) return;
+    if (!open) {
+      if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        setOpen(true);
+      }
+      return;
+    }
+
+    const enabledIndices = filtered
+      .map((opt, idx) => (!opt.disabled ? idx : -1))
+      .filter((idx) => idx !== -1);
+    if (enabledIndices.length === 0) return;
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      const pos = enabledIndices.indexOf(activeIndex);
+      setActiveIndex(enabledIndices[(pos + 1) % enabledIndices.length]);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      const pos = enabledIndices.indexOf(activeIndex);
+      setActiveIndex(
+        enabledIndices[(pos - 1 + enabledIndices.length) % enabledIndices.length]
+      );
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      setActiveIndex(enabledIndices[0]);
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      setActiveIndex(enabledIndices[enabledIndices.length - 1]);
+    } else if (event.key === 'Enter' && activeIndex >= 0 && filtered[activeIndex]) {
+      event.preventDefault();
+      selectOption(filtered[activeIndex]);
+    } else if (!searchable && event.key.length === 1 && !event.ctrlKey && !event.metaKey) {
+      if (typeaheadTimerRef.current) window.clearTimeout(typeaheadTimerRef.current);
+      typeaheadRef.current += event.key.toLowerCase();
+      const match = filtered.findIndex(
+        (opt) => !opt.disabled && opt.label.toLowerCase().startsWith(typeaheadRef.current)
+      );
+      if (match >= 0) setActiveIndex(match);
+      typeaheadTimerRef.current = window.setTimeout(() => {
+        typeaheadRef.current = '';
+      }, 500);
+    }
+  };
+
+  return (
+    <div className="ui-field">
+      {label && (
+        <label htmlFor={triggerId} className="ui-field__label">
+          {label}
+        </label>
+      )}
+      <div className="ui-select" onKeyDown={handleKeyDown}>
+        <button
+          ref={triggerRef}
+          id={triggerId}
+          type="button"
+          disabled={disabled}
+          aria-label={!label ? ariaLabel : undefined}
+          aria-haspopup="listbox"
+          aria-expanded={open}
+          aria-controls={listboxId}
+          className="ui-select__trigger"
+          onClick={() => setOpen((prev) => !prev)}
+        >
+          <span className={selected ? undefined : 'ui-select__placeholder'}>
+            {selected ? selected.label : placeholder}
+          </span>
+          <ChevronDown
+            size={16}
+            aria-hidden="true"
+            style={{
+              transform: open ? 'rotate(180deg)' : 'rotate(0deg)',
+              transition: 'transform var(--dur-fast) var(--ease-out)',
+            }}
+          />
+        </button>
+
+        {open && (
+          <Portal>
+            <div
+              ref={menuRef}
+              id={listboxId}
+              role="listbox"
+              aria-label={label ?? ariaLabel}
+              className="ui-floating-menu"
+              style={{
+                top: coords.top,
+                left: coords.left,
+                minWidth: coords.width,
+              }}
+              onKeyDown={handleKeyDown}
+            >
+              {searchable && (
+                <div className="ui-select__search">
+                  <input
+                    ref={searchRef}
+                    id={`${listboxId}-search`}
+                    name={`${listboxId}-search`}
+                    type="text"
+                    value={query}
+                    placeholder="Filter options"
+                    aria-label={`Filter ${label ?? ariaLabel ?? 'options'}`}
+                    onChange={(e) => setQuery(e.target.value)}
+                  />
+                </div>
+              )}
+              {filtered.length === 0 ? (
+                <div className="ui-select__empty">No matching options</div>
+              ) : (
+                filtered.map((opt, idx) => {
+                  const isSelected = opt.value === currentValue;
+                  const isActive = idx === activeIndex;
+                  const prevGroup = idx > 0 ? filtered[idx - 1].group : undefined;
+                  const showGroup = opt.group && opt.group !== prevGroup;
+                  return (
+                    <div key={opt.value}>
+                      {showGroup && <div className="ui-select__group-label">{opt.group}</div>}
+                      <button
+                        ref={(el) => {
+                          optionRefs.current[idx] = el;
+                        }}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        disabled={opt.disabled}
+                        className={`ui-select__option ${
+                          isActive ? 'ui-select__option--active' : ''
+                        }`.trim()}
+                        onMouseEnter={() => setActiveIndex(idx)}
+                        onClick={() => selectOption(opt)}
+                      >
+                        <span>{opt.label}</span>
+                        {isSelected && <Check size={15} aria-hidden="true" />}
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </Portal>
+        )}
+      </div>
+      {error && <span className="ui-field__error">{error}</span>}
+    </div>
+  );
+}

@@ -1,0 +1,324 @@
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type KeyboardEvent,
+} from 'react';
+import { Check, ChevronDown, Plus, X } from 'lucide-react';
+import { Portal } from './core/Portal';
+import { isComposingEvent, useOverlayEscape } from './core/overlayStack';
+import { useControllableState } from './core/useControllableState';
+import { useFloatingPosition } from './core/useFloatingPosition';
+
+export interface ComboboxOption {
+  value: string;
+  label: string;
+  disabled?: boolean;
+}
+
+export interface ComboboxProps {
+  label: string;
+  options: readonly ComboboxOption[];
+  value?: string[];
+  defaultValue?: string[];
+  onChange?: (values: string[]) => void;
+  onCreateOption?: (label: string) => void;
+  placeholder?: string;
+  disabled?: boolean;
+}
+
+export function Combobox({
+  label,
+  options,
+  value,
+  defaultValue = [],
+  onChange,
+  onCreateOption,
+  placeholder = 'Search or select...',
+  disabled = false,
+}: ComboboxProps) {
+  const [selected, setSelected] = useControllableState<string[]>({
+    value,
+    defaultValue,
+    onChange,
+  });
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const inputId = useId();
+  const listboxId = useId();
+
+  const coords = useFloatingPosition(wrapRef, menuRef, open, 'bottom-start', 6);
+
+  const filtered = useMemo(
+    () =>
+      options.filter((o) => o.label.toLowerCase().includes(query.trim().toLowerCase())),
+    [options, query]
+  );
+  const exactMatch = options.some(
+    (o) => o.label.toLowerCase() === query.trim().toLowerCase()
+  );
+  const canCreate = Boolean(onCreateOption && query.trim().length > 0 && !exactMatch);
+
+  useOverlayEscape(open && !disabled, () => setOpen(false));
+
+  useEffect(() => {
+    if (!open) return;
+    const onOutside = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        wrapRef.current &&
+        !wrapRef.current.contains(target) &&
+        menuRef.current &&
+        !menuRef.current.contains(target)
+      ) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    return () => document.removeEventListener('mousedown', onOutside);
+  }, [open]);
+
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [query, open]);
+
+  useEffect(() => {
+    if (open) {
+      optionRefs.current[activeIndex]?.scrollIntoView?.({ block: 'nearest' });
+    }
+  }, [activeIndex, open]);
+
+  const toggleValue = (val: string) => {
+    if (selected.includes(val)) {
+      setSelected(selected.filter((v) => v !== val));
+    } else {
+      setSelected([...selected, val]);
+    }
+    inputRef.current?.focus();
+  };
+
+  const handlePaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    const raw = event.clipboardData.getData('text');
+    if (!raw.includes(',') && !raw.includes('\n')) return;
+    event.preventDefault();
+    const tokens = raw
+      .split(/[,\n]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (tokens.length === 0) return;
+
+    const next = [...selected];
+    for (const token of tokens) {
+      const existing = options.find(
+        (o) =>
+          o.label.toLowerCase() === token.toLowerCase() ||
+          o.value.toLowerCase() === token.toLowerCase()
+      );
+      if (existing && !existing.disabled) {
+        if (!next.includes(existing.value)) next.push(existing.value);
+      } else if (onCreateOption) {
+        onCreateOption(token);
+      }
+    }
+    setSelected(next);
+    setQuery('');
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (isComposingEvent(event)) return;
+    if (event.key === 'Backspace' && query === '' && selected.length > 0) {
+      setSelected(selected.slice(0, -1));
+      return;
+    }
+
+    if (event.key === 'Escape') {
+      setOpen(false);
+      return;
+    }
+
+    const totalItems = filtered.length + (canCreate ? 1 : 0);
+    if (!open && (event.key === 'ArrowDown' || event.key === 'Enter')) {
+      event.preventDefault();
+      setOpen(true);
+      return;
+    }
+
+    if (totalItems === 0) return;
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActiveIndex((p) => (p + 1) % totalItems);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActiveIndex((p) => (p - 1 + totalItems) % totalItems);
+    } else if (event.key === 'Enter' && open) {
+      event.preventDefault();
+      if (activeIndex < filtered.length) {
+        const opt = filtered[activeIndex];
+        if (!opt.disabled) toggleValue(opt.value);
+      } else if (canCreate && onCreateOption) {
+        onCreateOption(query.trim());
+        setQuery('');
+      }
+    }
+  };
+
+  return (
+    <div className="ui-field">
+      <div className="ui-field__header">
+        <label htmlFor={inputId} className="ui-field__label">
+          {label}
+        </label>
+        {selected.length > 1 && !disabled && (
+          <button
+            type="button"
+            className="ui-combobox__clear-all"
+            onClick={() => setSelected([])}
+          >
+            Clear all
+          </button>
+        )}
+      </div>
+      <div
+        ref={wrapRef}
+        className={`ui-combobox ${disabled ? 'ui-field__control--disabled' : ''}`.trim()}
+        onClick={() => {
+          if (!disabled) {
+            setOpen(true);
+            inputRef.current?.focus();
+          }
+        }}
+      >
+        <div className="ui-combobox__tags">
+          {selected.map((val) => {
+            const labelText = options.find((o) => o.value === val)?.label ?? val;
+            return (
+              <span key={val} className="ui-tag">
+                <span>{labelText}</span>
+                {!disabled && (
+                  <button
+                    type="button"
+                    aria-label={`Remove ${labelText}`}
+                    className="ui-tag__remove"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      toggleValue(val);
+                    }}
+                  >
+                    <X size={12} />
+                  </button>
+                )}
+              </span>
+            );
+          })}
+          <input
+            ref={inputRef}
+            id={inputId}
+            type="text"
+            role="combobox"
+            aria-expanded={open}
+            aria-controls={listboxId}
+            disabled={disabled}
+            value={query}
+            placeholder={selected.length === 0 ? placeholder : ''}
+            className="ui-combobox__input"
+            onFocus={() => setOpen(true)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setOpen(true);
+            }}
+            onPaste={handlePaste}
+            onKeyDown={handleKeyDown}
+          />
+        </div>
+        <ChevronDown
+          size={16}
+          aria-hidden="true"
+          style={{
+            color: 'var(--text-muted)',
+            flexShrink: 0,
+            transform: open ? 'rotate(180deg)' : 'rotate(0deg)',
+            transition: 'transform var(--dur-fast) var(--ease-out)',
+          }}
+        />
+      </div>
+
+      {open && !disabled && (
+        <Portal>
+          <div
+            ref={menuRef}
+            id={listboxId}
+            role="listbox"
+            aria-label={label}
+            aria-multiselectable="true"
+            className="ui-floating-menu"
+            style={{ top: coords.top, left: coords.left, minWidth: coords.width }}
+          >
+            {filtered.length === 0 && !canCreate ? (
+              <div className="ui-select__empty">No matching options</div>
+            ) : (
+              <>
+                {filtered.map((opt, idx) => {
+                  const isSelected = selected.includes(opt.value);
+                  const isActive = idx === activeIndex;
+                  return (
+                    <button
+                      key={opt.value}
+                      ref={(el) => {
+                        optionRefs.current[idx] = el;
+                      }}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      disabled={opt.disabled}
+                      className={`ui-select__option ${
+                        isActive ? 'ui-select__option--active' : ''
+                      }`.trim()}
+                      onMouseEnter={() => setActiveIndex(idx)}
+                      onClick={() => !opt.disabled && toggleValue(opt.value)}
+                    >
+                      <span>{opt.label}</span>
+                      {isSelected && <Check size={15} aria-hidden="true" />}
+                    </button>
+                  );
+                })}
+                {canCreate && (
+                  <button
+                    ref={(el) => {
+                      optionRefs.current[filtered.length] = el;
+                    }}
+                    type="button"
+                    role="option"
+                    aria-selected={false}
+                    className={`ui-select__option ${
+                      activeIndex === filtered.length ? 'ui-select__option--active' : ''
+                    }`.trim()}
+                    onMouseEnter={() => setActiveIndex(filtered.length)}
+                    onClick={() => {
+                      onCreateOption?.(query.trim());
+                      setQuery('');
+                    }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      <Plus size={14} aria-hidden="true" />
+                      Create "{query.trim()}"
+                    </span>
+                  </button>
+                )}
+              </>
+            )}
+          </div>
+        </Portal>
+      )}
+    </div>
+  );
+}

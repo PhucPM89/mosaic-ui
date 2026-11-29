@@ -1,0 +1,123 @@
+import { useId, useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
+import { isComposingEvent } from './core/overlayStack';
+import { useControllableState } from './core/useControllableState';
+
+export interface PinInputProps {
+  label: string;
+  length?: number;
+  value?: string;
+  defaultValue?: string;
+  onChange?: (value: string) => void;
+  onComplete?: (value: string) => void;
+  masked?: boolean;
+  error?: string;
+  disabled?: boolean;
+}
+
+export function PinInput({
+  label,
+  length = 6,
+  value,
+  defaultValue = '',
+  onChange,
+  onComplete,
+  masked = false,
+  error,
+  disabled = false,
+}: PinInputProps) {
+  const [current, setCurrent] = useControllableState({
+    value,
+    defaultValue,
+    onChange,
+  });
+  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
+  const baseId = useId();
+
+  const chars = Array.from({ length }, (_, idx) => current[idx] ?? '');
+
+  const commit = (nextChars: string[]) => {
+    const joined = nextChars.join('').slice(0, length);
+    setCurrent(joined);
+    if (joined.length === length) {
+      onComplete?.(joined);
+    }
+  };
+
+  const handleDigitChange = (idx: number, raw: string) => {
+    const clean = raw.replace(/[^a-zA-Z0-9]/g, '');
+    if (!clean) return;
+    const next = [...chars];
+    next[idx] = clean[clean.length - 1];
+    commit(next);
+    if (idx < length - 1) {
+      inputRefs.current[idx + 1]?.focus();
+    }
+  };
+
+  const handleKeyDown = (idx: number, event: KeyboardEvent<HTMLInputElement>) => {
+    if (isComposingEvent(event)) return;
+    if (event.key === 'Backspace') {
+      event.preventDefault();
+      const next = [...chars];
+      if (next[idx]) {
+        next[idx] = '';
+        commit(next);
+      } else if (idx > 0) {
+        next[idx - 1] = '';
+        commit(next);
+        inputRefs.current[idx - 1]?.focus();
+      }
+    } else if (event.key === 'ArrowLeft' && idx > 0) {
+      event.preventDefault();
+      inputRefs.current[idx - 1]?.focus();
+    } else if (event.key === 'ArrowRight' && idx < length - 1) {
+      event.preventDefault();
+      inputRefs.current[idx + 1]?.focus();
+    }
+  };
+
+  const handlePaste = (event: ClipboardEvent<HTMLInputElement>) => {
+    event.preventDefault();
+    const pasted = event.clipboardData
+      .getData('text')
+      .replace(/[^a-zA-Z0-9]/g, '')
+      .slice(0, length);
+    if (!pasted) return;
+    const next = Array.from({ length }, (_, i) => pasted[i] ?? '');
+    commit(next);
+    const focusIdx = Math.min(pasted.length, length - 1);
+    inputRefs.current[focusIdx]?.focus();
+  };
+
+  return (
+    <div className="ui-field">
+      <label htmlFor={`${baseId}-0`} className="ui-field__label">
+        {label}
+      </label>
+      <div className="ui-pin-group" role="group" aria-label={label}>
+        {chars.map((char, idx) => (
+          <input
+            key={idx}
+            ref={(el) => {
+              inputRefs.current[idx] = el;
+            }}
+            id={`${baseId}-${idx}`}
+            type={masked ? 'password' : 'text'}
+            inputMode="numeric"
+            autoComplete={idx === 0 ? 'one-time-code' : 'off'}
+            maxLength={2}
+            disabled={disabled}
+            value={char}
+            aria-label={`${label} character ${idx + 1}`}
+            aria-invalid={Boolean(error) || undefined}
+            className={`ui-pin-cell tabular-nums ${error ? 'ui-pin-cell--error' : ''}`.trim()}
+            onChange={(e) => handleDigitChange(idx, e.target.value)}
+            onKeyDown={(e) => handleKeyDown(idx, e)}
+            onPaste={handlePaste}
+          />
+        ))}
+      </div>
+      {error && <span className="ui-field__error">{error}</span>}
+    </div>
+  );
+}

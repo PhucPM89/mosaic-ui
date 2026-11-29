@@ -1,0 +1,104 @@
+import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+
+export type FloatingPlacement = 'bottom-start' | 'bottom-end' | 'top-center' | 'bottom-center';
+
+export interface FloatingCoords {
+  top: number;
+  left: number;
+  width: number;
+  actualPlacement: FloatingPlacement;
+}
+
+export function useFloatingPosition(
+  triggerRef: RefObject<HTMLElement | null>,
+  floatingRef: RefObject<HTMLElement | null>,
+  open: boolean,
+  placement: FloatingPlacement = 'bottom-start',
+  offset = 6
+): FloatingCoords {
+  const [coords, setCoords] = useState<FloatingCoords>({
+    top: 0,
+    left: 0,
+    width: 0,
+    actualPlacement: placement,
+  });
+  const rafRef = useRef<number | null>(null);
+
+  const measure = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const floatEl = floatingRef.current;
+    const floatWidth = floatEl?.offsetWidth ?? rect.width;
+    const floatHeight = floatEl?.offsetHeight ?? 240;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const margin = 8;
+
+    let actualPlacement = placement;
+    let top = rect.bottom + offset;
+
+    if (placement === 'top-center') {
+      top = rect.top - floatHeight - offset;
+      if (top < margin) {
+        top = rect.bottom + offset;
+        actualPlacement = 'bottom-center';
+      }
+    } else if (
+      rect.bottom + offset + floatHeight > vh - margin &&
+      rect.top - floatHeight - offset > margin
+    ) {
+      top = rect.top - floatHeight - offset;
+      actualPlacement = 'top-center';
+    }
+
+    let left = rect.left;
+    if (placement === 'bottom-end') {
+      left = rect.right - floatWidth;
+    } else if (placement === 'top-center' || placement === 'bottom-center') {
+      left = rect.left + rect.width / 2 - floatWidth / 2;
+    }
+
+    left = Math.max(margin, Math.min(left, vw - floatWidth - margin));
+
+    setCoords((prev) => {
+      const nextTop = Math.round(top);
+      const nextLeft = Math.round(left);
+      const nextWidth = Math.round(rect.width);
+      if (
+        prev.top === nextTop &&
+        prev.left === nextLeft &&
+        prev.width === nextWidth &&
+        prev.actualPlacement === actualPlacement
+      ) {
+        return prev;
+      }
+      return { top: nextTop, left: nextLeft, width: nextWidth, actualPlacement };
+    });
+  }, [floatingRef, offset, placement, triggerRef]);
+
+  const scheduleMeasure = useCallback(() => {
+    if (rafRef.current !== null) return;
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = null;
+      measure();
+    });
+  }, [measure]);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    measure();
+    window.addEventListener('resize', scheduleMeasure, { passive: true });
+    window.addEventListener('scroll', scheduleMeasure, { capture: true, passive: true });
+    return () => {
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      window.removeEventListener('resize', scheduleMeasure);
+      window.removeEventListener('scroll', scheduleMeasure, { capture: true });
+    };
+  }, [measure, open, scheduleMeasure]);
+
+  return coords;
+}
