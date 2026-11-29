@@ -455,7 +455,7 @@
 
 .ui-barlist__fill {
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   top: 0;
   bottom: 0;
   background-color: var(--accent-soft);
@@ -472,6 +472,18 @@
   font-size: var(--text-sm);
   font-weight: 600;
   min-width: 48px;
-  text-align: right;
+  text-align: end;
+}
+
+.ui-table-wrap--virtual {
+  overflow-y: auto;
+  position: relative;
+}
+
+.ui-table-wrap--virtual thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background-color: var(--bg-subtle);
 }
 }

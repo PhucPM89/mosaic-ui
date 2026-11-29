@@ -6,6 +6,7 @@ import { Skeleton } from './Disclosure';
 import { Button } from './Button';
 import { Popover } from './Overlay';
 import { Pagination } from './Pagination';
+import { useMosaicLocale } from './core/i18n';
 
 export interface TableColumn<T> {
   key: string;
@@ -42,6 +43,12 @@ export interface DataTableProps<T> {
   onToggleAll?: (checked: boolean) => void;
   onSelectionChange?: (keys: Set<string>) => void;
   bulkActions?: (selectedKeys: ReadonlySet<string>) => ReactNode;
+  /** Enable window virtualization to keep DOM size bounded for 1,000–100,000+ rows. */
+  virtualized?: boolean;
+  /** Fixed row height in px used for virtualization math (default: 44). */
+  rowHeight?: number;
+  /** Scroll container max height in px when virtualized (default: 420). */
+  viewportHeight?: number;
 }
 
 export function sanitizeCsvCell(raw: unknown): string {
@@ -108,9 +115,9 @@ export function DataTable<T>({
   getRowKey,
   compact = false,
   loading = false,
-  emptyText = 'No records match the current filter.',
+  emptyText: emptyTextProp,
   searchable = false,
-  searchPlaceholder = 'Filter rows...',
+  searchPlaceholder: searchPlaceholderProp,
   searchFilter,
   exportCsvFilename,
   columnToggle = false,
@@ -127,7 +134,14 @@ export function DataTable<T>({
   onToggleAll,
   onSelectionChange,
   bulkActions,
+  virtualized = false,
+  rowHeight = 44,
+  viewportHeight = 420,
 }: DataTableProps<T>) {
+  const { messages } = useMosaicLocale();
+  const emptyText = emptyTextProp ?? messages.emptyTable;
+  const searchPlaceholder = searchPlaceholderProp ?? messages.searchTable;
+  const [scrollTop, setScrollTop] = useState(0);
   const [sortKey, setSortKey] = useState<string | null>(null);
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
   const [query, setQuery] = useState('');
@@ -301,7 +315,7 @@ export function DataTable<T>({
               <Popover
                 trigger={(props) => (
                   <Button variant="secondary" size="sm" leftIcon={<Columns3 size={14} />} {...props}>
-                    Columns
+                    {messages.columns}
                   </Button>
                 )}
               >
@@ -334,7 +348,7 @@ export function DataTable<T>({
                 leftIcon={<Download size={14} />}
                 onClick={handleExportCsv}
               >
-                Export CSV
+                {messages.exportCsv}
               </Button>
             )}
           </div>
@@ -343,14 +357,18 @@ export function DataTable<T>({
 
       {selectable && selectedKeys && totalSelectedCount > 0 && bulkActions && (
         <div className="ui-table-bulk">
-          <span className="tabular-nums">{totalSelectedCount} selected</span>
+          <span className="tabular-nums">{messages.selectedRows(totalSelectedCount)}</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {bulkActions(selectedKeys)}
           </div>
         </div>
       )}
 
-      <div className="ui-table-wrap">
+      <div
+        className={`ui-table-wrap ${virtualized ? 'ui-table-wrap--virtual' : ''}`.trim()}
+        style={virtualized ? { maxHeight: viewportHeight } : undefined}
+        onScroll={virtualized ? (e) => setScrollTop(e.currentTarget.scrollTop) : undefined}
+      >
         <table className={`ui-table ${compact ? 'ui-table--compact' : ''}`.trim()}>
           <thead>
             <tr>
@@ -415,22 +433,55 @@ export function DataTable<T>({
                 </td>
               </tr>
             ) : (
-              displayedRows.map((row, idx) => {
-                const key = getRowKey(row);
-                const checked = selectedKeys?.has(key) ?? false;
+              (() => {
+                const overscan = 6;
+                const startIdx = virtualized
+                  ? Math.max(0, Math.floor(scrollTop / rowHeight) - overscan)
+                  : 0;
+                const visibleCount = virtualized
+                  ? Math.ceil(viewportHeight / rowHeight) + overscan * 2
+                  : displayedRows.length;
+                const endIdx = virtualized
+                  ? Math.min(displayedRows.length, startIdx + visibleCount)
+                  : displayedRows.length;
+                const topSpacer = virtualized ? startIdx * rowHeight : 0;
+                const bottomSpacer = virtualized
+                  ? Math.max(0, (displayedRows.length - endIdx) * rowHeight)
+                  : 0;
+                const slice = virtualized ? displayedRows.slice(startIdx, endIdx) : displayedRows;
+
                 return (
-                  <MemoTableRow
-                    key={key}
-                    row={row}
-                    rowKey={key}
-                    index={idx}
-                    columns={visibleColumns}
-                    selectable={selectable && Boolean(onToggleRow || onSelectionChange)}
-                    checked={checked}
-                    onRowCheckboxClick={handleRowCheckboxClick}
-                  />
+                  <>
+                    {topSpacer > 0 && (
+                      <tr aria-hidden="true">
+                        <td colSpan={totalCols} style={{ height: topSpacer, padding: 0, border: 'none' }} />
+                      </tr>
+                    )}
+                    {slice.map((row, localIdx) => {
+                      const idx = startIdx + localIdx;
+                      const key = getRowKey(row);
+                      const checked = selectedKeys?.has(key) ?? false;
+                      return (
+                        <MemoTableRow
+                          key={key}
+                          row={row}
+                          rowKey={key}
+                          index={idx}
+                          columns={visibleColumns}
+                          selectable={selectable && Boolean(onToggleRow || onSelectionChange)}
+                          checked={checked}
+                          onRowCheckboxClick={handleRowCheckboxClick}
+                        />
+                      );
+                    })}
+                    {bottomSpacer > 0 && (
+                      <tr aria-hidden="true">
+                        <td colSpan={totalCols} style={{ height: bottomSpacer, padding: 0, border: 'none' }} />
+                      </tr>
+                    )}
+                  </>
                 );
-              })
+              })()
             )}
           </tbody>
         </table>

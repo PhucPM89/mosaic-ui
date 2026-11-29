@@ -103,8 +103,8 @@
     --border-hairline: #2a3444;
     --border-strong: #3c485c;
 
-    --accent: #3b82f6;
-    --accent-hover: #2563eb;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
     --accent-soft: rgba(59, 130, 246, 0.16);
     --accent-text: #93c5fd;
 
@@ -141,8 +141,8 @@
     --focus-ring: 0 0 0 3px rgba(4, 120, 87, 0.26);
   }
   [data-surface='dark'][data-accent='emerald'] {
-    --accent: #10b981;
-    --accent-hover: #059669;
+    --accent: #059669;
+    --accent-hover: #047857;
     --accent-soft: rgba(16, 185, 129, 0.16);
     --accent-text: #6ee7b7;
     --focus-ring: 0 0 0 3px rgba(16, 185, 129, 0.32);
@@ -156,8 +156,8 @@
     --focus-ring: 0 0 0 3px rgba(109, 40, 217, 0.26);
   }
   [data-surface='dark'][data-accent='plum'] {
-    --accent: #8b5cf6;
-    --accent-hover: #7c3aed;
+    --accent: #7c3aed;
+    --accent-hover: #6d28d9;
     --accent-soft: rgba(139, 92, 246, 0.18);
     --accent-text: #c4b5fd;
     --focus-ring: 0 0 0 3px rgba(139, 92, 246, 0.34);
@@ -189,5 +189,20 @@
     --radius-sm: 8px;
     --radius-md: 12px;
     --radius-lg: 18px;
+  }
+
+  /* Progressive perceptual OKLCH derivation when overriding --accent dynamically */
+  @supports (color: oklch(from red l c h)) {
+    [data-perceptual='auto'] {
+      --accent-hover: oklch(from var(--accent) calc(l - 0.08) c h);
+      --accent-soft: oklch(from var(--accent) 0.95 calc(c * 0.25) h);
+      --accent-text: oklch(from var(--accent) calc(l - 0.1) c h);
+    }
+    [data-surface='dark'][data-perceptual='auto'],
+    [data-surface='dark'] [data-perceptual='auto'] {
+      --accent-hover: oklch(from var(--accent) calc(l + 0.07) c h);
+      --accent-soft: oklch(from var(--accent) 0.28 calc(c * 0.45) h);
+      --accent-text: oklch(from var(--accent) 0.84 calc(c * 0.75) h);
+    }
   }
 }

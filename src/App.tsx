@@ -7,6 +7,7 @@ import {
   ConfirmProvider,
   DataTable,
   Dialog,
+  MosaicI18nProvider,
   SegmentedControl,
   Select,
   ToastProvider,
@@ -386,7 +387,8 @@ function WorkbenchShell() {
   ];
 
   return (
-    <div className="wb-shell">
+    <MosaicI18nProvider locale={locale}>
+      <div className="wb-shell">
       <header className="wb-header">
         <div className="wb-header__inner">
           <a
@@ -762,7 +764,8 @@ function WorkbenchShell() {
           />
         </div>
       </Dialog>
-    </div>
+      </div>
+    </MosaicI18nProvider>
   );
 }
 

@@ -1,8 +1,10 @@
 'use client';
-import { useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Check, ChevronDown, Clock, Terminal, XCircle } from 'lucide-react';
 import { Button, CopyButton } from './Button';
+import { CodeBlock } from './DataVisualization';
 import { Spinner } from './Disclosure';
+import { useMosaicLocale } from './core/i18n';
 
 export interface CitationItem {
   label: string;
@@ -15,12 +17,151 @@ export interface StreamingMessageProps {
   streaming?: boolean;
   reasoning?: string;
   citations?: readonly CitationItem[];
+  /** Parse fenced code blocks, lists, headings, inline code, bold, and safe links without dangerouslySetInnerHTML. */
+  markdown?: boolean;
+}
+
+function isSafeHref(url: string): boolean {
+  const clean = url.trim();
+  return /^(https?:\/\/|\/|#)/i.test(clean);
+}
+
+function renderInlineMarkdown(text: string): ReactNode[] {
+  const nodes: ReactNode[] = [];
+  const tokenRe = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|\[([^\]]+)\]\(([^)]+)\))/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+
+  while ((match = tokenRe.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(<Fragment key={key++}>{text.slice(lastIndex, match.index)}</Fragment>);
+    }
+    const token = match[0];
+    if (token.startsWith('`') && token.endsWith('`')) {
+      nodes.push(<code key={key++}>{token.slice(1, -1)}</code>);
+    } else if (token.startsWith('**') && token.endsWith('**')) {
+      nodes.push(<strong key={key++}>{token.slice(2, -2)}</strong>);
+    } else if (token.startsWith('*') && token.endsWith('*')) {
+      nodes.push(<em key={key++}>{token.slice(1, -1)}</em>);
+    } else if (match[2] && match[3]) {
+      if (isSafeHref(match[3])) {
+        nodes.push(
+          <a key={key++} href={match[3]} target="_blank" rel="noreferrer noopener">
+            {match[2]}
+          </a>
+        );
+      } else {
+        nodes.push(<Fragment key={key++}>{match[2]}</Fragment>);
+      }
+    }
+    lastIndex = match.index + token.length;
+  }
+
+  if (lastIndex < text.length) {
+    nodes.push(<Fragment key={key++}>{text.slice(lastIndex)}</Fragment>);
+  }
+  return nodes;
+}
+
+function renderTextBlocks(segment: string, keyPrefix: string): ReactNode[] {
+  const blocks: ReactNode[] = [];
+  const lines = segment.split(/\r?\n/);
+  let i = 0;
+  let bIdx = 0;
+
+  while (i < lines.length) {
+    const line = lines[i].trimEnd();
+    if (!line.trim()) {
+      i++;
+      continue;
+    }
+
+    if (/^###\s+/.test(line)) {
+      blocks.push(<h4 key={`${keyPrefix}-h4-${bIdx++}`}>{renderInlineMarkdown(line.replace(/^###\s+/, ''))}</h4>);
+      i++;
+      continue;
+    }
+    if (/^##\s+/.test(line)) {
+      blocks.push(<h3 key={`${keyPrefix}-h3-${bIdx++}`}>{renderInlineMarkdown(line.replace(/^##\s+/, ''))}</h3>);
+      i++;
+      continue;
+    }
+
+    if (/^[-*]\s+/.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length && /^[-*]\s+/.test(lines[i])) {
+        items.push(lines[i].replace(/^[-*]\s+/, ''));
+        i++;
+      }
+      blocks.push(
+        <ul key={`${keyPrefix}-ul-${bIdx++}`}>
+          {items.map((item, idx) => (
+            <li key={idx}>{renderInlineMarkdown(item)}</li>
+          ))}
+        </ul>
+      );
+      continue;
+    }
+
+    if (/^\d+\.\s+/.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length && /^\d+\.\s+/.test(lines[i])) {
+        items.push(lines[i].replace(/^\d+\.\s+/, ''));
+        i++;
+      }
+      blocks.push(
+        <ol key={`${keyPrefix}-ol-${bIdx++}`}>
+          {items.map((item, idx) => (
+            <li key={idx}>{renderInlineMarkdown(item)}</li>
+          ))}
+        </ol>
+      );
+      continue;
+    }
+
+    const paraLines: string[] = [];
+    while (
+      i < lines.length &&
+      lines[i].trim() !== '' &&
+      !/^(#{2,3}\s+|[-*]\s+|\d+\.\s+)/.test(lines[i])
+    ) {
+      paraLines.push(lines[i]);
+      i++;
+    }
+    blocks.push(<p key={`${keyPrefix}-p-${bIdx++}`}>{renderInlineMarkdown(paraLines.join('\n'))}</p>);
+  }
+
+  return blocks;
+}
+
+function renderSafeMarkdown(content: string): ReactNode[] {
+  const parts: ReactNode[] = [];
+  const fenceRe = /```([a-zA-Z0-9_.-]*)\r?\n([\s\S]*?)```/g;
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  let idx = 0;
+
+  while ((match = fenceRe.exec(content)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push(...renderTextBlocks(content.slice(lastIndex, match.index), `t${idx++}`));
+    }
+    const lang = match[1] || 'code';
+    const code = match[2].replace(/\n$/, '');
+    parts.push(<CodeBlock key={`code-${idx++}`} filename={lang} code={code} />);
+    lastIndex = match.index + match[0].length;
+  }
+
+  if (lastIndex < content.length) {
+    parts.push(...renderTextBlocks(content.slice(lastIndex), `t${idx++}`));
+  }
+  return parts;
 }
 
 /**
- * AI/Agent conversation message with collapsible reasoning trace, citations, and streaming caret.
- * EN: Renders assistant responses with optional thought trace and grounded citation links.
- * VI: Khối hội thoại AI hỗ trợ con trỏ streaming, phần suy luận thu gọn và trích dẫn nguồn.
+ * AI/Agent conversation message with XSS-safe Markdown, collapsible reasoning trace, citations, and streaming caret.
+ * EN: Renders assistant responses with optional thought trace, code blocks, and grounded citation links.
+ * VI: Khối hội thoại AI hỗ trợ Markdown an toàn, code block có nút copy, phần suy luận thu gọn và trích dẫn nguồn.
  */
 export function StreamingMessage({
   role,
@@ -28,8 +169,10 @@ export function StreamingMessage({
   streaming = false,
   reasoning,
   citations,
+  markdown = true,
 }: StreamingMessageProps) {
   const [traceOpen, setTraceOpen] = useState(false);
+  const { messages } = useMosaicLocale();
 
   return (
     <article
@@ -38,7 +181,7 @@ export function StreamingMessage({
     >
       <div className="ui-agent-msg__head">
         <span className="ui-agent-msg__role">
-          {role === 'assistant' ? 'Assistant' : 'Developer'}
+          {role === 'assistant' ? messages.assistant : messages.user}
         </span>
         {role === 'assistant' && !streaming && <CopyButton value={content} size="sm" variant="ghost" />}
       </div>
@@ -51,7 +194,7 @@ export function StreamingMessage({
             className="ui-agent-msg__trace-btn"
             onClick={() => setTraceOpen((p) => !p)}
           >
-            <span>Reasoning trace</span>
+            <span>{messages.reasoningTrace}</span>
             <ChevronDown
               size={14}
               aria-hidden="true"
@@ -65,16 +208,16 @@ export function StreamingMessage({
         </div>
       )}
 
-      <div className="ui-agent-msg__body">
-        {content}
+      <div className={markdown ? 'ui-agent-md' : 'ui-agent-msg__content'} aria-live={streaming ? 'polite' : undefined}>
+        {markdown ? renderSafeMarkdown(content) : content}
         {streaming && <span className="ui-agent-cursor" aria-hidden="true" />}
       </div>
 
       {citations && citations.length > 0 && (
-        <div className="ui-agent-citations" aria-label="Sources">
+        <div className="ui-agent-msg__citations">
           {citations.map((c) =>
-            c.href ? (
-              <a key={c.label} href={c.href} className="ui-agent-citation">
+            c.href && isSafeHref(c.href) ? (
+              <a key={c.label} href={c.href} className="ui-agent-citation" target="_blank" rel="noreferrer">
                 {c.label}
               </a>
             ) : (
@@ -118,6 +261,7 @@ export function ToolCallCard({
   onReject,
 }: ToolCallCardProps) {
   const [expanded, setExpanded] = useState(true);
+  const { messages } = useMosaicLocale();
 
   const statusTone =
     status === 'completed'
@@ -152,7 +296,7 @@ export function ToolCallCard({
           <span className={`ui-status-cell ui-status-cell--${statusTone}`}>{status}</span>
           <button
             type="button"
-            aria-label={expanded ? 'Collapse tool details' : 'Expand tool details'}
+            aria-label={expanded ? messages.collapseToolDetails : messages.expandToolDetails}
             aria-expanded={expanded}
             className="ui-field__clear"
             onClick={() => setExpanded((p) => !p)}
@@ -175,10 +319,10 @@ export function ToolCallCard({
           {requiresApproval && status === 'queued' && (
             <div className="ui-tool-card__actions">
               <Button size="sm" variant="ghost" onClick={onReject}>
-                Reject
+                {messages.reject}
               </Button>
               <Button size="sm" variant="primary" onClick={onApprove}>
-                Approve
+                {messages.approve}
               </Button>
             </div>
           )}

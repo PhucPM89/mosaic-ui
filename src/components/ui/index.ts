@@ -159,6 +159,15 @@ export {
 } from './AgentUI';
 export { Portal, type PortalProps } from './core/Portal';
 export { Slot, type SlotProps } from './core/Slot';
+export {
+  MOSAIC_MESSAGES_EN,
+  MOSAIC_MESSAGES_VI,
+  MosaicI18nProvider,
+  useMosaicLocale,
+  type MosaicI18nProviderProps,
+  type MosaicLocale,
+  type MosaicMessages,
+} from './core/i18n';
 export { useControllableState } from './core/useControllableState';
 export { isComposingEvent, useOverlayEscape } from './core/overlayStack';
 export {

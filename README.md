@@ -40,6 +40,7 @@ import {
   Dialog,
   StreamingMessage,
   ToolCallCard,
+  MosaicI18nProvider,
   TooltipProvider,
   ToastProvider,
   ConfirmProvider,
@@ -52,13 +53,15 @@ import {
 
 export function App() {
   return (
-    <TooltipProvider>
-      <ToastProvider>
-        <ConfirmProvider>
-          <Button variant="primary">Publish release</Button>
-        </ConfirmProvider>
-      </ToastProvider>
-    </TooltipProvider>
+    <MosaicI18nProvider locale="vi">
+      <TooltipProvider>
+        <ToastProvider>
+          <ConfirmProvider>
+            <Button variant="primary">Publish release</Button>
+          </ConfirmProvider>
+        </ToastProvider>
+      </TooltipProvider>
+    </MosaicI18nProvider>
   );
 }
 ```
@@ -79,8 +82,10 @@ npm run build:offline        # Build zero-server file:// docs/workbench-offline.
 npm run generate:previews    # Capture 30 high-DPI PNG previews into docs/previews/
 npm run generate:agent-docs  # Regenerate docs/COMPONENTS.md, docs/visual-gallery.html, mosaic.registry.json, llms.txt
 npm run typecheck            # TypeScript strict check (app + library)
-npm test                     # Vitest unit + DOM + axe-core WCAG suite
+npm test                     # Vitest unit + DOM + axe-core + MCP + virtualization suite
 npm run build:lib            # Build ESM bundles, subpaths, CSS layers, and .d.ts into dist-lib/
+npm run verify:arch          # Enforce zero hardcoded CSS colors, zero transition:all, RSC directives
 npm run verify:size          # Verify gzip bundle budgets
+npm run verify:browser       # Real-browser Chromium WCAG AA color-contrast + 375px mobile viewport gate
 npm run build                # Build workbench static site into dist/
 ```

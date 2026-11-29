@@ -5,6 +5,7 @@ import { Portal } from './core/Portal';
 import { useOverlayEscape } from './core/overlayStack';
 import { useControllableState } from './core/useControllableState';
 import { useFloatingPosition } from './core/useFloatingPosition';
+import { useMosaicLocale } from './core/i18n';
 
 export interface DateRange {
   start: Date | null;
@@ -59,7 +60,7 @@ export interface CalendarProps {
 
 export function Calendar({
   mode = 'single',
-  locale = 'en-US',
+  locale: localeProp,
   value,
   defaultValue = null,
   onChange,
@@ -69,6 +70,8 @@ export function Calendar({
   minDate,
   maxDate,
 }: CalendarProps) {
+  const { locale: ctxLocale, messages } = useMosaicLocale();
+  const locale = localeProp ?? (ctxLocale === 'vi' ? 'vi-VN' : 'en-US');
   const [selected, setSelected] = useControllableState<Date | null>({
     value,
     defaultValue,
@@ -188,7 +191,7 @@ export function Calendar({
           <button
             type="button"
             className="ui-calendar__nav"
-            aria-label="Previous month"
+            aria-label={messages.prevMonth}
             onClick={() =>
               setViewMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))
             }
@@ -198,7 +201,7 @@ export function Calendar({
 
           <div className="ui-calendar__selects">
             <select
-              aria-label="Month"
+              aria-label={messages.month}
               className="ui-calendar__select"
               value={viewMonth.getMonth()}
               onChange={(e) =>
@@ -212,7 +215,7 @@ export function Calendar({
               ))}
             </select>
             <select
-              aria-label="Year"
+              aria-label={messages.year}
               className="ui-calendar__select tabular-nums"
               value={viewMonth.getFullYear()}
               onChange={(e) =>
@@ -230,7 +233,7 @@ export function Calendar({
           <button
             type="button"
             className="ui-calendar__nav"
-            aria-label="Next month"
+            aria-label={messages.nextMonth}
             onClick={() =>
               setViewMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1))
             }
@@ -355,7 +358,7 @@ export function DatePicker({
   label,
   name,
   mode = 'single',
-  locale = 'en-US',
+  locale: localeProp,
   value,
   defaultValue = null,
   onChange,
@@ -365,6 +368,8 @@ export function DatePicker({
   placeholder = 'Select date',
   disabled = false,
 }: DatePickerProps) {
+  const { locale: ctxLocale, messages } = useMosaicLocale();
+  const locale = localeProp ?? (ctxLocale === 'vi' ? 'vi-VN' : 'en-US');
   const [open, setOpen] = useState(false);
   const [single, setSingle] = useControllableState<Date | null>({
     value,
@@ -460,7 +465,7 @@ export function DatePicker({
         {hasValue && !disabled && (
           <button
             type="button"
-            aria-label={`Clear ${label}`}
+            aria-label={messages.clearLabel(label)}
             className="ui-field__clear"
             onClick={() => {
               if (mode === 'single') setSingle(null);

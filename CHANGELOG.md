@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.0
+
+### Pillar 4 — Enterprise I18n, Perceptual OKLCH, Safe Markdown, Virtualization & Real-Browser Contrast Gate
+- Added `MosaicI18nProvider` and `useMosaicLocale` (`src/components/ui/core/i18n.tsx`) with built-in English (`en`) and Vietnamese (`vi`) component messages plus custom partial overrides, wired into `DatePicker`, `DataTable`, `AgentUI`, and the Workbench (`src/App.tsx`).
+- Added progressive OKLCH perceptual accent derivation (`@supports (color: oklch(from red l c h))` for `[data-perceptual='auto']`) in `src/styles/tokens.css` and converted directional layout CSS to CSS Logical Properties (`border-inline-start`, `margin-inline-start`, `inset-inline-start`, `text-align: end`) for RTL (`dir="rtl"`) readiness.
+- Upgraded `StreamingMessage` with a zero-dependency XSS-safe Markdown renderer (fenced code blocks via `<CodeBlock>`, headings, lists, inline code/bold/italic, and URL protocol sanitization blocking `javascript:` links).
+- Added window virtualization (`virtualized`, `rowHeight`, `viewportHeight`) with sticky header to `DataTable`, rendering `< 35` DOM rows across 10,000-row datasets.
+- Added real-browser Playwright WCAG AA + `color-contrast` + 375px mobile Dialog viewport gate (`scripts/verify-browser-a11y.mjs`, `npm run verify:browser`) and fixed dark-surface `--accent` contrast (`#3b82f6` -> `#2563eb`) uncovered by the gate.
+- Expanded Vitest suite to `49` passing tests across 4 files (`src/components/ui/__tests__/v2.test.tsx`).
+
 ## 1.5.0
 
 ### Pillar 3 — Universal Consumer-Aware VS Code Preview & `*.preview.tsx` Stories
