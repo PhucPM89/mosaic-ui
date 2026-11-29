@@ -56,7 +56,7 @@ function buildWebviewHtml(
 <html lang="vi">
 <head>
   <meta charset="utf-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src ${webview.cspSource} 'nonce-${nonce}'; img-src https: data:;" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src ${webview.cspSource} 'nonce-${nonce}' 'unsafe-eval'; img-src https: data:; font-src data: https:;" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mosaic UI Live Preview</title>
   <style id="mosaic-tokens-css">${initialPayload.tokensCss}</style>
@@ -410,12 +410,35 @@ function buildWebviewHtml(
         );
       }
 
+      function showFatalBanner(message) {
+        const container = document.getElementById('mosaic-webview-root');
+        if (!container) return;
+        const box = document.createElement('div');
+        box.className = 'mp-main';
+        const pre = document.createElement('div');
+        pre.className = 'mp-error';
+        pre.textContent = String(message || 'Unknown preview error');
+        box.appendChild(pre);
+        container.replaceChildren(box);
+      }
+
+      window.addEventListener('error', function (ev) {
+        if (!rootInstance) {
+          showFatalBanner(ev.message || 'Uncaught script error inside Mosaic UI Preview');
+        }
+      });
+
       function applyPayload(payload, switchActive) {
         currentPayload = payload;
         document.getElementById('mosaic-tokens-css').textContent = payload.tokensCss;
         document.getElementById('mosaic-global-css').textContent = payload.globalCss;
         document.getElementById('mosaic-ui-css').textContent = payload.uiCss;
         document.getElementById('mosaic-wb-css').textContent = payload.workbenchCss;
+
+        if (!window.__MOSAIC_VENDOR__) {
+          showFatalBanner('Failed to load vendor bundle (media/vendor.js).');
+          return;
+        }
 
         const nextSig = JSON.stringify(payload.modules);
         if (!loadedExports || nextSig !== lastModulesSignature) {
@@ -424,7 +447,7 @@ function buildWebviewHtml(
             lastModulesSignature = nextSig;
             runtimeError = null;
           } catch (err) {
-            runtimeError = err instanceof Error ? err.message : String(err);
+            runtimeError = err instanceof Error ? (err.stack || err.message) : String(err);
           }
         }
 
@@ -432,7 +455,12 @@ function buildWebviewHtml(
           selectedCatalogId = payload.activeCatalogId;
         }
 
-        if (!rootInstance && loadedExports) {
+        if (!loadedExports) {
+          showFatalBanner(payload.compileError || runtimeError || 'Unable to compile preview modules.');
+          return;
+        }
+
+        if (!rootInstance) {
           const container = document.getElementById('mosaic-webview-root');
           rootInstance = window.__MOSAIC_VENDOR__['react-dom/client'].createRoot(container);
           rootInstance.render(window.__MOSAIC_VENDOR__.react.createElement(PreviewApp));
