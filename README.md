@@ -1,4 +1,4 @@
-# @mosaic/ui (v5.0)
+# @mosaic/ui (v5.1)
 
 **Agent-Verified, Enterprise-Scale Zero-Runtime React 18/19 UI System** — combining CSS Cascade Layers (`@layer mosaic.base, mosaic.tokens, mosaic.components`), dual distribution (tree-shaken NPM subpaths + Copy-Own CLI v2), headless behavior primitives (`@mosaic/ui/primitives`), W3C DTCG -> Tailwind v4 Token Compiler, virtualized enterprise lists/tables, visual pixel regression testing, a CSP-hardened zero-server VS Code Live Preview, and a closed-loop **Headless Chromium MCP Verifier (`verify_ui_live`)**.
 
@@ -11,8 +11,8 @@ Thư viện React 18/19 UI mã nguồn mở dành cho kỷ nguyên AI Agent & En
 - **True Module-Level Tree-Shaking (`preserveModules: true`)**: Verified via transitive import-graph size budgets ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)):
   - `Form` (`Field`, `Fieldset`, `FormErrorSummary`): **`3.19 KB` gzip**
   - `@mosaic/ui/primitives` (zero-styling headless hooks): **`6.10 KB` gzip**
-  - `@mosaic/ui/button`: **`7.47 KB` gzip** · `@mosaic/ui/agent`: **`13.58 KB` gzip** · `@mosaic/ui/data-table`: **`15.10 KB` gzip**
-  - Full `@mosaic/ui/styles.css` (all 8 modular CSS slices + tokens): **`9.04 KB` gzip**
+  - `@mosaic/ui/button`: **`7.55 KB` gzip** · `@mosaic/ui/agent`: **`13.65 KB` gzip** · `@mosaic/ui/data-table`: **`15.19 KB` gzip**
+  - Full `@mosaic/ui/styles.css` (all 8 modular CSS slices + tokens): **`9.19 KB` gzip**
 - **Real-Browser Accessibility & RTL Parity**: `52/52` static Light/Dark surfaces + `14/14` Open-Overlay Portals (`66` total surfaces) verified with `0` WCAG 2.1 AA / `color-contrast` violations, ref-counted modal `inert` isolation, full behavioral RTL geometry & keyboard inversion, and SSR hydration safety.
 - **First-Class Native Forms**: `forwardRef` on interactive form controls, `FieldContext` (zero duplicate `<label>`), uncontrolled `defaultChecked`/`defaultValue`, `FormData`, and native `<form>` `reset()` across custom inputs.
 - **Enterprise Scale & Mobile UX (`v5.0`)**: Auto-virtualized `Select` & `Combobox` (5,000+ options mounted with `< 25` bounded DOM nodes), `DataTable` pointer-drag `resizableColumns` + RTL-safe `stickyFirstColumn`, bottom-anchored mobile `Dialog` (`variant="sheet"`), and configurable `ToastProvider` `position` + touch swipe-to-dismiss.
@@ -26,7 +26,7 @@ Thư viện React 18/19 UI mã nguồn mở dành cho kỷ nguyên AI Agent & En
 1. **Zero-Server IDE Live Preview (VS Code / Antigravity / Cursor — strict `blob:` CSP, zero `'unsafe-eval'`)**:
    - Download the latest `.vsix` from [GitHub Releases](https://github.com/PhucPM89/mosaic-ui/releases) or build it locally (`npm run build:vscode-ext` -> `npx @vscode/vsce package` in `tools/vscode-mosaic`):
      ```sh
-     code --install-extension tools/vscode-mosaic/mosaic-ui-preview-5.0.0.vsix
+     code --install-extension tools/vscode-mosaic/mosaic-ui-preview-5.1.0.vsix
      ```
    - Supports **Colocated Stories (`*.preview.tsx` e.g. [AgentUI.preview.tsx](src/components/ui/AgentUI.preview.tsx))**, **Universal Standalone Auto-Knobs** (recursive AST fixture synthesis for arbitrary consumer components), and **Catalog Playground** with `Light | Dark`, `LTR | RTL`, `VI | EN`, JSON knob editor, and **Pin** mode (`Ctrl+Shift+M` / `Cmd+Shift+M`).
 2. **Offline Interactive Workbench (`file://`)**: Download `workbench-offline.html` from [GitHub Releases](https://github.com/PhucPM89/mosaic-ui/releases) or run `npm run build:offline` locally to open `docs/workbench-offline.html` in any browser with zero dev server.
@@ -99,7 +99,7 @@ npm run verify:arch           # Enforce 0 hardcoded colors, 0 z-index literals, 
 npm run verify:size           # Transitive dependency-graph gzip budget gate
 npm run verify:smoke          # CLI custom --dest + npm pack tarball + real Vite consumer & starter build
 npm run verify:browser        # 66-surface Chromium WCAG AA + Open-Overlay Portal + RTL + Focus-Trap + 375px Mobile gate
-npm run verify:visual         # 11-surface Chromium pixel regression gate (<= 0.5% diff vs tests/visual-baselines/)
+npm run verify:visual         # 15-surface Chromium pixel regression gate (incl. open Portals, <= 0.5% diff)
 npm run generate:agent-docs   # Regenerate mosaic.registry.json, mosaic.tokens.json, llms.txt & visual gallery
 npm run generate:benchmarks   # Regenerate docs/BENCHMARKS.md from live dist-lib & Chromium probe
 npm run build:offline         # Build zero-server file:// docs/workbench-offline.html

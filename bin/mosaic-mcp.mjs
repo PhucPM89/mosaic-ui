@@ -1,9 +1,18 @@
 #!/usr/bin/env node
 import { existsSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { verifyUiLive } from './verify-ui-live.mjs';
+
+const require = createRequire(import.meta.url);
+let tsCompiler = null;
+try {
+  tsCompiler = require('typescript');
+} catch {
+  tsCompiler = null;
+}
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(__dirname, '..');
@@ -92,44 +101,160 @@ export function auditUiCode({ code, filename = 'Component.tsx' } = {}) {
   const issues = [];
   const isCss = filename.toLowerCase().endsWith('.css');
 
-  if (/transition\s*:\s*all\b/i.test(code)) {
-    issues.push({
-      rule: 'no-transition-all',
-      severity: 'error',
-      message: 'Avoid "transition: all"; list explicit CSS properties instead.',
-    });
-  }
-
-  if (isCss && (/#[0-9a-fA-F]{3,8}\b/.test(code) || /\brgba?\s*\(/i.test(code))) {
-    issues.push({
-      rule: 'semantic-tokens-only',
-      severity: 'error',
-      message: 'Hardcoded hex/rgb color literal detected in CSS. Consume variables from tokens.css.',
-    });
-  }
-
-  if (isCss && /\bz-index\s*:\s*\d+/.test(code)) {
-    issues.push({
-      rule: 'no-hardcoded-z-index',
-      severity: 'error',
-      message: 'Hardcoded numeric z-index detected. Use --z-base, --z-sticky, --z-dropdown, --z-popover, --z-modal, --z-toast, or --z-tooltip.',
-    });
-  }
-
-  if (
-    isCss &&
-    /\b(margin-left|margin-right|padding-left|padding-right|border-left|border-right|text-align:\s*(left|right))\b/.test(
+  if (isCss) {
+    if (/transition\s*:\s*all\b/i.test(code)) {
+      issues.push({
+        rule: 'no-transition-all',
+        severity: 'error',
+        message: 'Avoid "transition: all"; list explicit CSS properties instead.',
+      });
+    }
+    if (/#[0-9a-fA-F]{3,8}\b/.test(code) || /\brgba?\s*\(/i.test(code)) {
+      issues.push({
+        rule: 'semantic-tokens-only',
+        severity: 'error',
+        message: 'Hardcoded hex/rgb color literal detected in CSS. Consume variables from tokens.css.',
+      });
+    }
+    if (/\bz-index\s*:\s*\d+/.test(code)) {
+      issues.push({
+        rule: 'no-hardcoded-z-index',
+        severity: 'error',
+        message: 'Hardcoded numeric z-index detected. Use --z-base, --z-sticky, --z-dropdown, --z-popover, --z-modal, --z-toast, or --z-tooltip.',
+      });
+    }
+    if (
+      !code.includes('rtl-physical-ok') &&
+      (/\b(margin-left|margin-right|padding-left|padding-right|border-left|border-right|border-top-left-radius|border-top-right-radius|border-bottom-left-radius|border-bottom-right-radius|text-align:\s*(left|right)|transform-origin:\s*(left|right))\b/.test(
+        code,
+      ) ||
+        /(?:^|[;{\n\s])(left|right)\s*:/.test(code))
+    ) {
+      issues.push({
+        rule: 'logical-rtl-css',
+        severity: 'error',
+        message: 'Physical directional CSS detected. Use CSS Logical Properties (margin-inline-start, inset-inline-end, text-align: start/end) for RTL parity.',
+      });
+    }
+  } else if (tsCompiler) {
+    const sf = tsCompiler.createSourceFile(
+      filename,
       code,
-    )
-  ) {
-    issues.push({
-      rule: 'logical-rtl-css',
-      severity: 'error',
-      message: 'Physical directional CSS detected. Use CSS Logical Properties (margin-inline-start, padding-inline-end, text-align: start/end) for RTL parity.',
-    });
-  }
+      tsCompiler.ScriptTarget.Latest,
+      true,
+      filename.toLowerCase().endsWith('.jsx') ? tsCompiler.ScriptKind.JSX : tsCompiler.ScriptKind.TSX,
+    );
 
-  if (!isCss) {
+    const firstStmt = sf.statements[0];
+    const hasUseClient = Boolean(
+      firstStmt &&
+        tsCompiler.isExpressionStatement(firstStmt) &&
+        tsCompiler.isStringLiteral(firstStmt.expression) &&
+        firstStmt.expression.text === 'use client',
+    );
+
+    let usesHook = false;
+    let usesTooltip = false;
+    let hasTooltipProvider = false;
+    let definesApp = false;
+    const seenRules = new Set();
+
+    const pushOnce = (rule, severity, message) => {
+      if (seenRules.has(rule)) return;
+      seenRules.add(rule);
+      issues.push({ rule, severity, message });
+    };
+
+    const getTagName = (node) => node.tagName.getText(sf);
+
+    const visit = (node, insideButton = false) => {
+      if (tsCompiler.isFunctionDeclaration(node) && node.name?.text === 'App') {
+        definesApp = true;
+      }
+
+      if (tsCompiler.isCallExpression(node)) {
+        const callee = node.expression;
+        if (tsCompiler.isIdentifier(callee)) {
+          if (callee.text === 'confirm' || callee.text === 'alert') {
+            pushOnce(
+              'use-mosaic-confirm',
+              'error',
+              'Use useConfirm() or useToast() from @mosaic/ui instead of blocking browser confirm()/alert().',
+            );
+          }
+          if (/^use(State|Effect|Ref|Context|LayoutEffect|Reducer)$/.test(callee.text)) {
+            usesHook = true;
+          }
+        } else if (
+          tsCompiler.isPropertyAccessExpression(callee) &&
+          callee.expression.getText(sf) === 'window' &&
+          (callee.name.text === 'confirm' || callee.name.text === 'alert')
+        ) {
+          pushOnce(
+            'use-mosaic-confirm',
+            'error',
+            'Use useConfirm() or useToast() from @mosaic/ui instead of blocking browser confirm()/alert().',
+          );
+        }
+      }
+
+      const isJsxOpening =
+        tsCompiler.isJsxOpeningElement(node) || tsCompiler.isJsxSelfClosingElement(node);
+      if (isJsxOpening) {
+        const tag = getTagName(node);
+        const isButtonLike = tag === 'button' || tag === 'Button' || tag === 'IconButton';
+        if (insideButton && (isButtonLike || tag === 'a')) {
+          pushOnce(
+            'no-nested-buttons',
+            'warning',
+            'Nested interactive element inside button detected; keep controls as siblings or use Button asChild.',
+          );
+        }
+        if (tag === 'IconButton') {
+          const hasLabel = node.attributes.properties.some(
+            (attr) =>
+              (tsCompiler.isJsxAttribute(attr) && attr.name.getText(sf) === 'aria-label') ||
+              tsCompiler.isJsxSpreadAttribute(attr),
+          );
+          if (!hasLabel) {
+            pushOnce(
+              'icon-button-aria-label',
+              'error',
+              '<IconButton> requires an explicit aria-label prop.',
+            );
+          }
+        }
+        if (tag === 'Tooltip') usesTooltip = true;
+        if (tag === 'TooltipProvider') hasTooltipProvider = true;
+
+        if (tsCompiler.isJsxOpeningElement(node) && isButtonLike) {
+          tsCompiler.forEachChild(node.parent, (child) => {
+            if (child !== node) visit(child, true);
+          });
+          return;
+        }
+      }
+
+      tsCompiler.forEachChild(node, (child) => visit(child, insideButton));
+    };
+
+    visit(sf, false);
+
+    if (usesHook && !hasUseClient) {
+      pushOnce(
+        'rsc-use-client',
+        'warning',
+        "Interactive React hooks require a top-level 'use client'; directive for Next.js App Router/RSC.",
+      );
+    }
+    if (usesTooltip && definesApp && !hasTooltipProvider) {
+      pushOnce(
+        'tooltip-provider-root',
+        'warning',
+        'Wrap root App with <TooltipProvider> when rendering <Tooltip>.',
+      );
+    }
+  } else {
     if (/\b(?:window\.)?(?:confirm|alert)\s*\(/.test(code)) {
       issues.push({
         rule: 'use-mosaic-confirm',
@@ -144,32 +269,12 @@ export function auditUiCode({ code, filename = 'Component.tsx' } = {}) {
         message: '<IconButton> requires an explicit aria-label prop.',
       });
     }
-    if (/<button\b[\s\S]*?<button\b/i.test(code) && /<\/button>[\s\S]*?<\/button>/i.test(code)) {
-      issues.push({
-        rule: 'no-nested-buttons',
-        severity: 'warning',
-        message: 'Possible nested <button> detected; keep interactive controls as siblings or use Button asChild.',
-      });
-    }
-    if (/\buse(State|Effect|Ref|Context)\b/.test(code) && !/^\s*['"]use client['"]/.test(code)) {
-      issues.push({
-        rule: 'rsc-use-client',
-        severity: 'warning',
-        message: "Interactive React hooks require a top-level 'use client'; directive for Next.js App Router/RSC.",
-      });
-    }
-    if (/<Tooltip\b/.test(code) && /\bexport\s+(default\s+)?function\s+App\b/.test(code) && !/<TooltipProvider\b/.test(code)) {
-      issues.push({
-        rule: 'tooltip-provider-root',
-        severity: 'warning',
-        message: 'Wrap root App with <TooltipProvider> when rendering <Tooltip>.',
-      });
-    }
   }
 
   return {
     ok: issues.length === 0,
     filename,
+    analyzer: isCss ? 'css-lint' : tsCompiler ? 'typescript-ast' : 'regex-fallback',
     issueCount: issues.length,
     issues,
   };
@@ -448,6 +553,19 @@ const TOOLS = [
         dir: { type: 'string', enum: ['ltr', 'rtl'], default: 'ltr' },
         locale: { type: 'string', enum: ['en', 'vi'], default: 'en' },
         viewportWidth: { type: 'number', default: 1280 },
+        interactions: {
+          type: 'array',
+          description: 'Optional interactions executed before axe-core check (e.g. [{"click": ".ui-select__trigger"}]).',
+          items: {
+            type: 'object',
+            properties: {
+              click: { type: 'string' },
+              fill: { type: 'string' },
+              value: { type: 'string' },
+              press: { type: 'string' },
+            },
+          },
+        },
       },
     },
   },

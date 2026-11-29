@@ -21,9 +21,11 @@ function checkCssPurity(filePath) {
       failures.push(`${rel}:${idx + 1} uses "transition: all" (list explicit properties instead)`);
     }
     if (
-      /\b(margin-left|margin-right|padding-left|padding-right|border-left|border-right|border-top-left-radius|border-top-right-radius|border-bottom-left-radius|border-bottom-right-radius|text-align:\s*(left|right))\b/.test(
+      !line.includes('rtl-physical-ok') &&
+      (/\b(margin-left|margin-right|padding-left|padding-right|border-left|border-right|border-top-left-radius|border-top-right-radius|border-bottom-left-radius|border-bottom-right-radius|text-align:\s*(left|right)|transform-origin:\s*(left|right))\b/.test(
         line,
-      )
+      ) ||
+        /(?:^|[;{\s])(left|right)\s*:/.test(line))
     ) {
       failures.push(`${rel}:${idx + 1} uses physical directional CSS (use logical inline-start/end for RTL)`);
     }
@@ -34,6 +36,10 @@ function checkCssPurity(filePath) {
 }
 
 checkCssPurity(resolve(uiDir, 'ui.css'));
+const baseCssPath = resolve(uiDir, 'styles/base.css');
+if (!existsSync(baseCssPath) || !readFileSync(baseCssPath, 'utf8').includes('prefers-reduced-motion: reduce')) {
+  failures.push('src/components/ui/styles/base.css must declare @media (prefers-reduced-motion: reduce) for NPM consumers');
+}
 const stylesDir = resolve(uiDir, 'styles');
 if (existsSync(stylesDir)) {
   for (const file of readdirSync(stylesDir)) {

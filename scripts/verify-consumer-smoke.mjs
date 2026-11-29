@@ -1,5 +1,5 @@
 import { execFileSync, execSync } from 'node:child_process';
-import { existsSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -312,6 +312,44 @@ createRoot(document.getElementById('root')!).render(<ConsumerApp />);
     }
   }
   console.log(`Packed tarball verify-ui-live alias resolution (${Object.keys(aliasMap).length} subpaths) PASSED.`);
+
+  // 7. Verify ALL 12 ESM dist-lib subpaths evaluate safely in pure Node (Next.js RSC / SSR boundary: no window/document on import)
+  for (const peer of ['react', 'react-dom', 'lucide-react']) {
+    const target = resolve(rootDir, 'node_modules', peer);
+    const link = join(npmProj, 'node_modules', peer);
+    if (existsSync(target) && !existsSync(link)) {
+      symlinkSync(target, link, 'junction');
+    }
+  }
+  execFileSync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '-e',
+      `const entries = [
+        '@mosaic/ui',
+        '@mosaic/ui/button',
+        '@mosaic/ui/data-table',
+        '@mosaic/ui/agent',
+        '@mosaic/ui/actions',
+        '@mosaic/ui/inputs',
+        '@mosaic/ui/navigation',
+        '@mosaic/ui/overlays',
+        '@mosaic/ui/feedback',
+        '@mosaic/ui/data',
+        '@mosaic/ui/layout',
+        '@mosaic/ui/primitives',
+      ];
+      for (const spec of entries) {
+        const mod = await import(spec);
+        if (!mod || Object.keys(mod).length === 0) {
+          throw new Error('Empty subpath module export: ' + spec);
+        }
+      }`,
+    ],
+    { cwd: npmProj, stdio: 'pipe' },
+  );
+  console.log('Pure Node/SSR evaluation across all 12 packed ESM subpaths (RSC-safe module load) PASSED.');
 } finally {
   if (tarballPath && existsSync(tarballPath)) {
     rmSync(tarballPath, { force: true });

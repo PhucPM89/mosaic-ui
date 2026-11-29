@@ -6,27 +6,64 @@ import { chromium } from 'playwright-core';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(__dirname, '..');
-const baselinesDir = resolve(rootDir, 'tests/visual-baselines');
+const platformKey = process.platform;
+const baselinesDir = resolve(rootDir, 'tests/visual-baselines', platformKey);
 const manifestPath = resolve(baselinesDir, 'manifest.json');
 
 const args = new Set(process.argv.slice(2));
 const updateMode = args.has('--update');
-const strictCrossOs = args.has('--strict');
+const requireBaseline = args.has('--require-baseline');
 const thresholdArg = process.argv.find((a) => a.startsWith('--threshold='));
 const MAX_DIFF_PERCENT = thresholdArg ? Number(thresholdArg.split('=')[1]) : 0.5;
 
 const TARGETS = [
-  { id: 'button', surface: 'light', dir: 'ltr' },
-  { id: 'button', surface: 'dark', dir: 'ltr' },
-  { id: 'text-field', surface: 'light', dir: 'ltr' },
-  { id: 'text-field', surface: 'dark', dir: 'ltr' },
-  { id: 'data-table', surface: 'light', dir: 'ltr' },
-  { id: 'data-table', surface: 'dark', dir: 'ltr' },
-  { id: 'dialog', surface: 'light', dir: 'ltr' },
-  { id: 'dialog', surface: 'dark', dir: 'ltr' },
-  { id: 'productivity-ai', surface: 'light', dir: 'ltr' },
-  { id: 'productivity-ai', surface: 'dark', dir: 'ltr' },
-  { id: 'slider', surface: 'light', dir: 'rtl' },
+  { key: 'button--light', id: 'button', surface: 'light', dir: 'ltr' },
+  { key: 'button--dark', id: 'button', surface: 'dark', dir: 'ltr' },
+  { key: 'text-field--light', id: 'text-field', surface: 'light', dir: 'ltr' },
+  { key: 'text-field--dark', id: 'text-field', surface: 'dark', dir: 'ltr' },
+  { key: 'data-table--light', id: 'data-table', surface: 'light', dir: 'ltr' },
+  { key: 'data-table--dark', id: 'data-table', surface: 'dark', dir: 'ltr' },
+  { key: 'dialog--light', id: 'dialog', surface: 'light', dir: 'ltr' },
+  { key: 'dialog--dark', id: 'dialog', surface: 'dark', dir: 'ltr' },
+  { key: 'productivity-ai--light', id: 'productivity-ai', surface: 'light', dir: 'ltr' },
+  { key: 'productivity-ai--dark', id: 'productivity-ai', surface: 'dark', dir: 'ltr' },
+  { key: 'slider--light--rtl', id: 'slider', surface: 'light', dir: 'rtl' },
+  {
+    key: 'dialog-open--light',
+    id: 'dialog',
+    surface: 'light',
+    dir: 'ltr',
+    clickSelector: '[data-capture-stage] button',
+    waitSelector: '.ui-portal-root [role="dialog"]',
+    fullViewport: true,
+  },
+  {
+    key: 'dialog-open--dark',
+    id: 'dialog',
+    surface: 'dark',
+    dir: 'ltr',
+    clickSelector: '[data-capture-stage] button',
+    waitSelector: '.ui-portal-root [role="dialog"]',
+    fullViewport: true,
+  },
+  {
+    key: 'select-open--light',
+    id: 'select',
+    surface: 'light',
+    dir: 'ltr',
+    clickSelector: '[data-capture-stage] .ui-select__trigger',
+    waitSelector: '.ui-portal-root [role="listbox"]',
+    fullViewport: true,
+  },
+  {
+    key: 'dropdown-open--dark',
+    id: 'dropdown-menu',
+    surface: 'dark',
+    dir: 'ltr',
+    clickSelector: '[data-capture-stage] [aria-haspopup="menu"]',
+    waitSelector: '.ui-portal-root [role="menu"]',
+    fullViewport: true,
+  },
 ];
 
 function resolveBrowserExecutable() {
@@ -122,6 +159,7 @@ const browser = await chromium.launch({
 
 const failures = [];
 const results = [];
+let missingBaselineCount = 0;
 
 try {
   const page = await browser.newPage({
@@ -131,14 +169,8 @@ try {
   const diffPage = await browser.newPage({ viewport: { width: 64, height: 64 } });
   await diffPage.setContent('<!doctype html><html><body></body></html>');
 
-  const manifest = existsSync(manifestPath)
-    ? JSON.parse(readFileSync(manifestPath, 'utf8'))
-    : null;
-  const sameOsAsBaseline = !manifest || manifest.platform === process.platform;
-
   for (const target of TARGETS) {
-    const key = `${target.id}--${target.surface}${target.dir === 'rtl' ? '--rtl' : ''}`;
-    const baselinePath = resolve(baselinesDir, `${key}.png`);
+    const baselinePath = resolve(baselinesDir, `${target.key}.png`);
 
     await page.goto(`${baseUrl}/?capture=${target.id}`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('[data-capture-stage]');
@@ -151,44 +183,74 @@ try {
         const stage = document.querySelector('[data-capture-stage]');
         stage?.setAttribute('data-surface', s);
         stage?.setAttribute('dir', d);
+        if (stage) {
+          document.body.setAttribute('data-surface', s);
+          document.documentElement.setAttribute('dir', d);
+        }
       },
       { s: target.surface, d: target.dir },
     );
     await page.evaluate(() => document.fonts?.ready);
 
+    if (target.clickSelector) {
+      await page.locator(target.clickSelector).first().click();
+      if (target.waitSelector) {
+        await page.waitForSelector(target.waitSelector, { timeout: 5000 });
+      }
+      await page.waitForTimeout(30);
+    }
+
     const stageLocator = page.locator('[data-capture-stage]');
     const box = await stageLocator.boundingBox();
     if (!box || box.width < 100 || box.height < 40) {
-      failures.push(`[${key}] Capture stage collapsed (${JSON.stringify(box)})`);
+      failures.push(`[${target.key}] Capture stage collapsed (${JSON.stringify(box)})`);
       continue;
     }
 
     const overflow = await page.evaluate(() => {
       const stage = document.querySelector('[data-capture-stage]');
-      return stage ? stage.scrollWidth - stage.clientWidth : 0;
+      return Math.max(
+        stage ? stage.scrollWidth - stage.clientWidth : 0,
+        document.documentElement.scrollWidth - window.innerWidth,
+      );
     });
     if (overflow > 4) {
-      failures.push(`[${key}] Horizontal overflow detected (${overflow}px)`);
+      failures.push(`[${target.key}] Horizontal overflow detected (${overflow}px)`);
     }
 
-    const currentBuf = await stageLocator.screenshot({ type: 'png' });
+    const currentBuf = target.fullViewport
+      ? await page.screenshot({ type: 'png' })
+      : await stageLocator.screenshot({ type: 'png' });
 
-    if (updateMode || !existsSync(baselinePath)) {
+    if (updateMode) {
       writeFileSync(baselinePath, currentBuf);
-      results.push({ key, status: 'UPDATED', diffPercent: 0, size: `${Math.round(box.width)}x${Math.round(box.height)}` });
+      results.push({
+        key: target.key,
+        status: 'UPDATED',
+        diffPercent: 0,
+        size: target.fullViewport ? '1280x800' : `${Math.round(box.width)}x${Math.round(box.height)}`,
+      });
       continue;
     }
 
-    if (!sameOsAsBaseline && !strictCrossOs) {
-      // Cross-OS runner (e.g., Linux CI vs Windows baselines): verify deterministic double-capture stability
-      const secondBuf = await stageLocator.screenshot({ type: 'png' });
+    if (!existsSync(baselinePath)) {
+      missingBaselineCount += 1;
+      if (requireBaseline) {
+        failures.push(
+          `[${target.key}] Missing baseline for "${platformKey}" at tests/visual-baselines/${platformKey}/${target.key}.png (run npm run verify:visual:update)`,
+        );
+        continue;
+      }
+      const secondBuf = target.fullViewport
+        ? await page.screenshot({ type: 'png' })
+        : await stageLocator.screenshot({ type: 'png' });
       const selfDiff = await diffPngBuffers(diffPage, currentBuf, secondBuf);
       if (selfDiff.diffPercent > 0.05) {
-        failures.push(`[${key}] Non-deterministic render (${selfDiff.diffPercent}% jitter)`);
+        failures.push(`[${target.key}] Non-deterministic render (${selfDiff.diffPercent}% jitter)`);
       }
       results.push({
-        key,
-        status: 'CROSS-OS-STABLE',
+        key: target.key,
+        status: 'NO-BASELINE:SELF-CHECK',
         diffPercent: selfDiff.diffPercent,
         size: selfDiff.currentSize,
       });
@@ -197,24 +259,28 @@ try {
 
     const baselineBuf = readFileSync(baselinePath);
     const diff = await diffPngBuffers(diffPage, baselineBuf, currentBuf);
-    results.push({ key, status: diff.diffPercent <= MAX_DIFF_PERCENT ? 'PASS' : 'FAIL', ...diff });
+    results.push({
+      key: target.key,
+      status: diff.diffPercent <= MAX_DIFF_PERCENT ? 'PASS' : 'FAIL',
+      ...diff,
+    });
 
     if (diff.diffPercent > MAX_DIFF_PERCENT) {
       failures.push(
-        `[${key}] Visual diff ${diff.diffPercent}% > ${MAX_DIFF_PERCENT}% (${diff.diffPixels}/${diff.totalPixels} px; baseline ${diff.baselineSize}, current ${diff.currentSize})`,
+        `[${target.key}] Visual diff ${diff.diffPercent}% > ${MAX_DIFF_PERCENT}% (${diff.diffPixels}/${diff.totalPixels} px; baseline ${diff.baselineSize}, current ${diff.currentSize})`,
       );
     }
   }
 
-  if (updateMode || !existsSync(manifestPath)) {
+  if (updateMode) {
     writeFileSync(
       manifestPath,
       `${JSON.stringify(
         {
-          platform: process.platform,
+          platform: platformKey,
           viewport: '1280x800@1x',
           maxDiffPercent: MAX_DIFF_PERCENT,
-          targets: TARGETS.map((t) => `${t.id}--${t.surface}${t.dir === 'rtl' ? '--rtl' : ''}`),
+          targets: TARGETS.map((t) => t.key),
         },
         null,
         2,
@@ -231,6 +297,12 @@ for (const r of results) {
   console.log(`  [${r.status}] ${r.key} — diff: ${r.diffPercent}% (${r.size ?? r.currentSize})`);
 }
 
+if (missingBaselineCount > 0 && !updateMode && !requireBaseline) {
+  console.warn(
+    `\nWARNING: ${missingBaselineCount} target(s) ran in NO-BASELINE:SELF-CHECK mode for "${platformKey}". Commit tests/visual-baselines/${platformKey}/ or run with --require-baseline in gated OS environments.`,
+  );
+}
+
 if (failures.length > 0) {
   console.error(`\nVisual pixel regression gate FAILED (${failures.length} issues):`);
   for (const f of failures) console.error(`  - ${f}`);
@@ -238,5 +310,5 @@ if (failures.length > 0) {
 }
 
 console.log(
-  `\nVisual pixel regression gate PASSED (${results.length} surfaces, threshold <= ${MAX_DIFF_PERCENT}%).`,
+  `\nVisual pixel regression gate PASSED (${results.length} surfaces for "${platformKey}", threshold <= ${MAX_DIFF_PERCENT}%).`,
 );

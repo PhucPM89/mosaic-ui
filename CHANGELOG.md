@@ -1,5 +1,14 @@
 # Changelog
 
+## 5.1.0
+
+### Zero-Illusion Hardening (CSS Reduced Motion, RTL Parity, Bundle Sandbox, AST Audit & Real Contrast)
+- **Universal `@media (prefers-reduced-motion: reduce)` (`src/components/ui/styles/base.css`)**: Moved reduced-motion rules into the library CSS cascade layer (`dist-lib/styles.css`) so NPM consumers automatically inherit OS reduced-motion preferences rather than only the local Workbench app stylesheet.
+- **Logical RTL Fixes (`feedback.css`, `overlays.css`, `inputs.css`, `data.css`, `actions.css`, `navigation.css`)**: Fixed `ToastProvider` center viewports (`inset-inline: 0; margin-inline: auto;` fixing RTL `translateX(-50%)` off-center shift), `.ui-toast__progress`, `.ui-drawer` slide direction, `.ui-switch__thumb`, `.ui-slider__bubble`, `.ui-timeline__item` connector, and `.ui-hold-btn__fill` — backed by stricter physical-direction checks in `scripts/verify-architecture.mjs`.
+- **Virtualization & Portal ARIA Hardening (`Select.tsx`, `Combobox.tsx`, `CommandPalette.tsx`, `DropdownMenu.tsx`, `ContextMenu.tsx`, `Overlay.tsx`, `useFloatingPosition.ts`)**: Pinned `.ui-select__search` outside `.ui-select__listbox--scroll` so search stays sticky when scrolling 5,000 items, added variable-height cumulative metrics for grouped virtualized options, clamped `maxWidth` in `useFloatingPosition` across floating overlays, and ensured `role="none"` / `role="presentation"` wrappers in menus and `CommandPalette`.
+- **Hardened `verify_ui_live`, AST `audit_ui_code` & DTCG Token Compiler**: Sandboxed `esbuild` import resolution in `bin/verify-ui-live.mjs` against host filesystem escapes + added `interactions` playback for live Portal verification; upgraded `auditUiCode` in `bin/mosaic-mcp.mjs` to real TypeScript Compiler AST traversal; expanded `bin/token-compiler.mjs` to 16 semantic pairs with `{alias}` resolution, `oklch()`, RGBA compositing, and strict failure on unparseable colors.
+- **Platform Visual Baselines & Pure Node RSC Smoke Gate**: Partitioned visual baselines by OS (`tests/visual-baselines/<platform>/`, 15 surfaces including open Portals + `--require-baseline` strict mode), and added pure-Node evaluation of all 12 packed ESM subpaths in `scripts/verify-consumer-smoke.mjs`.
+
 ## 5.0.0
 
 ### Enterprise Scale, Visual Pixel Regression Gate & Zero-Bloat Release Architecture

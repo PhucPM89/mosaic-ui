@@ -30,7 +30,7 @@ export function ContextMenu({ items, children }: ContextMenuProps) {
     }
     const menuEl = menuRef.current;
     const margin = 8;
-    const menuW = menuEl?.offsetWidth || 224;
+    const menuW = Math.min(menuEl?.offsetWidth || 224, window.innerWidth - margin * 2);
     const menuH = menuEl?.offsetHeight || 220;
     const rtl = isRtlElement(menuEl);
     const preferredX = rtl ? pos.x - menuW : pos.x;
@@ -95,7 +95,7 @@ export function ContextMenu({ items, children }: ContextMenuProps) {
             onKeyDown={handleKeyDown}
           >
             {items.map((item, idx) => (
-              <div key={item.id}>
+              <div key={item.id} role="none">
                 {item.separatorBefore && <div role="separator" className="ui-menu__separator" />}
                 <button
                   ref={(el) => {

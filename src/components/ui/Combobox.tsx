@@ -149,7 +149,8 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   useEffect(() => {
     if (open) {
       if (isVirtualized && menuRef.current) {
-        const itemTop = activeIndex * itemHeight;
+        const effectiveIndex = Math.min(activeIndex, filtered.length);
+        const itemTop = effectiveIndex * itemHeight;
         const itemBottom = itemTop + itemHeight;
         const viewTop = menuRef.current.scrollTop;
         const viewBottom = viewTop + VIRTUAL_VIEWPORT_HEIGHT;
@@ -165,7 +166,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
         optionRefs.current[activeIndex]?.scrollIntoView?.({ block: 'nearest' });
       }
     }
-  }, [activeIndex, open, isVirtualized, itemHeight]);
+  }, [activeIndex, open, isVirtualized, itemHeight, filtered.length]);
 
   const toggleValue = (val: string) => {
     if (selected.includes(val)) {
@@ -341,7 +342,12 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
             aria-multiselectable="true"
             data-virtualized={isVirtualized ? 'true' : undefined}
             className="ui-floating-menu"
-            style={{ top: coords.top, left: coords.left, minWidth: coords.width }}
+            style={{
+              top: coords.top,
+              left: coords.left,
+              minWidth: coords.width,
+              maxWidth: coords.maxWidth,
+            }}
             onScroll={isVirtualized ? (e) => setScrollTop(e.currentTarget.scrollTop) : undefined}
           >
             {filtered.length === 0 && !canCreate ? (

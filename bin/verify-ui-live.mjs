@@ -167,6 +167,9 @@ export async function closeVerifyBrowser() {
  * - Enforces hard execution timeout to guard against infinite loops
  * - Reuses a warm Chromium instance with an unref'd idle TTL for fast repeat calls
  */
+const ALLOWED_SNIPPET_SPECIFIER =
+  /^(?:react(?:\/jsx-(?:dev-)?runtime)?|react-dom(?:\/client)?|lucide-react|@mosaic\/ui(?:\/(?:button|data-table|agent|actions|inputs|navigation|overlays|feedback|data|layout|primitives|styles.*\.css))?)$/;
+
 export async function verifyUiLive({
   code,
   surface = 'light',
@@ -175,6 +178,7 @@ export async function verifyUiLive({
   viewportWidth = 1280,
   viewportHeight = 800,
   timeoutMs = 8000,
+  interactions = [],
 } = {}) {
   if (typeof code !== 'string' || !code.trim()) {
     throw new Error('Parameter "code" (non-empty TSX/JSX string) is required.');
@@ -218,6 +222,18 @@ try {
           path: '__mosaic_user_snippet__',
           namespace: 'mosaic-snippet',
         }));
+        build.onResolve({ filter: /.*/ }, (args) => {
+          if (args.importer === '__mosaic_user_snippet__' && !ALLOWED_SNIPPET_SPECIFIER.test(args.path)) {
+            return {
+              errors: [
+                {
+                  text: `Blocked untrusted import "${args.path}" in verify_ui_live sandbox (only react, react-dom, lucide-react, and @mosaic/ui* are permitted).`,
+                },
+              ],
+            };
+          }
+          return null;
+        });
         build.onLoad({ filter: /.*/, namespace: 'mosaic-snippet' }, () => ({
           contents: normalizedUser,
           loader: 'tsx',
@@ -314,18 +330,34 @@ try {
     await page.addScriptTag({ content: axeSource });
     await page.waitForTimeout(40);
 
+    if (Array.isArray(interactions)) {
+      for (const step of interactions) {
+        if (!step || typeof step !== 'object') continue;
+        if (typeof step.click === 'string') {
+          await page.locator(step.click).first().click({ timeout: 2000 });
+        } else if (typeof step.fill === 'string' && typeof step.value === 'string') {
+          await page.locator(step.fill).first().fill(step.value, { timeout: 2000 });
+        } else if (typeof step.press === 'string') {
+          await page.keyboard.press(step.press);
+        }
+        await page.waitForTimeout(50);
+      }
+    }
+
     const mountError = await page.evaluate(() => window.__MOSAIC_MOUNT_ERROR__ || null);
     if (mountError) runtimeErrors.push(mountError);
 
     const metrics = await page.evaluate(async () => {
       const stage = document.getElementById('stage');
       const overflowPx = Math.max(0, Math.round(document.documentElement.scrollWidth - window.innerWidth));
+      const portalCount = document.querySelectorAll('.ui-portal-root > *').length;
       // @ts-expect-error axe injected globally
       const axeReport = await window.axe.run(document.body, {
         runOnly: ['wcag2a', 'wcag2aa'],
       });
       return {
         renderedHtmlLength: stage?.innerHTML.length ?? 0,
+        portalCount,
         overflowPx,
         violations: axeReport.violations.map((v) => ({
           id: v.id,
@@ -351,6 +383,7 @@ try {
       surface,
       dir,
       viewportWidth,
+      portalCount: metrics.portalCount,
       runtimeErrors,
       blockedNetworkRequests,
       overflowPx: metrics.overflowPx,

@@ -48,6 +48,7 @@ export interface SelectProps<T extends string = string> {
 const VIRTUAL_VIEWPORT_HEIGHT = 260;
 const VIRTUAL_OVERSCAN = 4;
 const VIRTUAL_AUTO_THRESHOLD = 100;
+const GROUP_LABEL_HEIGHT = 28;
 
 function SelectInner<T extends string = string>(
   {
@@ -86,6 +87,7 @@ function SelectInner<T extends string = string>(
   const [scrollTop, setScrollTop] = useState(0);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const listboxRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const typeaheadRef = useRef('');
@@ -112,20 +114,54 @@ function SelectInner<T extends string = string>(
   );
 
   const isVirtualized = virtualized ?? filtered.length > VIRTUAL_AUTO_THRESHOLD;
-  const visibleCount = Math.max(1, Math.ceil(VIRTUAL_VIEWPORT_HEIGHT / itemHeight));
-  const startIdx = isVirtualized
-    ? Math.max(0, Math.floor(scrollTop / itemHeight) - VIRTUAL_OVERSCAN)
-    : 0;
-  const endIdx = isVirtualized
-    ? Math.min(filtered.length, startIdx + visibleCount + VIRTUAL_OVERSCAN * 2)
-    : filtered.length;
+  const virtualMetrics = useMemo(() => {
+    if (!isVirtualized) return null;
+    const tops = new Array<number>(filtered.length);
+    const heights = new Array<number>(filtered.length);
+    let y = 0;
+    for (let i = 0; i < filtered.length; i++) {
+      const prevGroup = i > 0 ? filtered[i - 1].group : undefined;
+      const showGroup = Boolean(filtered[i].group && filtered[i].group !== prevGroup);
+      const h = itemHeight + (showGroup ? GROUP_LABEL_HEIGHT : 0);
+      tops[i] = y;
+      heights[i] = h;
+      y += h;
+    }
+    return { tops, heights, totalHeight: y };
+  }, [filtered, isVirtualized, itemHeight]);
+
+  let startIdx = 0;
+  let endIdx = filtered.length;
+  let topSpacerHeight = 0;
+  let bottomSpacerHeight = 0;
+
+  if (isVirtualized && virtualMetrics && filtered.length > 0) {
+    const { tops, heights, totalHeight } = virtualMetrics;
+    let lo = 0;
+    let hi = filtered.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (tops[mid] + heights[mid] <= scrollTop) lo = mid + 1;
+      else hi = mid;
+    }
+    startIdx = Math.max(0, lo - VIRTUAL_OVERSCAN);
+    let last = lo;
+    const bottomEdge = scrollTop + VIRTUAL_VIEWPORT_HEIGHT;
+    while (last < filtered.length && tops[last] < bottomEdge) {
+      last++;
+    }
+    endIdx = Math.min(filtered.length, last + VIRTUAL_OVERSCAN);
+    topSpacerHeight = tops[startIdx] ?? 0;
+    const lastRenderedBottom =
+      endIdx > 0 ? tops[endIdx - 1] + heights[endIdx - 1] : 0;
+    bottomSpacerHeight = Math.max(0, totalHeight - lastRenderedBottom);
+  }
+
   const renderedOptions = isVirtualized ? filtered.slice(startIdx, endIdx) : filtered;
-  const topSpacerHeight = isVirtualized ? startIdx * itemHeight : 0;
-  const bottomSpacerHeight = isVirtualized ? Math.max(0, (filtered.length - endIdx) * itemHeight) : 0;
 
   useEffect(() => {
     setScrollTop(0);
-    if (menuRef.current) menuRef.current.scrollTop = 0;
+    if (listboxRef.current) listboxRef.current.scrollTop = 0;
   }, [query, open]);
 
   useOverlayEscape(open, () => {
@@ -164,28 +200,30 @@ function SelectInner<T extends string = string>(
     } else {
       setQuery('');
     }
+    // Reset only when popover open transition changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, searchable]);
 
   useEffect(() => {
     if (open && activeIndex >= 0) {
-      if (isVirtualized && menuRef.current) {
-        const itemTop = activeIndex * itemHeight;
-        const itemBottom = itemTop + itemHeight;
-        const viewTop = menuRef.current.scrollTop;
+      if (isVirtualized && virtualMetrics && listboxRef.current && activeIndex < filtered.length) {
+        const itemTop = virtualMetrics.tops[activeIndex];
+        const itemBottom = itemTop + virtualMetrics.heights[activeIndex];
+        const viewTop = listboxRef.current.scrollTop;
         const viewBottom = viewTop + VIRTUAL_VIEWPORT_HEIGHT;
         if (itemTop < viewTop) {
-          menuRef.current.scrollTop = itemTop;
+          listboxRef.current.scrollTop = itemTop;
           setScrollTop(itemTop);
         } else if (itemBottom > viewBottom) {
           const next = itemBottom - VIRTUAL_VIEWPORT_HEIGHT;
-          menuRef.current.scrollTop = next;
+          listboxRef.current.scrollTop = next;
           setScrollTop(next);
         }
       } else {
         optionRefs.current[activeIndex]?.scrollIntoView?.({ block: 'nearest' });
       }
     }
-  }, [activeIndex, open, isVirtualized, itemHeight]);
+  }, [activeIndex, open, isVirtualized, virtualMetrics, filtered.length]);
 
   useEffect(
     () => () => {
@@ -290,13 +328,13 @@ function SelectInner<T extends string = string>(
           <Portal>
             <div
               ref={menuRef}
-              className="ui-floating-menu"
+              className={`ui-floating-menu ${isVirtualized ? 'ui-floating-menu--virtual' : ''}`.trim()}
               style={{
                 top: coords.top,
                 left: coords.left,
                 minWidth: coords.width,
+                maxWidth: coords.maxWidth,
               }}
-              onScroll={isVirtualized ? (e) => setScrollTop(e.currentTarget.scrollTop) : undefined}
               onKeyDown={handleKeyDown}
             >
               {searchable && (
@@ -314,10 +352,13 @@ function SelectInner<T extends string = string>(
                 </div>
               )}
               <div
+                ref={listboxRef}
                 id={listboxId}
                 role="listbox"
                 aria-label={label ?? ariaLabel}
                 data-virtualized={isVirtualized ? 'true' : undefined}
+                className={isVirtualized ? 'ui-select__listbox--scroll' : undefined}
+                onScroll={isVirtualized ? (e) => setScrollTop(e.currentTarget.scrollTop) : undefined}
               >
                 {filtered.length === 0 ? (
                   <div className="ui-select__empty" role="status">

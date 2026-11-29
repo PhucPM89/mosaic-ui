@@ -13,6 +13,10 @@
     "dialog--dark",
     "productivity-ai--light",
     "productivity-ai--dark",
-    "slider--light--rtl"
+    "slider--light--rtl",
+    "dialog-open--light",
+    "dialog-open--dark",
+    "select-open--light",
+    "dropdown-open--dark"
   ]
 }

@@ -8,6 +8,7 @@ export interface FloatingCoords {
   top: number;
   left: number;
   width: number;
+  maxWidth: number;
   actualPlacement: FloatingPlacement;
 }
 
@@ -22,6 +23,7 @@ export function useFloatingPosition(
     top: 0,
     left: 0,
     width: 0,
+    maxWidth: 640,
     actualPlacement: placement,
   });
   const rafRef = useRef<number | null>(null);
@@ -31,11 +33,12 @@ export function useFloatingPosition(
     if (!trigger) return;
     const rect = trigger.getBoundingClientRect();
     const floatEl = floatingRef.current;
-    const floatWidth = floatEl?.offsetWidth ?? rect.width;
-    const floatHeight = floatEl?.offsetHeight ?? 240;
+    const margin = 8;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const margin = 8;
+    const maxWidth = Math.max(160, Math.round(vw - margin * 2));
+    const floatWidth = Math.min(floatEl?.offsetWidth ?? rect.width, maxWidth);
+    const floatHeight = floatEl?.offsetHeight ?? 240;
 
     let actualPlacement = placement;
     let top = rect.bottom + offset;
@@ -69,16 +72,23 @@ export function useFloatingPosition(
     setCoords((prev) => {
       const nextTop = Math.round(top);
       const nextLeft = Math.round(left);
-      const nextWidth = Math.round(rect.width);
+      const nextWidth = Math.min(Math.round(rect.width), maxWidth);
       if (
         prev.top === nextTop &&
         prev.left === nextLeft &&
         prev.width === nextWidth &&
+        prev.maxWidth === maxWidth &&
         prev.actualPlacement === actualPlacement
       ) {
         return prev;
       }
-      return { top: nextTop, left: nextLeft, width: nextWidth, actualPlacement };
+      return {
+        top: nextTop,
+        left: nextLeft,
+        width: nextWidth,
+        maxWidth,
+        actualPlacement,
+      };
     });
   }, [floatingRef, offset, placement, triggerRef]);
 

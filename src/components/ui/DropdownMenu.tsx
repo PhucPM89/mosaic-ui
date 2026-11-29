@@ -50,6 +50,7 @@ export function DropdownMenu({
   const enabledIndices = items
     .map((item, idx) => (!item.disabled ? idx : -1))
     .filter((idx) => idx !== -1);
+  const firstEnabled = enabledIndices[0] ?? -1;
 
   useOverlayEscape(open, () => {
     setOpen(false);
@@ -59,10 +60,9 @@ export function DropdownMenu({
 
   useEffect(() => {
     if (!open) return;
-    const first = enabledIndices[0] ?? -1;
-    setActiveIndex(first);
-    if (first >= 0) {
-      itemRefs.current[first]?.focus();
+    setActiveIndex(firstEnabled);
+    if (firstEnabled >= 0) {
+      itemRefs.current[firstEnabled]?.focus();
     }
 
     const handleOutside = (e: MouseEvent) => {
@@ -81,7 +81,7 @@ export function DropdownMenu({
     return () => {
       document.removeEventListener('mousedown', handleOutside);
     };
-  }, [open]);
+  }, [firstEnabled, open]);
 
   const handleMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (enabledIndices.length === 0) return;
@@ -122,11 +122,11 @@ export function DropdownMenu({
             role="menu"
             aria-label={ariaLabel}
             className="ui-floating-menu ui-menu"
-            style={{ top: coords.top, left: coords.left }}
+            style={{ top: coords.top, left: coords.left, maxWidth: coords.maxWidth }}
             onKeyDown={handleMenuKeyDown}
           >
             {items.map((item, idx) => (
-              <div key={item.id}>
+              <div key={item.id} role="none">
                 {item.separatorBefore && <div role="separator" className="ui-menu__separator" />}
                 <button
                   ref={(el) => {

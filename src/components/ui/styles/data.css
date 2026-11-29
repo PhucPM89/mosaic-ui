@@ -312,7 +312,7 @@
 .ui-timeline__item:not(:last-child)::before {
   content: '';
   position: absolute;
-  left: 9px;
+  inset-inline-start: 9px;
   top: 22px;
   bottom: 0;
   width: 1px;

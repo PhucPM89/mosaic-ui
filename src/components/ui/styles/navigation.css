@@ -21,7 +21,7 @@
   position: absolute;
   top: 3px;
   bottom: 3px;
-  left: 0;
+  left: 0; /* rtl-physical-ok: paired with DOM offsetLeft */
   border-radius: calc(var(--radius-md) - 2px);
   background-color: var(--bg-surface);
   box-shadow: var(--shadow-sm);
@@ -87,7 +87,7 @@
 .ui-tabs__indicator {
   position: absolute;
   bottom: 0;
-  left: 0;
+  left: 0; /* rtl-physical-ok: paired with DOM offsetLeft */
   height: 2px;
   background-color: var(--accent);
   pointer-events: none;
@@ -124,8 +124,7 @@
 .ui-tabs__list:not(.ui-tabs__list--animated) .ui-tabs__tab[aria-selected='true']::after {
   content: '';
   position: absolute;
-  left: 0;
-  right: 0;
+  inset-inline: 0;
   bottom: -1px;
   height: 2px;
   background-color: var(--accent);

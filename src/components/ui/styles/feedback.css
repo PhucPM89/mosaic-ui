@@ -91,18 +91,16 @@
 }
 
 .ui-toast-viewport--bottom-center {
-  inset-inline-start: 50%;
-  inset-inline-end: auto;
+  inset-inline: 0;
+  margin-inline: auto;
   bottom: var(--space-5);
-  transform: translateX(-50%);
 }
 
 .ui-toast-viewport--top-center {
-  inset-inline-start: 50%;
-  inset-inline-end: auto;
+  inset-inline: 0;
+  margin-inline: auto;
   top: var(--space-5);
   bottom: auto;
-  transform: translateX(-50%);
 }
 
 .ui-toast {
@@ -322,12 +320,15 @@
 
 .ui-toast__progress {
   position: absolute;
-  left: 0;
-  right: 0;
+  inset-inline: 0;
   bottom: 0;
   height: 2px;
-  transform-origin: left center;
+  transform-origin: 0% 50%;
   animation: ui-toast-countdown 4.5s linear forwards;
+}
+
+[dir='rtl'] .ui-toast__progress {
+  transform-origin: 100% 50%;
 }
 
 @keyframes ui-toast-countdown {

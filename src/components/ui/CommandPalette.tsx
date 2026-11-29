@@ -120,8 +120,12 @@ export function CommandPalette({
                 const prevGroup = idx > 0 ? filtered[idx - 1].group : undefined;
                 const showGroup = cmd.group !== prevGroup;
                 return (
-                  <div key={cmd.id}>
-                    {showGroup && <div className="ui-cmd-group-title">{cmd.group}</div>}
+                  <div key={cmd.id} role="none">
+                    {showGroup && (
+                      <div role="presentation" className="ui-cmd-group-title">
+                        {cmd.group}
+                      </div>
+                    )}
                     <button
                       ref={(el) => {
                         itemRefs.current[idx] = el;

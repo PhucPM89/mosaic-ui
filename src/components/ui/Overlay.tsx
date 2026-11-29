@@ -138,7 +138,7 @@ export function Tooltip({ content, children, delayMs }: TooltipProps) {
             id={id}
             role="tooltip"
             className="ui-tooltip"
-            style={{ top: coords.top, left: coords.left }}
+            style={{ top: coords.top, left: coords.left, maxWidth: coords.maxWidth }}
           >
             {content}
           </span>
@@ -202,7 +202,7 @@ export function Popover({ ariaLabel, trigger, children }: PopoverProps) {
             role="dialog"
             aria-label={ariaLabel ?? messages.popover}
             className="ui-popover"
-            style={{ top: coords.top, left: coords.left }}
+            style={{ top: coords.top, left: coords.left, maxWidth: coords.maxWidth }}
           >
             {children(() => setOpen(false))}
           </div>
@@ -258,7 +258,7 @@ export function HoverCard({ trigger, children, delayMs = 200 }: HoverCardProps) 
           <div
             ref={cardRef}
             className="ui-hovercard"
-            style={{ top: coords.top, left: coords.left }}
+            style={{ top: coords.top, left: coords.left, maxWidth: coords.maxWidth }}
             onMouseEnter={() => {
               if (timerRef.current) window.clearTimeout(timerRef.current);
             }}

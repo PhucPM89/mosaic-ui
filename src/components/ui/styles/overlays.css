@@ -139,6 +139,14 @@
   opacity: 1;
 }
 
+[dir='rtl'] .ui-drawer {
+  transform: translateX(-28px);
+}
+
+[dir='rtl'] .ui-drawer[data-state='open'] {
+  transform: translateX(0);
+}
+
 .ui-sheet {
   width: 100%;
   max-width: 640px;
