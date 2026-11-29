@@ -76,11 +76,23 @@ export function buildWebviewHtml(
   <style id="mosaic-ui-css">${initialPayload.uiCss}</style>
   <style id="mosaic-wb-css">${initialPayload.workbenchCss}</style>
   <style>
-    body {
-      margin: 0;
-      font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
-      background: var(--bg-page, #f5f6f8);
-      color: var(--text-primary, #111827);
+    @layer mosaic.base {
+      body {
+        margin: 0;
+        padding: 0;
+        font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+        background: var(--bg-page, #f5f6f8);
+        color: var(--text-primary, #111827);
+      }
+    }
+    body.vscode-dark,
+    body.vscode-light {
+      padding: 0 !important;
+    }
+    body.vscode-dark code:not(.ui-agent-md code),
+    body.vscode-light code:not(.ui-agent-md code) {
+      background: transparent;
+      color: inherit;
     }
     .mp-toolbar {
       position: sticky;

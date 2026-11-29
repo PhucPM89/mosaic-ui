@@ -46,7 +46,7 @@ const failures = [];
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 
-  for (const captureId of ['button', 'data-table', 'productivity-ai']) {
+  for (const captureId of ['button', 'data-table', 'productivity-ai', 'extra-inputs']) {
     await page.goto(`${baseUrl}/?capture=${captureId}`, { waitUntil: 'networkidle' });
     await page.waitForSelector('[data-capture-stage]');
     await page.addScriptTag({ content: axeSource });
