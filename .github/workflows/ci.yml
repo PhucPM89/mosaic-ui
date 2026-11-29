@@ -22,6 +22,7 @@ jobs:
       - run: npm run verify:arch
       - run: npm run verify:size
       - run: npm run verify:smoke
+      - run: node bin/mosaic-ui.mjs tokens check
       - run: npm run build
       - run: npm run build:vscode-ext
       - run: node bin/mosaic-ui.mjs list

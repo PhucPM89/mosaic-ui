@@ -17,6 +17,7 @@ import { useFloatingPosition } from './core/useFloatingPosition';
 import { useMosaicLocale } from './core/i18n';
 import { useFormReset } from './core/useFormReset';
 import { mergeRefs } from './core/mergeRefs';
+import { useFieldContext } from './core/fieldContext';
 
 export interface ComboboxOption {
   value: string;
@@ -25,7 +26,7 @@ export interface ComboboxOption {
 }
 
 export interface ComboboxProps {
-  label: string;
+  label?: string;
   name?: string;
   options: readonly ComboboxOption[];
   value?: string[];
@@ -50,7 +51,9 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   },
   ref
 ) {
+  const fieldCtx = useFieldContext();
   const { messages } = useMosaicLocale();
+  const effectiveDisabled = disabled || Boolean(fieldCtx?.disabled);
   const initialRef = useRef<string[]>(defaultValue);
   const resolvedPlaceholder = placeholder ?? messages.searchOrSelect;
   const [selected, setSelected] = useControllableState<string[]>({
@@ -66,7 +69,8 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   const inputRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const inputId = useId();
+  const autoInputId = useId();
+  const inputId = fieldCtx?.controlId ?? autoInputId;
   const listboxId = useId();
 
   useFormReset(wrapRef, () => {
@@ -196,20 +200,26 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
 
   return (
     <div className="ui-field">
-      <div className="ui-field__header">
-        <label htmlFor={inputId} className="ui-field__label">
-          {label}
-        </label>
-        {selected.length > 1 && !disabled && (
-          <button
-            type="button"
-            className="ui-combobox__clear-all"
-            onClick={() => setSelected([])}
-          >
-            Clear all
-          </button>
-        )}
-      </div>
+      {(label || (selected.length > 1 && !effectiveDisabled)) && (
+        <div className="ui-field__header">
+          {label ? (
+            <label htmlFor={inputId} className="ui-field__label">
+              {label}
+            </label>
+          ) : (
+            <span />
+          )}
+          {selected.length > 1 && !effectiveDisabled && (
+            <button
+              type="button"
+              className="ui-combobox__clear-all"
+              onClick={() => setSelected([])}
+            >
+              Clear all
+            </button>
+          )}
+        </div>
+      )}
       {name && <input type="hidden" name={name} value={selected.join(',')} />}
       <div
         ref={wrapRef}
@@ -251,7 +261,9 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
             aria-expanded={open}
             aria-controls={listboxId}
             aria-activedescendant={activeOptionId}
-            disabled={disabled}
+            aria-invalid={fieldCtx?.invalid || undefined}
+            aria-describedby={fieldCtx?.describedBy}
+            disabled={effectiveDisabled}
             value={query}
             placeholder={selected.length === 0 ? resolvedPlaceholder : ''}
             className="ui-combobox__input"

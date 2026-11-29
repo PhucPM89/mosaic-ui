@@ -3,11 +3,16 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 // @ts-expect-error ESM bin script verified directly in Vitest
 import { handleRpcRequestAsync } from '../../../../bin/mosaic-mcp.mjs';
+// @ts-expect-error ESM bin script verified directly in Vitest
+import { closeVerifyBrowser } from '../../../../bin/verify-ui-live.mjs';
 
 describe('v4.0 Agent-Verified UI Compiler — MCP verify_ui_live & W3C DTCG Token Compiler', () => {
+  afterAll(async () => {
+    await closeVerifyBrowser();
+  });
   const root = process.cwd();
   const cli = resolve(root, 'bin/mosaic-ui.mjs');
 
@@ -115,7 +120,25 @@ export default function ValidScreen() {
 
     const failReport = JSON.parse(failResp.result.content[0].text);
     expect(failReport.ok).toBe(false);
+    expect(failReport.warmBrowser).toBe(true);
     const ruleIds = failReport.violations.map((v: { id: string }) => v.id);
     expect(ruleIds).toEqual(expect.arrayContaining(['button-name', 'color-contrast']));
+
+    // 3. Outbound network exfiltration attempt is blocked inside sandbox
+    const netResp = await handleRpcRequestAsync({
+      jsonrpc: '2.0',
+      id: 403,
+      method: 'tools/call',
+      params: {
+        name: 'verify_ui_live',
+        arguments: {
+          code: `export default function Probe() {
+  return <img src="https://attacker.invalid/exfil.png" alt="blocked probe" />;
+}`,
+        },
+      },
+    });
+    const netReport = JSON.parse(netResp.result.content[0].text);
+    expect(netReport.blockedNetworkRequests).toContain('https://attacker.invalid/exfil.png');
   }, 30000);
 });

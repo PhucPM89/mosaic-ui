@@ -6,6 +6,7 @@ import { isComposingEvent } from './core/overlayStack';
 import { useMosaicLocale } from './core/i18n';
 import { useFormReset } from './core/useFormReset';
 import { mergeRefs } from './core/mergeRefs';
+import { useFieldContext } from './core/fieldContext';
 
 export interface SearchInputProps {
   label?: string;
@@ -31,6 +32,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
   },
   ref
 ) {
+  const fieldCtx = useFieldContext();
   const { messages } = useMosaicLocale();
   const initialRef = useRef(defaultValue);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -41,7 +43,8 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
     defaultValue,
     onChange,
   });
-  const id = useId();
+  const autoId = useId();
+  const id = fieldCtx?.controlId ?? autoId;
 
   useFormReset(inputRef, () => setCurrent(initialRef.current));
 
@@ -170,7 +173,7 @@ export function EditableText({
 const DEFAULT_SWATCHES = ['#1d4ed8', '#047857', '#6d28d9', '#be123c', '#b45309', '#1f2937'];
 
 export interface ColorPickerProps {
-  label: string;
+  label?: string;
   name?: string;
   value?: string;
   defaultValue?: string;
@@ -189,6 +192,7 @@ export const ColorPicker = forwardRef<HTMLInputElement, ColorPickerProps>(functi
   },
   ref
 ) {
+  const fieldCtx = useFieldContext();
   const initialRef = useRef(defaultValue);
   const inputRef = useRef<HTMLInputElement>(null);
   const [current, setCurrent] = useControllableState({
@@ -196,15 +200,18 @@ export const ColorPicker = forwardRef<HTMLInputElement, ColorPickerProps>(functi
     defaultValue,
     onChange,
   });
-  const id = useId();
+  const autoId = useId();
+  const id = fieldCtx?.controlId ?? autoId;
 
   useFormReset(inputRef, () => setCurrent(initialRef.current));
 
   return (
     <div className="ui-field">
-      <label htmlFor={id} className="ui-field__label">
-        {label}
-      </label>
+      {label && (
+        <label htmlFor={id} className="ui-field__label">
+          {label}
+        </label>
+      )}
       <div className="ui-color-picker">
         <div className="ui-color-picker__swatches">
           {swatches.map((hex) => (
@@ -246,7 +253,7 @@ export const ColorPicker = forwardRef<HTMLInputElement, ColorPickerProps>(functi
 });
 
 export interface TagInputProps {
-  label: string;
+  label?: string;
   name?: string;
   value?: string[];
   defaultValue?: string[];
@@ -265,6 +272,7 @@ export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(function Tag
   },
   ref
 ) {
+  const fieldCtx = useFieldContext();
   const initialRef = useRef(defaultValue);
   const inputRef = useRef<HTMLInputElement>(null);
   const [tags, setTags] = useControllableState<string[]>({
@@ -273,7 +281,8 @@ export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(function Tag
     onChange,
   });
   const [draft, setDraft] = useState('');
-  const id = useId();
+  const autoId = useId();
+  const id = fieldCtx?.controlId ?? autoId;
 
   useFormReset(inputRef, () => {
     setTags(initialRef.current);
@@ -301,9 +310,11 @@ export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(function Tag
 
   return (
     <div className="ui-field">
-      <label htmlFor={id} className="ui-field__label">
-        {label}
-      </label>
+      {label && (
+        <label htmlFor={id} className="ui-field__label">
+          {label}
+        </label>
+      )}
       {name && <input type="hidden" name={name} value={tags.join(',')} />}
       <div className="ui-combobox">
         <div className="ui-combobox__tags">

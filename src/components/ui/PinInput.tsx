@@ -4,9 +4,10 @@ import { isComposingEvent } from './core/overlayStack';
 import { useControllableState } from './core/useControllableState';
 import { useFormReset } from './core/useFormReset';
 import { mergeRefs } from './core/mergeRefs';
+import { useFieldContext } from './core/fieldContext';
 
 export interface PinInputProps {
-  label: string;
+  label?: string;
   name?: string;
   length?: number;
   value?: string;
@@ -33,6 +34,9 @@ export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(function Pin
   },
   ref
 ) {
+  const fieldCtx = useFieldContext();
+  const effectiveDisabled = disabled || Boolean(fieldCtx?.disabled);
+  const effectiveInvalid = Boolean(error) || Boolean(fieldCtx?.invalid);
   const initialRef = useRef(defaultValue);
   const [current, setCurrent] = useControllableState({
     value,
@@ -42,6 +46,7 @@ export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(function Pin
   const wrapRef = useRef<HTMLDivElement>(null);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const baseId = useId();
+  const firstInputId = fieldCtx?.controlId ?? `${baseId}-0`;
 
   useFormReset(wrapRef, () => setCurrent(initialRef.current));
 
@@ -103,11 +108,13 @@ export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(function Pin
 
   return (
     <div ref={wrapRef} className="ui-field">
-      <label htmlFor={`${baseId}-0`} className="ui-field__label">
-        {label}
-      </label>
+      {label && (
+        <label htmlFor={firstInputId} className="ui-field__label">
+          {label}
+        </label>
+      )}
       {name && <input type="hidden" name={name} value={current} />}
-      <div className="ui-pin-group" role="group" aria-label={label}>
+      <div className="ui-pin-group" role="group" aria-label={label ?? 'Verification code'}>
         {chars.map((char, idx) => (
           <input
             key={idx}
@@ -120,16 +127,17 @@ export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(function Pin
                     inputRefs.current[idx] = el;
                   }
             }
-            id={`${baseId}-${idx}`}
+            id={idx === 0 ? firstInputId : `${baseId}-${idx}`}
             type={masked ? 'password' : 'text'}
             inputMode="numeric"
             autoComplete={idx === 0 ? 'one-time-code' : 'off'}
             maxLength={2}
-            disabled={disabled}
+            disabled={effectiveDisabled}
             value={char}
-            aria-label={`${label} character ${idx + 1}`}
-            aria-invalid={Boolean(error) || undefined}
-            className={`ui-pin-cell tabular-nums ${error ? 'ui-pin-cell--error' : ''}`.trim()}
+            aria-label={`${label ?? 'Code'} character ${idx + 1}`}
+            aria-invalid={effectiveInvalid || undefined}
+            aria-describedby={fieldCtx?.describedBy}
+            className={`ui-pin-cell tabular-nums ${effectiveInvalid ? 'ui-pin-cell--error' : ''}`.trim()}
             onChange={(e) => handleDigitChange(idx, e.target.value)}
             onKeyDown={(e) => handleKeyDown(idx, e)}
             onPaste={handlePaste}

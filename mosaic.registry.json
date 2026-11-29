@@ -1,7 +1,7 @@
 {
   "$schema": "https://mosaic-ui.dev/schema/registry.v2.json",
   "name": "@mosaic/ui",
-  "version": "4.0.0",
+  "version": "4.1.0",
   "description": "Agent-native, token-driven React 18/19 UI primitives and bilingual workbench with zero runtime CSS-in-JS.",
   "reactPeer": "^18.0.0 || ^19.0.0",
   "stylesImport": "@mosaic/ui/styles.css",
@@ -1366,7 +1366,7 @@
         {
           "name": "label",
           "type": "string",
-          "required": true
+          "required": false
         },
         {
           "name": "name",
@@ -1455,7 +1455,7 @@
         {
           "name": "label",
           "type": "string",
-          "required": true
+          "required": false
         },
         {
           "name": "value",
@@ -1570,7 +1570,7 @@
         {
           "name": "label",
           "type": "string",
-          "required": true
+          "required": false
         },
         {
           "name": "name",
@@ -1710,7 +1710,7 @@
         {
           "name": "label",
           "type": "string",
-          "required": true
+          "required": false
         },
         {
           "name": "name",
@@ -1833,7 +1833,7 @@
         {
           "name": "label",
           "type": "string",
-          "required": true
+          "required": false
         },
         {
           "name": "name",
@@ -1944,6 +1944,12 @@
           "name": "maxDate",
           "type": "Date",
           "required": false
+        },
+        {
+          "name": "referenceDate",
+          "type": "Date",
+          "required": false,
+          "description": "Optional deterministic reference date for SSR hydration parity across timezones."
         }
       ],
       "example": "import { DatePicker } from '@mosaic/ui';\n\n<DatePicker\n  label=\"Rollout window\"\n  mode=\"{mode}\"\n  rangeValue={range}\n  onRangeChange={setRange}\n/>"
@@ -1964,7 +1970,7 @@
         {
           "name": "label",
           "type": "string",
-          "required": true
+          "required": false
         },
         {
           "name": "name",
@@ -2024,6 +2030,11 @@
           "type": "boolean",
           "required": false,
           "defaultValue": "false"
+        },
+        {
+          "name": "referenceDate",
+          "type": "Date",
+          "required": false
         }
       ],
       "example": "import { DatePicker } from '@mosaic/ui';\n\n<DatePicker\n  label=\"Rollout window\"\n  mode=\"{mode}\"\n  rangeValue={range}\n  onRangeChange={setRange}\n/>"
@@ -2044,7 +2055,7 @@
         {
           "name": "label",
           "type": "string",
-          "required": true
+          "required": false
         },
         {
           "name": "name",
@@ -2162,7 +2173,7 @@
         {
           "name": "label",
           "type": "string",
-          "required": true
+          "required": false
         },
         {
           "name": "name",
@@ -2406,7 +2417,7 @@
         {
           "name": "label",
           "type": "string",
-          "required": true
+          "required": false
         },
         {
           "name": "name",

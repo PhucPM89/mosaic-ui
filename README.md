@@ -1,91 +1,104 @@
-# @mosaic/ui
+# @mosaic/ui (v4.1)
 
-Agent-native, clone-and-use & NPM-installable React 18/19 UI library with CSS cascade layers (`@layer mosaic.tokens`, `@layer mosaic.components`), zero runtime CSS-in-JS, and **zero-server live preview inside VS Code & offline browser**.
+**Agent-Verified, Zero-Runtime React 18/19 UI System** — combining CSS Cascade Layers (`@layer mosaic.base, mosaic.tokens, mosaic.components`), dual distribution (tree-shaken NPM subpaths + Copy-Own CLI v2), headless behavior primitives (`@mosaic/ui/primitives`), W3C DTCG -> Tailwind v4 Token Compiler, a CSP-hardened zero-server VS Code Live Preview, and a closed-loop **Headless Chromium MCP Verifier (`verify_ui_live`)**.
 
-Thư viện React 18/19 UI mã nguồn mở dành cho kỷ nguyên AI Agent: cài đặt qua NPM hoặc copy mã nguồn (`mosaic-ui add`), tích hợp **xem trực quan tương tác sống ngay trong VS Code khi sửa code mà không cần chạy server**, kèm **file HTML tương tác offline (`file://`)** và tài liệu song ngữ Anh / Việt.
+Thư viện React 18/19 UI mã nguồn mở dành cho kỷ nguyên AI Agent: **0 CSS-in-JS runtime**, cài qua NPM (12 subpath tree-shaken `preserveModules`) hoặc copy mã nguồn (`mosaic-ui init/add/diff/update/doctor`), biên dịch W3C DTCG tokens sang CSS + Tailwind v4 `@theme`, xem trước trực tiếp trong VS Code không cần bật server, và tích hợp **MCP Server v4 kiểm chứng WCAG AA + tương phản + RTL + mobile 375px trực tiếp trên Chromium thật**.
 
-## Live Visual Preview Without Starting a Server / Xem trực quan sống không cần mở server
+---
 
-1. **Live IDE Preview Extension (chỉnh `.tsx` / `.css` cập nhật trực tiếp trong VS Code / Antigravity / Cursor — chạy được cả ở repo consumer lẫn component mới):**
-   - Cài đặt extension nội bộ đi kèm ngay trong repo: [tools/vscode-mosaic/mosaic-ui-preview-2.1.0.vsix](tools/vscode-mosaic/mosaic-ui-preview-2.1.0.vsix)
+## Key Capabilities & Empirical Guarantees
+
+- **True Module-Level Tree-Shaking (`preserveModules: true`)**: Verified via transitive import-graph size budgets ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)):
+  - `Form` (`Field`, `Fieldset`, `FormErrorSummary`): **`3.19 KB` gzip**
+  - `@mosaic/ui/primitives` (zero-styling headless hooks): **`6.10 KB` gzip**
+  - `@mosaic/ui/button`: **`7.47 KB` gzip** · `@mosaic/ui/agent`: **`13.58 KB` gzip** · `@mosaic/ui/data-table`: **`14.47 KB` gzip**
+  - Full `@mosaic/ui/styles.css` (all 8 modular CSS slices + tokens): **`8.76 KB` gzip**
+- **Real-Browser Accessibility & RTL Parity**: `52/52` static Light/Dark surfaces + `14/14` Open-Overlay Portals (`66` total surfaces) verified with `0` WCAG 2.1 AA / `color-contrast` violations, ref-counted modal `inert` isolation, full behavioral RTL geometry & keyboard inversion, and SSR hydration safety.
+- **First-Class Native Forms**: `forwardRef` on interactive form controls, `FieldContext` (zero duplicate `<label>`), uncontrolled `defaultChecked`/`defaultValue`, `FormData`, and native `<form>` `reset()` across custom inputs.
+- **Closed-Loop Agent Verification (MCP v4)**: Coding Agents inspect typed AST specs, validate WCAG contrast math, compose screens, and execute **`verify_ui_live`** (sandboxed offline Headless Chromium + `axe-core`) before replying to the user.
+
+---
+
+## Live Visual Preview Without Starting a Server
+
+1. **Zero-Server IDE Live Preview (VS Code / Antigravity / Cursor — strict `blob:` CSP, zero `'unsafe-eval'`)**:
+   - Install the packaged extension: [tools/vscode-mosaic/mosaic-ui-preview-4.1.0.vsix](tools/vscode-mosaic/mosaic-ui-preview-4.1.0.vsix)
      ```sh
-     code --install-extension tools/vscode-mosaic/mosaic-ui-preview-2.1.0.vsix
+     code --install-extension tools/vscode-mosaic/mosaic-ui-preview-4.1.0.vsix
      ```
-     *(Hoặc mở Extensions -> `...` -> `Install from VSIX...` và chọn file `.vsix` trên).*
-   - Hỗ trợ tự động 3 chế độ không cần server: **Colocated Story (`*.preview.tsx` như [AgentUI.preview.tsx](src/components/ui/AgentUI.preview.tsx))**, **Standalone Auto-Knobs** (tự sinh bảng điều khiển props cho mọi component mới hoặc repo đã `npx mosaic-ui add`), và **Catalog Playground**.
-   - Mở bất kỳ file `.tsx` hoặc `.css` nào và bấm biểu tượng con mắt ở góc trên bên phải trình soạn thảo (hoặc nhấn `Ctrl+Shift+M` / `Cmd+Shift+M`).
-2. **Offline Interactive Workbench (`file://` — không cần server, không cần IDE):**
-   - Mở trực tiếp **[docs/workbench-offline.html](docs/workbench-offline.html)** bằng trình duyệt (bấm đúp từ Explorer/Finder). Toàn bộ ứng dụng React tương tác (bấm nút, mở Dialog, DataTable, Token Studio, Song ngữ VI/EN) đã đóng gói IIFE chạy thẳng qua `file://`.
-3. **Static Visual Reference & Screenshots (GitHub & Markdown Preview):**
-   - **[docs/COMPONENTS.md](docs/COMPONENTS.md)** — Danh mục trực quan kèm ảnh chụp PNG độ phân giải 2x ([docs/previews/](docs/previews/)) và hướng dẫn EN / VI (`Ctrl+Shift+V` trong VS Code).
-   - **[docs/visual-gallery.html](docs/visual-gallery.html)** — Bộ sưu tập ảnh tĩnh tìm kiếm nhanh.
+   - Supports **Colocated Stories (`*.preview.tsx` e.g. [AgentUI.preview.tsx](src/components/ui/AgentUI.preview.tsx))**, **Universal Standalone Auto-Knobs** (recursive AST fixture synthesis for arbitrary consumer components), and **Catalog Playground** with `Light | Dark`, `LTR | RTL`, `VI | EN`, JSON knob editor, and **Pin** mode (`Ctrl+Shift+M` / `Cmd+Shift+M`).
+2. **Offline Interactive Workbench (`file://`)**: Open [docs/workbench-offline.html](docs/workbench-offline.html) directly in any browser with zero dev server.
+3. **Static Visual Reference & Benchmarks**:
+   - [docs/COMPONENTS.md](docs/COMPONENTS.md) & [docs/visual-gallery.html](docs/visual-gallery.html) — 2x PNG catalog ([docs/previews/](docs/previews/)).
+   - [docs/BENCHMARKS.md](docs/BENCHMARKS.md) — Auto-generated transitive gzip & live Chromium verifier report.
 
-## Two Ways to Adopt / Hai cách sử dụng
+---
 
-### 1. Copy-Own CLI (zero lock-in, full source control)
+## Three Ways to Adopt
+
+### 1. Copy-Own CLI v2 (Zero Lock-In + Full Lifecycle)
 
 ```sh
-npx mosaic-ui list
-npx mosaic-ui add Button DatePicker AgentUI
+npx mosaic-ui init                                        # Detect Vite/Next.js, write mosaic.json & tokens.css, check peer deps
+npx mosaic-ui list                                        # List all 33 copy-ownable modules
+npx mosaic-ui add Button Field Select Dialog AgentUI      # Copy TSX + core/primitives + minimal CSS slices
+npx mosaic-ui diff --check                                # Detect local drift vs upstream @mosaic/ui
+npx mosaic-ui update                                      # Refresh copied modules cleanly
+npx mosaic-ui doctor                                      # Audit peer deps, tokens, root providers & confirm/alert calls
 ```
 
-Copies the requested TSX modules, relative `core/` utilities, `ui.css`, and `styles/tokens.css` directly into your project's `src/components/ui/`.
+### 2. W3C DTCG Token Compiler & Tailwind v4 `@theme` Bridge
 
-### 2. NPM / Subpath ESM Package
+```sh
+npx mosaic-ui tokens check                                # Validate Light/Dark WCAG AA (4.5:1) contrast ratios
+npx mosaic-ui tokens build brand.tokens.json \
+  --out-css src/styles/tokens.css \
+  --out-tailwind src/styles/mosaic-tailwind-theme.css
+```
+
+### 3. NPM Package — Domain Subpaths & Headless Primitives
 
 ```tsx
 import '@mosaic/ui/styles.css';
-import {
-  Button,
-  Dialog,
-  StreamingMessage,
-  ToolCallCard,
-  MosaicI18nProvider,
-  TooltipProvider,
-  ToastProvider,
-  ConfirmProvider,
-} from '@mosaic/ui';
-
-// Or tree-shaken subpaths:
-// import { Button, Slot } from '@mosaic/ui/button';
-// import { DataTable, sanitizeCsvCell } from '@mosaic/ui/data-table';
-// import { StreamingMessage, ToolCallCard, DiffViewer, PromptComposer } from '@mosaic/ui/agent';
-
-export function App() {
-  return (
-    <MosaicI18nProvider locale="vi">
-      <TooltipProvider>
-        <ToastProvider>
-          <ConfirmProvider>
-            <Button variant="primary">Publish release</Button>
-          </ConfirmProvider>
-        </ToastProvider>
-      </TooltipProvider>
-    </MosaicI18nProvider>
-  );
-}
+import { MosaicI18nProvider } from '@mosaic/ui';
+import { Button } from '@mosaic/ui/actions';
+import { Field, Select, TextField } from '@mosaic/ui/inputs';
+import { Dialog, TooltipProvider, ConfirmProvider } from '@mosaic/ui/overlays';
+import { ToastProvider } from '@mosaic/ui/feedback';
+import { DataTable, StatCard } from '@mosaic/ui/data';
+import { StreamingMessage, ToolCallCard, PromptComposer } from '@mosaic/ui/agent';
+// Zero-styling headless hooks for Tailwind v4 / custom CSS:
+// import { useDialog, useSlider, useListbox, Portal, Slot } from '@mosaic/ui/primitives';
 ```
 
-## Documentation & Agent Contracts
+See the complete runnable starter in **[examples/vite-ai-workspace/](examples/vite-ai-workspace/README.md)**.
 
-- [AGENTS.md](AGENTS.md) — Strict coding rules, cascade layers, focus/overlay guarantees, and negative constraints for coding agents.
-- [.agents/skills/mosaic-ui/SKILL.md](.agents/skills/mosaic-ui/SKILL.md) — Agent composition skill manual.
-- [mosaic.registry.json](mosaic.registry.json) & [llms.txt](llms.txt) — Machine-readable AST component registry v2 (typed `props[]`, defaults, CSS slices, tokens, examples) auto-generated by `npm run generate:agent-docs`.
-- [bin/mosaic-mcp.mjs](bin/mosaic-mcp.mjs) & [.vscode/mcp.json](.vscode/mcp.json) — Zero-dependency stdio MCP Server (`mosaic-ui-mcp`) exposing `list_components`, `get_component_spec`, `search_tokens`, and `audit_ui_code`.
-- [Component Taxonomy & Button Archetypes (EN/VI)](docs/COMPONENT_TAXONOMY.md) — Full 8-group breakdown and 7 button archetypes.
+---
+
+## AI Agent Contracts & MCP Server v4
+
+- **[AGENTS.md](AGENTS.md)** — Non-negotiable coding constraints, CSS layer rules, theme attributes (`data-surface="dark"` / `data-theme="dark"`), and MCP reference.
+- **[.agents/skills/mosaic-ui/SKILL.md](.agents/skills/mosaic-ui/SKILL.md)** — Agent composition skill manual.
+- **[mosaic.registry.json](mosaic.registry.json)** & **[mosaic.tokens.json](mosaic.tokens.json)** & **[llms.txt](llms.txt)** — Machine-readable AST registry (`97` primitives) + W3C DTCG tokens.
+- **[bin/mosaic-mcp.mjs](bin/mosaic-mcp.mjs)** (`npx mosaic-ui-mcp`, configured in [.vscode/mcp.json](.vscode/mcp.json)):
+  - **Tools (7)**: `list_components`, `get_component_spec`, `search_tokens`, `audit_ui_code`, `validate_theme_contrast`, `compose_screen`, `verify_ui_live` (sandboxed offline Chromium + `axe-core`).
+  - **Resources (5)**: `mosaic://registry/index` (compact LLM index), `mosaic://registry`, `mosaic://tokens`, `mosaic://agents`, `mosaic://llms`.
+
+---
 
 ## Scripts
 
 ```sh
-npm run build:vscode-ext     # Build VS Code live-preview extension bundle
-npm run build:offline        # Build zero-server file:// docs/workbench-offline.html
-npm run generate:previews    # Capture 30 high-DPI PNG previews into docs/previews/
-npm run generate:agent-docs  # Regenerate docs/COMPONENTS.md, docs/visual-gallery.html, mosaic.registry.json, llms.txt
-npm run typecheck            # TypeScript strict check (app + library)
-npm test                     # Vitest unit + DOM + axe-core + MCP + virtualization suite
-npm run build:lib            # Build ESM bundles, subpaths, CSS layers, and .d.ts into dist-lib/
-npm run verify:arch          # Enforce zero hardcoded CSS colors, zero transition:all, RSC directives
-npm run verify:size          # Verify gzip bundle budgets
-npm run verify:browser       # Real-browser Chromium WCAG AA color-contrast + 375px mobile viewport gate
-npm run build                # Build workbench static site into dist/
+npm run dev                   # Launch interactive bilingual Workbench
+npm run typecheck             # TypeScript strict check (app + library)
+npm test                      # Vitest unit, DOM, SSR hydration, CLI, MCP & live Chromium suite
+npm run build:lib             # Build preserveModules ESM subpaths, styles.css & .d.ts into dist-lib/
+npm run verify:arch           # Enforce 0 hardcoded colors, 0 z-index literals, 0 physical RTL CSS, RSC 'use client'
+npm run verify:size           # Transitive dependency-graph gzip budget gate
+npm run verify:smoke          # CLI custom --dest + npm pack tarball + real Vite consumer & starter build
+npm run verify:browser        # 66-surface Chromium WCAG AA + Open-Overlay Portal + RTL + Focus-Trap + 375px Mobile gate
+npm run generate:agent-docs   # Regenerate mosaic.registry.json, mosaic.tokens.json, llms.txt & visual gallery
+npm run generate:benchmarks   # Regenerate docs/BENCHMARKS.md from live dist-lib & Chromium probe
+npm run build:offline         # Build zero-server file:// docs/workbench-offline.html
+npm run build:vscode-ext      # Build CSP-hardened VS Code live-preview extension
 ```

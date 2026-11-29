@@ -2,7 +2,7 @@ import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { verifyUiLive } from '../bin/verify-ui-live.mjs';
+import { closeVerifyBrowser, verifyUiLive } from '../bin/verify-ui-live.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(__dirname, '..');
@@ -108,4 +108,5 @@ Live esbuild + Headless Chromium + \`axe-core\` verification probe (\`surface="d
 `;
 
 writeFileSync(resolve(rootDir, 'docs/BENCHMARKS.md'), md, 'utf8');
+await closeVerifyBrowser();
 console.log(`Generated docs/BENCHMARKS.md (live verify_ui_live probe: ok=${liveProbe.ok}, ${liveProbe.durationMs}ms).`);

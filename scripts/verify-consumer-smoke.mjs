@@ -258,6 +258,60 @@ createRoot(document.getElementById('root')!).render(<ConsumerApp />);
     throw new Error('Vite consumer smoke build did not emit dist/index.html');
   }
   console.log('Real Vite consumer production bundle build on packed tarball PASSED.');
+
+  // 4. Verify CLI `tokens check` works directly from packed tarball
+  execFileSync(process.execPath, [join(installedPkg, 'bin/mosaic-ui.mjs'), 'tokens', 'check'], {
+    cwd: npmProj,
+    stdio: 'pipe',
+  });
+  console.log('Packed tarball `mosaic-ui tokens check` PASSED.');
+
+  // 5. Verify `examples/vite-ai-workspace/src/App.tsx` compiles & Vite-bundles cleanly against packed tarball
+  const starterAppSrc = resolve(rootDir, 'examples/vite-ai-workspace/src/App.tsx');
+  if (existsSync(starterAppSrc)) {
+    const starterCode = (await import('node:fs')).readFileSync(starterAppSrc, 'utf8');
+    writeFileSync(join(npmProj, 'starter-app.tsx'), starterCode, 'utf8');
+    writeFileSync(
+      join(npmProj, 'starter-main.tsx'),
+      `import '@mosaic/ui/styles.css';\nimport { createRoot } from 'react-dom/client';\nimport { App } from './starter-app';\ncreateRoot(document.getElementById('root')!).render(<App />);\n`,
+    );
+    writeFileSync(
+      join(npmProj, 'starter.html'),
+      '<!doctype html><html><body><div id="root"></div><script type="module" src="/starter-main.tsx"></script></body></html>',
+    );
+    await viteMod.build({
+      root: npmProj,
+      logLevel: 'silent',
+      resolve: {
+        alias: {
+          react: resolve(rootDir, 'node_modules/react'),
+          'react-dom': resolve(rootDir, 'node_modules/react-dom'),
+          'lucide-react': resolve(rootDir, 'node_modules/lucide-react'),
+        },
+      },
+      build: {
+        outDir: join(npmProj, 'dist-starter'),
+        emptyOutDir: true,
+        rollupOptions: {
+          input: join(npmProj, 'starter.html'),
+        },
+      },
+    });
+    if (!existsSync(join(npmProj, 'dist-starter/starter.html'))) {
+      throw new Error('Starter kit Vite build failed against packed tarball');
+    }
+    console.log('Starter kit (examples/vite-ai-workspace) Vite build against packed tarball PASSED.');
+  }
+
+  // 6. Verify verify-ui-live.mjs resolves ALL subpaths from dist-lib inside packed tarball (zero src/subpaths dependency)
+  const packedVerifier = await import(`file://${join(installedPkg, 'bin/verify-ui-live.mjs').replace(/\\/g, '/')}`);
+  const aliasMap = packedVerifier.buildMosaicAliasMap();
+  for (const [spec, target] of Object.entries(aliasMap)) {
+    if (!existsSync(target)) {
+      throw new Error(`Packed verify-ui-live alias "${spec}" points to missing path: ${target}`);
+    }
+  }
+  console.log(`Packed tarball verify-ui-live alias resolution (${Object.keys(aliasMap).length} subpaths) PASSED.`);
 } finally {
   if (tarballPath && existsSync(tarballPath)) {
     rmSync(tarballPath, { force: true });

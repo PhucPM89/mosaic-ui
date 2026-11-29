@@ -161,7 +161,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
 });
 
 export interface TextareaProps extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'defaultValue'> {
-  label: string;
+  label?: string;
   value?: string;
   defaultValue?: string;
   helperText?: string;
@@ -186,9 +186,18 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
   },
   ref
 ) {
+  const fieldCtx = useFieldContext();
   const generatedId = useId();
-  const areaId = id ?? generatedId;
+  const areaId = id ?? fieldCtx?.controlId ?? generatedId;
   const hintId = `${areaId}-hint`;
+  const effectiveDisabled = disabled || Boolean(fieldCtx?.disabled);
+  const effectiveInvalid = Boolean(error) || Boolean(fieldCtx?.invalid);
+  const effectiveDescribedBy = [
+    fieldCtx?.describedBy,
+    error || helperText ? hintId : undefined,
+  ]
+    .filter(Boolean)
+    .join(' ') || undefined;
   const innerRef = useRef<HTMLTextAreaElement | null>(null);
   const [currentValue, setCurrentValue] = useControllableState<string>({
     value,
@@ -206,20 +215,26 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
 
   return (
     <div className="ui-field">
-      <div className="ui-field__header">
-        <label htmlFor={areaId} className="ui-field__label">
-          {label}
-        </label>
-        {typeof maxLength === 'number' && (
-          <span className="ui-field__counter tabular-nums">
-            {currentValue.length}/{maxLength}
-          </span>
-        )}
-      </div>
+      {(label || typeof maxLength === 'number') && (
+        <div className="ui-field__header">
+          {label ? (
+            <label htmlFor={areaId} className="ui-field__label">
+              {label}
+            </label>
+          ) : (
+            <span />
+          )}
+          {typeof maxLength === 'number' && (
+            <span className="ui-field__counter tabular-nums">
+              {currentValue.length}/{maxLength}
+            </span>
+          )}
+        </div>
+      )}
       <div
         className={`ui-field__control ui-field__control--textarea ${
-          error ? 'ui-field__control--error' : ''
-        } ${disabled ? 'ui-field__control--disabled' : ''}`.trim()}
+          effectiveInvalid ? 'ui-field__control--error' : ''
+        } ${effectiveDisabled ? 'ui-field__control--disabled' : ''}`.trim()}
       >
         <textarea
           ref={(node) => {
@@ -231,9 +246,10 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
           rows={rows}
           value={currentValue}
           maxLength={maxLength}
-          disabled={disabled}
-          aria-invalid={Boolean(error) || undefined}
-          aria-describedby={error || helperText ? hintId : undefined}
+          disabled={effectiveDisabled}
+          required={props.required ?? (fieldCtx?.required || undefined)}
+          aria-invalid={effectiveInvalid || undefined}
+          aria-describedby={effectiveDescribedBy}
           className="ui-field__textarea"
           onChange={(e) => {
             setCurrentValue(e.target.value);
@@ -252,7 +268,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
 });
 
 export interface NumberFieldProps {
-  label: string;
+  label?: string;
   name?: string;
   required?: boolean;
   value?: number;
@@ -285,9 +301,18 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
   },
   ref
 ) {
+  const fieldCtx = useFieldContext();
   const generatedId = useId();
-  const inputId = id ?? generatedId;
+  const inputId = id ?? fieldCtx?.controlId ?? generatedId;
   const hintId = `${inputId}-hint`;
+  const effectiveDisabled = disabled || Boolean(fieldCtx?.disabled);
+  const effectiveInvalid = Boolean(error) || Boolean(fieldCtx?.invalid);
+  const effectiveDescribedBy = [
+    fieldCtx?.describedBy,
+    error || helperText ? hintId : undefined,
+  ]
+    .filter(Boolean)
+    .join(' ') || undefined;
   const initialRef = useRef(defaultValue);
   const inputRef = useRef<HTMLInputElement>(null);
   const [current, setCurrent] = useControllableState({
@@ -319,19 +344,21 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
 
   return (
     <div className="ui-field">
-      <label htmlFor={inputId} className="ui-field__label">
-        {label}
-      </label>
+      {label && (
+        <label htmlFor={inputId} className="ui-field__label">
+          {label}
+        </label>
+      )}
       <div
-        className={`ui-field__control ${error ? 'ui-field__control--error' : ''} ${
-          disabled ? 'ui-field__control--disabled' : ''
+        className={`ui-field__control ${effectiveInvalid ? 'ui-field__control--error' : ''} ${
+          effectiveDisabled ? 'ui-field__control--disabled' : ''
         }`.trim()}
       >
         <input
           ref={mergeRefs(inputRef, ref)}
           id={inputId}
           name={name}
-          required={required}
+          required={required ?? (fieldCtx?.required || undefined)}
           type="text"
           inputMode="decimal"
           role="spinbutton"
@@ -339,9 +366,9 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
           aria-valuemin={Number.isFinite(min) ? min : undefined}
           aria-valuemax={Number.isFinite(max) ? max : undefined}
           value={draft !== null ? draft : String(current)}
-          disabled={disabled}
-          aria-invalid={Boolean(error) || undefined}
-          aria-describedby={error || helperText ? hintId : undefined}
+          disabled={effectiveDisabled}
+          aria-invalid={effectiveInvalid || undefined}
+          aria-describedby={effectiveDescribedBy}
           className="ui-field__input tabular-nums"
           onChange={(e) => {
             const raw = e.target.value;

@@ -1,9 +1,10 @@
 'use client';
 import { forwardRef } from 'react';
 import { useSlider } from './primitives/useSlider';
+import { useFieldContext } from './core/fieldContext';
 
 export interface SliderProps {
-  label: string;
+  label?: string;
   name?: string;
   value?: number;
   defaultValue?: number;
@@ -30,6 +31,8 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
   },
   ref
 ) {
+  const fieldCtx = useFieldContext();
+  const effectiveDisabled = disabled || Boolean(fieldCtx?.disabled);
   const {
     value: current,
     percentage,
@@ -45,7 +48,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
     min,
     max,
     step,
-    disabled,
+    disabled: effectiveDisabled,
     name,
   });
 
@@ -55,9 +58,13 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
     <div className="ui-slider">
       {hiddenInput && <input {...hiddenInput} />}
       <div className="ui-slider__header">
-        <span id={labelId} className="ui-field__label">
-          {label}
-        </span>
+        {label ? (
+          <span id={labelId} className="ui-field__label">
+            {label}
+          </span>
+        ) : (
+          <span />
+        )}
         <span className="tabular-nums" style={{ color: 'var(--text-muted)' }}>
           {current}
           {unit}
@@ -65,13 +72,15 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
       </div>
       <div
         {...getTrackProps()}
-        className={`ui-slider__track ${disabled ? 'ui-slider__track--disabled' : ''}`.trim()}
+        className={`ui-slider__track ${effectiveDisabled ? 'ui-slider__track--disabled' : ''}`.trim()}
       >
         <div className="ui-slider__rail">
           <div className="ui-slider__fill" style={{ width: `${percentage}%` }} />
           <div
             ref={ref}
             {...getThumbProps()}
+            id={fieldCtx?.controlId}
+            aria-describedby={fieldCtx?.describedBy}
             className="ui-slider__thumb"
             style={{ insetInlineStart: `${percentage}%` }}
           >

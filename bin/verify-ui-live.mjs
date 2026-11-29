@@ -5,6 +5,10 @@ import { fileURLToPath } from 'node:url';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(__dirname, '..');
 
+let sharedBrowser = null;
+let idleCloseTimer = null;
+const BROWSER_IDLE_TTL_MS = 15000;
+
 function resolveBrowserExecutable() {
   const candidates = [
     process.env.MOSAIC_CHROME_PATH,
@@ -33,9 +37,31 @@ function loadMosaicStylesCss() {
   return [tokens, ...slices].join('\n');
 }
 
+function resolvePackageEntry(distRel, srcRel) {
+  const distAbs = resolve(rootDir, 'dist-lib', distRel);
+  if (existsSync(distAbs)) return distAbs;
+  return resolve(rootDir, srcRel);
+}
+
+export function buildMosaicAliasMap() {
+  return {
+    '@mosaic/ui': resolvePackageEntry('mosaic-ui.js', 'src/components/ui/index.ts'),
+    '@mosaic/ui/button': resolvePackageEntry('button.js', 'src/subpaths/button.ts'),
+    '@mosaic/ui/data-table': resolvePackageEntry('data-table.js', 'src/subpaths/data-table.ts'),
+    '@mosaic/ui/agent': resolvePackageEntry('agent.js', 'src/subpaths/agent.ts'),
+    '@mosaic/ui/actions': resolvePackageEntry('actions.js', 'src/subpaths/actions.ts'),
+    '@mosaic/ui/inputs': resolvePackageEntry('inputs.js', 'src/subpaths/inputs.ts'),
+    '@mosaic/ui/navigation': resolvePackageEntry('navigation.js', 'src/subpaths/navigation.ts'),
+    '@mosaic/ui/overlays': resolvePackageEntry('overlays.js', 'src/subpaths/overlays.ts'),
+    '@mosaic/ui/feedback': resolvePackageEntry('feedback.js', 'src/subpaths/feedback.ts'),
+    '@mosaic/ui/data': resolvePackageEntry('data.js', 'src/subpaths/data.ts'),
+    '@mosaic/ui/layout': resolvePackageEntry('layout.js', 'src/subpaths/layout.ts'),
+    '@mosaic/ui/primitives': resolvePackageEntry('primitives.js', 'src/subpaths/primitives.ts'),
+  };
+}
+
 function normalizeUserCode(rawCode) {
   const trimmed = rawCode.trim();
-  // Strip any CSS side-effect imports because styles are already injected into the harness
   const withoutCssImports = trimmed.replace(
     /^\s*import\s+['"][^'"]+\.css['"]\s*;?\s*$/gm,
     '',
@@ -45,20 +71,18 @@ function normalizeUserCode(rawCode) {
     return withoutCssImports;
   }
 
-  // Named exported component fallback or bare JSX expression
   const namedMatch = /export\s+(?:function|const)\s+([A-Z][A-Za-z0-9_]*)\b/.exec(withoutCssImports);
   if (namedMatch) {
     return `${withoutCssImports}\nexport default ${namedMatch[1]};\n`;
   }
 
-  // Bare JSX snippet: auto-import all @mosaic/ui exports for convenience
   return `import * as Mosaic from '@mosaic/ui';
 const {
   Button, IconButton, CopyButton, TextField, Textarea, NumberField, Select, Combobox,
   DatePicker, TimePicker, Slider, Checkbox, Switch, RadioGroup, Field, Fieldset,
   FormErrorSummary, Dialog, Alert, Banner, Tabs, SegmentedControl, DataTable, StatCard,
   StreamingMessage, ToolCallCard, PromptComposer, DiffViewer, Stack, Grid, Heading, Text,
-  Tooltip, Popover, Badge, Tag, Avatar, Progress, Spinner, Skeleton
+  Tooltip, Popover, Tag, Avatar, Progress, Spinner, Skeleton
 } = Mosaic as Record<string, any>;
 export default function SnippetPreview() {
   return (${withoutCssImports});
@@ -66,10 +90,82 @@ export default function SnippetPreview() {
 `;
 }
 
+async function loadOptionalVerifierDeps() {
+  let esbuild;
+  let playwright;
+  try {
+    esbuild = await import('esbuild');
+  } catch {
+    throw new Error(
+      'verify_ui_live requires optional dependency "esbuild". Install with: npm install -D esbuild playwright-core axe-core',
+    );
+  }
+  try {
+    playwright = await import('playwright-core');
+  } catch {
+    throw new Error(
+      'verify_ui_live requires optional dependency "playwright-core". Install with: npm install -D esbuild playwright-core axe-core',
+    );
+  }
+  const axeCandidates = [
+    resolve(rootDir, 'node_modules/axe-core/axe.min.js'),
+    resolve(process.cwd(), 'node_modules/axe-core/axe.min.js'),
+  ];
+  const axePath = axeCandidates.find((p) => existsSync(p));
+  if (!axePath) {
+    throw new Error(
+      'verify_ui_live requires optional dependency "axe-core". Install with: npm install -D esbuild playwright-core axe-core',
+    );
+  }
+  return { esbuild, chromium: playwright.chromium, axeSource: readFileSync(axePath, 'utf8') };
+}
+
+async function acquireSharedBrowser(chromium) {
+  if (idleCloseTimer) {
+    clearTimeout(idleCloseTimer);
+    idleCloseTimer = null;
+  }
+  if (sharedBrowser && sharedBrowser.isConnected()) {
+    return { browser: sharedBrowser, warm: true };
+  }
+  const executablePath = resolveBrowserExecutable();
+  sharedBrowser = await chromium.launch({
+    headless: true,
+    ...(executablePath ? { executablePath } : {}),
+  });
+  return { browser: sharedBrowser, warm: false };
+}
+
+function scheduleIdleClose() {
+  if (idleCloseTimer) clearTimeout(idleCloseTimer);
+  idleCloseTimer = setTimeout(async () => {
+    if (sharedBrowser) {
+      const b = sharedBrowser;
+      sharedBrowser = null;
+      await b.close().catch(() => {});
+    }
+  }, BROWSER_IDLE_TTL_MS);
+  idleCloseTimer.unref?.();
+}
+
+export async function closeVerifyBrowser() {
+  if (idleCloseTimer) {
+    clearTimeout(idleCloseTimer);
+    idleCloseTimer = null;
+  }
+  if (sharedBrowser) {
+    const b = sharedBrowser;
+    sharedBrowser = null;
+    await b.close().catch(() => {});
+  }
+}
+
 /**
- * Live closed-loop UI verifier for Coding Agents:
- * Compiles arbitrary React TSX/JSX with esbuild, mounts inside real headless Chromium
- * with @mosaic/ui CSS layers, and runs axe-core WCAG 2.1 AA + color-contrast + viewport overflow checks.
+ * Sandboxed, closed-loop live UI verifier for Coding Agents:
+ * - Resolves @mosaic/ui & all subpaths from dist-lib/ (works inside published NPM tarballs)
+ * - Blocks 100% of outbound network requests inside Chromium (prevents SSRF/data exfiltration)
+ * - Enforces hard execution timeout to guard against infinite loops
+ * - Reuses a warm Chromium instance with an unref'd idle TTL for fast repeat calls
  */
 export async function verifyUiLive({
   code,
@@ -78,15 +174,14 @@ export async function verifyUiLive({
   locale = 'en',
   viewportWidth = 1280,
   viewportHeight = 800,
+  timeoutMs = 8000,
 } = {}) {
   if (typeof code !== 'string' || !code.trim()) {
     throw new Error('Parameter "code" (non-empty TSX/JSX string) is required.');
   }
 
   const startedAt = Date.now();
-  const esbuild = await import('esbuild');
-  const { chromium } = await import('playwright-core');
-
+  const { esbuild, chromium, axeSource } = await loadOptionalVerifierDeps();
   const normalizedUser = normalizeUserCode(code);
 
   const harnessCode = `
@@ -150,20 +245,7 @@ try {
       jsx: 'automatic',
       write: false,
       define: { 'process.env.NODE_ENV': '"production"' },
-      alias: {
-        '@mosaic/ui': resolve(rootDir, 'src/components/ui/index.ts'),
-        '@mosaic/ui/button': resolve(rootDir, 'src/subpaths/button.ts'),
-        '@mosaic/ui/data-table': resolve(rootDir, 'src/subpaths/data-table.ts'),
-        '@mosaic/ui/agent': resolve(rootDir, 'src/subpaths/agent.ts'),
-        '@mosaic/ui/actions': resolve(rootDir, 'src/subpaths/actions.ts'),
-        '@mosaic/ui/inputs': resolve(rootDir, 'src/subpaths/inputs.ts'),
-        '@mosaic/ui/navigation': resolve(rootDir, 'src/subpaths/navigation.ts'),
-        '@mosaic/ui/overlays': resolve(rootDir, 'src/subpaths/overlays.ts'),
-        '@mosaic/ui/feedback': resolve(rootDir, 'src/subpaths/feedback.ts'),
-        '@mosaic/ui/data': resolve(rootDir, 'src/subpaths/data.ts'),
-        '@mosaic/ui/layout': resolve(rootDir, 'src/subpaths/layout.ts'),
-        '@mosaic/ui/primitives': resolve(rootDir, 'src/subpaths/primitives.ts'),
-      },
+      alias: buildMosaicAliasMap(),
       plugins: [virtualPlugin],
     });
     bundledJs = result.outputFiles[0].text;
@@ -176,6 +258,7 @@ try {
       viewportWidth,
       compileError: err instanceof Error ? err.message : String(err),
       runtimeErrors: [],
+      blockedNetworkRequests: [],
       overflowPx: 0,
       violations: [],
       durationMs: Date.now() - startedAt,
@@ -183,22 +266,28 @@ try {
   }
 
   const stylesCss = loadMosaicStylesCss();
-  const axeSource = readFileSync(resolve(rootDir, 'node_modules/axe-core/axe.min.js'), 'utf8');
-  const executablePath = resolveBrowserExecutable();
-
-  const browser = await chromium.launch({
-    headless: true,
-    ...(executablePath ? { executablePath } : {}),
+  const { browser, warm } = await acquireSharedBrowser(chromium);
+  const context = await browser.newContext({
+    viewport: { width: viewportWidth, height: viewportHeight },
+    offline: true,
   });
+  const page = await context.newPage();
 
   const runtimeErrors = [];
+  const blockedNetworkRequests = [];
 
-  try {
-    const page = await browser.newPage({
-      viewport: { width: viewportWidth, height: viewportHeight },
-    });
-    page.on('pageerror', (err) => runtimeErrors.push(err.message));
+  await page.route('**/*', (route) => {
+    const url = route.request().url();
+    if (url.startsWith('about:') || url.startsWith('data:')) {
+      return route.continue();
+    }
+    blockedNetworkRequests.push(url);
+    return route.abort('blockedbyclient');
+  });
 
+  page.on('pageerror', (err) => runtimeErrors.push(err.message));
+
+  const runVerification = async () => {
     const html = `<!doctype html>
 <html lang="${locale}" dir="${dir}">
 <head>
@@ -258,16 +347,43 @@ try {
     return {
       ok,
       stage: 'browser-verified',
+      warmBrowser: warm,
       surface,
       dir,
       viewportWidth,
       runtimeErrors,
+      blockedNetworkRequests,
       overflowPx: metrics.overflowPx,
       violationCount: metrics.violations.length,
       violations: metrics.violations,
       durationMs: Date.now() - startedAt,
     };
+  };
+
+  let timerId;
+  try {
+    const timeoutPromise = new Promise((_, reject) => {
+      timerId = setTimeout(() => reject(new Error(`verify_ui_live exceeded timeout (${timeoutMs}ms)`)), timeoutMs);
+    });
+    return await Promise.race([runVerification(), timeoutPromise]);
+  } catch (err) {
+    return {
+      ok: false,
+      stage: 'timeout-or-runtime',
+      warmBrowser: warm,
+      surface,
+      dir,
+      viewportWidth,
+      runtimeErrors: [...runtimeErrors, err instanceof Error ? err.message : String(err)],
+      blockedNetworkRequests,
+      overflowPx: 0,
+      violationCount: 0,
+      violations: [],
+      durationMs: Date.now() - startedAt,
+    };
   } finally {
-    await browser.close();
+    if (timerId) clearTimeout(timerId);
+    await context.close().catch(() => {});
+    scheduleIdleClose();
   }
 }

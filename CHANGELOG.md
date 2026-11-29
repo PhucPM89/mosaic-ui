@@ -1,5 +1,14 @@
 # Changelog
 
+## 4.1.0
+
+### External-World Bulletproofing, Sandbox Security & SSR Hydration Parity
+- **Sandboxed, Tarball-Safe & Pooled `verify_ui_live` (`bin/verify-ui-live.mjs`)**: Resolved all 12 `@mosaic/ui` subpaths from `dist-lib/*.js` first (so `verify_ui_live` works out-of-the-box inside published NPM tarballs without `src/subpaths`), blocked 100% of outbound Chromium network requests (`offline: true` + `page.route` abort recording `blockedNetworkRequests`), enforced hard execution timeout (`8s`), added warm shared browser pooling with unref'd idle TTL (`closeVerifyBrowser`), and surfaced actionable install hints when optional verifier deps are absent.
+- **Serial JSON-RPC Queue (`bin/mosaic-mcp.mjs`)**: Chained pipelined stdio JSON-RPC requests through a sequential promise queue to eliminate async `stdout` race conditions.
+- **SSR Hydration Safety (`src/components/ui/DatePicker.tsx`)**: Removed non-deterministic `new Date()` calls from render paths by introducing deterministic SSR anchoring + `referenceDate` prop + post-hydration `useEffect` sync, verified with real `renderToString` + `hydrateRoot` tests (`0` hydration errors).
+- **100% `FieldContext` Coverage (`9/9` Form Modules)**: Wired `useFieldContext()` across `Textarea`, `NumberField`, `Combobox`, `DatePicker`, `TimePicker`, `PinInput`, `Slider`, `ExtraInputs` (`SearchInput`, `ColorPicker`, `TagInput`), and `SelectionControls` (joining `TextField` and `Select`) so `<Field>` never produces duplicate `<label>` elements.
+- **Flagship `README.md` & Expanded Smoke/CI Gates**: Rewrote `README.md` for `v4.1` (eliminating stale `2.1.0.vsix` dead link), added `mosaic-ui tokens check`, `examples/vite-ai-workspace` real Vite bundle build, and packed-tarball `verify_ui_live` alias checks into `scripts/verify-consumer-smoke.mjs` and `.github/workflows/ci.yml`.
+
 ## 4.0.0
 
 ### Agent-Verified UI Compiler (Live Chromium MCP Verifier, DTCG Token Compiler & Starter Kit)

@@ -4,6 +4,7 @@ import { Check, Minus } from 'lucide-react';
 import { mergeRefs } from './core/mergeRefs';
 import { useControllableState } from './core/useControllableState';
 import { useFormReset } from './core/useFormReset';
+import { useFieldContext } from './core/fieldContext';
 
 export interface CheckboxProps {
   label: string;
@@ -33,6 +34,8 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
   },
   ref
 ) {
+  const fieldCtx = useFieldContext();
+  const effectiveDisabled = disabled || Boolean(fieldCtx?.disabled);
   const initialRef = useRef(defaultChecked);
   const [isChecked, setIsChecked] = useControllableState<boolean>({
     value: checked,
@@ -40,7 +43,8 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
     onChange,
   });
   const inputRef = useRef<HTMLInputElement>(null);
-  const id = useId();
+  const autoId = useId();
+  const id = fieldCtx?.controlId ?? autoId;
 
   useFormReset(inputRef, () => setIsChecked(initialRef.current));
 
@@ -55,7 +59,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
   return (
     <label
       htmlFor={id}
-      className={`ui-check-row ${disabled ? 'ui-check-row--disabled' : ''}`.trim()}
+      className={`ui-check-row ${effectiveDisabled ? 'ui-check-row--disabled' : ''}`.trim()}
     >
       <input
         ref={mergeRefs(inputRef, ref)}
@@ -64,8 +68,10 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
         value={value}
         type="checkbox"
         aria-label={ariaLabel}
+        aria-invalid={fieldCtx?.invalid || undefined}
+        aria-describedby={fieldCtx?.describedBy}
         checked={isChecked}
-        disabled={disabled}
+        disabled={effectiveDisabled}
         aria-checked={indeterminate ? 'mixed' : isChecked}
         onChange={(e) => setIsChecked(e.target.checked)}
         className="ui-check-input"

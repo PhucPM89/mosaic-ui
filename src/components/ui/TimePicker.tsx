@@ -8,9 +8,10 @@ import { useFloatingPosition } from './core/useFloatingPosition';
 import { useMosaicLocale } from './core/i18n';
 import { useFormReset } from './core/useFormReset';
 import { mergeRefs } from './core/mergeRefs';
+import { useFieldContext } from './core/fieldContext';
 
 export interface TimePickerProps {
-  label: string;
+  label?: string;
   name?: string;
   format?: '24h' | '12h';
   value?: string;
@@ -45,7 +46,9 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(functio
   },
   ref
 ) {
+  const fieldCtx = useFieldContext();
   const { messages } = useMosaicLocale();
+  const effectiveDisabled = disabled || Boolean(fieldCtx?.disabled);
   const initialRef = useRef(defaultValue);
   const [current, setCurrent] = useControllableState({
     value,
@@ -57,7 +60,8 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(functio
   const popRef = useRef<HTMLDivElement>(null);
   const activeHourRef = useRef<HTMLButtonElement | null>(null);
   const activeMinRef = useRef<HTMLButtonElement | null>(null);
-  const id = useId();
+  const autoId = useId();
+  const id = fieldCtx?.controlId ?? autoId;
   const coords = useFloatingPosition(triggerRef, popRef, open, 'bottom-start', 6);
 
   useFormReset(triggerRef, () => setCurrent(initialRef.current));
@@ -97,16 +101,20 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(functio
 
   return (
     <div className="ui-field">
-      <label htmlFor={id} className="ui-field__label">
-        {label}
-      </label>
+      {label && (
+        <label htmlFor={id} className="ui-field__label">
+          {label}
+        </label>
+      )}
       {name && <input type="hidden" name={name} value={current} />}
       <div className="ui-datepicker-wrap">
         <button
           ref={mergeRefs(triggerRef, ref)}
           id={id}
           type="button"
-          disabled={disabled}
+          disabled={effectiveDisabled}
+          aria-invalid={fieldCtx?.invalid || undefined}
+          aria-describedby={fieldCtx?.describedBy}
           aria-expanded={open}
           aria-haspopup="dialog"
           className="ui-select__trigger"

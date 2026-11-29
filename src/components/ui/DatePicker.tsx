@@ -8,6 +8,7 @@ import { useFloatingPosition } from './core/useFloatingPosition';
 import { useMosaicLocale } from './core/i18n';
 import { useFormReset } from './core/useFormReset';
 import { mergeRefs } from './core/mergeRefs';
+import { useFieldContext } from './core/fieldContext';
 
 export interface DateRange {
   start: Date | null;
@@ -58,7 +59,11 @@ export interface CalendarProps {
   onRangeChange?: (range: DateRange) => void;
   minDate?: Date;
   maxDate?: Date;
+  /** Optional deterministic reference date for SSR hydration parity across timezones. */
+  referenceDate?: Date;
 }
+
+const SSR_FALLBACK_DATE = new Date(2026, 0, 1);
 
 export function Calendar({
   mode = 'single',
@@ -71,6 +76,7 @@ export function Calendar({
   onRangeChange,
   minDate,
   maxDate,
+  referenceDate,
 }: CalendarProps) {
   const { locale: ctxLocale, messages } = useMosaicLocale();
   const locale = localeProp ?? (ctxLocale === 'vi' ? 'vi-VN' : 'en-US');
@@ -86,12 +92,26 @@ export function Calendar({
   });
   const [hoverDate, setHoverDate] = useState<Date | null>(null);
 
-  const initialAnchor = (mode === 'single' ? selected : range.start) ?? new Date();
+  const hasExplicitAnchor = Boolean((mode === 'single' ? selected : range.start) ?? referenceDate);
+  const initialAnchor = (mode === 'single' ? selected : range.start) ?? referenceDate ?? SSR_FALLBACK_DATE;
   const [viewMonth, setViewMonth] = useState(
     () => new Date(initialAnchor.getFullYear(), initialAnchor.getMonth(), 1)
   );
   const [focusedDate, setFocusedDate] = useState<Date>(() => startOfDay(initialAnchor));
+  const [today, setToday] = useState<Date | null>(() =>
+    referenceDate ? startOfDay(referenceDate) : null
+  );
   const dayRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  useEffect(() => {
+    if (referenceDate) return;
+    const clientToday = startOfDay(new Date());
+    setToday(clientToday);
+    if (!hasExplicitAnchor) {
+      setViewMonth(new Date(clientToday.getFullYear(), clientToday.getMonth(), 1));
+      setFocusedDate(clientToday);
+    }
+  }, [hasExplicitAnchor, referenceDate]);
 
   const weekdays = useMemo(() => getWeekdayLabels(locale), [locale]);
   const monthNames = useMemo(
@@ -101,10 +121,10 @@ export function Calendar({
       ),
     [locale]
   );
+  const baseYear = initialAnchor.getFullYear();
   const yearOptions = useMemo(() => {
-    const cur = new Date().getFullYear();
-    return Array.from({ length: 81 }, (_, i) => cur - 50 + i);
-  }, []);
+    return Array.from({ length: 81 }, (_, i) => baseYear - 50 + i);
+  }, [baseYear]);
 
   const days = useMemo(() => {
     const year = viewMonth.getFullYear();
@@ -184,7 +204,6 @@ export function Calendar({
     }
   };
 
-  const today = startOfDay(new Date());
   const weeks = Array.from({ length: Math.ceil(days.length / 7) }, (_, w) =>
     days.slice(w * 7, w * 7 + 7)
   );
@@ -316,14 +335,14 @@ export function Calendar({
             <button
               type="button"
               className="ui-calendar__preset-btn"
-              onClick={() => setSelected(today)}
+              onClick={() => setSelected(today ?? startOfDay(new Date()))}
             >
               Today
             </button>
             <button
               type="button"
               className="ui-calendar__preset-btn"
-              onClick={() => setSelected(addDays(today, 7))}
+              onClick={() => setSelected(addDays(today ?? startOfDay(new Date()), 7))}
             >
               Next week
             </button>
@@ -333,14 +352,20 @@ export function Calendar({
             <button
               type="button"
               className="ui-calendar__preset-btn"
-              onClick={() => setRange({ start: today, end: addDays(today, 6) })}
+              onClick={() => {
+                const base = today ?? startOfDay(new Date());
+                setRange({ start: base, end: addDays(base, 6) });
+              }}
             >
               Next 7 days
             </button>
             <button
               type="button"
               className="ui-calendar__preset-btn"
-              onClick={() => setRange({ start: today, end: addDays(today, 29) })}
+              onClick={() => {
+                const base = today ?? startOfDay(new Date());
+                setRange({ start: base, end: addDays(base, 29) });
+              }}
             >
               Next 30 days
             </button>
@@ -352,7 +377,7 @@ export function Calendar({
 }
 
 export interface DatePickerProps {
-  label: string;
+  label?: string;
   name?: string;
   mode?: 'single' | 'range';
   locale?: string;
@@ -364,6 +389,7 @@ export interface DatePickerProps {
   onRangeChange?: (range: DateRange) => void;
   placeholder?: string;
   disabled?: boolean;
+  referenceDate?: Date;
 }
 
 export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(function DatePicker(
@@ -380,12 +406,15 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
     onRangeChange,
     placeholder,
     disabled = false,
+    referenceDate,
   },
   ref
 ) {
+  const fieldCtx = useFieldContext();
   const { locale: ctxLocale, messages } = useMosaicLocale();
   const resolvedPlaceholder = placeholder ?? messages.selectDate;
   const locale = localeProp ?? (ctxLocale === 'vi' ? 'vi-VN' : 'en-US');
+  const effectiveDisabled = disabled || Boolean(fieldCtx?.disabled);
   const initialSingleRef = useRef<Date | null>(defaultValue);
   const initialRangeRef = useRef<DateRange>(defaultRangeValue);
   const [open, setOpen] = useState(false);
@@ -403,7 +432,8 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
   const wrapRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
-  const triggerId = useId();
+  const autoTriggerId = useId();
+  const triggerId = fieldCtx?.controlId ?? autoTriggerId;
   const coords = useFloatingPosition(wrapRef, popRef, open, 'bottom-start', 6);
 
   useFormReset(wrapRef, () => {
@@ -458,19 +488,23 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
 
   return (
     <div className="ui-field">
-      <label htmlFor={triggerId} className="ui-field__label">
-        {label}
-      </label>
+      {label && (
+        <label htmlFor={triggerId} className="ui-field__label">
+          {label}
+        </label>
+      )}
       {name && <input type="hidden" name={name} value={serializedValue} />}
       <div
         ref={wrapRef}
-        className={`ui-datepicker-field ${disabled ? 'ui-field__control--disabled' : ''}`.trim()}
+        className={`ui-datepicker-field ${effectiveDisabled ? 'ui-field__control--disabled' : ''}`.trim()}
       >
         <button
           ref={mergeRefs(triggerRef, ref)}
           id={triggerId}
           type="button"
-          disabled={disabled}
+          disabled={effectiveDisabled}
+          aria-invalid={fieldCtx?.invalid || undefined}
+          aria-describedby={fieldCtx?.describedBy}
           aria-expanded={open}
           aria-haspopup="dialog"
           className="ui-datepicker-trigger"
@@ -485,10 +519,10 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
           </span>
         </button>
 
-        {hasValue && !disabled && (
+        {hasValue && !effectiveDisabled && (
           <button
             type="button"
-            aria-label={messages.clearLabel(label)}
+            aria-label={messages.clearLabel(label ?? 'date')}
             className="ui-field__clear"
             onClick={() => {
               if (mode === 'single') setSingle(null);
@@ -506,13 +540,14 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
           <div
             ref={popRef}
             role="dialog"
-            aria-label={label}
+            aria-label={label ?? messages.calendar}
             className="ui-floating-menu ui-datepicker-pop"
             style={{ top: coords.top, left: coords.left }}
           >
             <Calendar
               mode={mode}
               locale={locale}
+              referenceDate={referenceDate}
               value={single}
               onChange={(d) => {
                 setSingle(d);
