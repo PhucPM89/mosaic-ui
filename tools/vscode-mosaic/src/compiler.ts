@@ -290,7 +290,13 @@ export function buildLivePreviewPayload(
   } else if (hasSiblingStory && siblingStoryAbs && preferredMode !== 'catalog') {
     mode = 'story';
     entryAbs = siblingStoryAbs;
-  } else if (hasCatalog && (matchedCatalogId || !absActive.endsWith('.tsx'))) {
+  } else if (
+    hasCatalog &&
+    (matchedCatalogId ||
+      !absActive.endsWith('.tsx') ||
+      relActive.startsWith('src/workbench/') ||
+      relActive === 'src/App.tsx')
+  ) {
     mode = 'catalog';
     entryAbs = catalogAbs;
   } else {
