@@ -4,12 +4,12 @@ import {
   useCallback,
   useContext,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
   type KeyboardEvent,
   type ReactNode,
 } from 'react';
+import { useIsomorphicLayoutEffect } from './core/hooks';
 import { isRtlElement } from './core/rtl';
 import { useControllableState } from './core/useControllableState';
 
@@ -97,7 +97,7 @@ function TabsList({ ariaLabel, children, className = '' }: TabsListProps) {
     );
   }, []);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     syncBar();
     if (typeof ResizeObserver === 'undefined' || !listRef.current) return;
     const ro = new ResizeObserver(syncBar);
@@ -236,7 +236,7 @@ function TabsBase<T extends string>({
     );
   }, [activeItem.id, itemKeys]);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     syncBar();
     if (typeof ResizeObserver === 'undefined' || !listRef.current) return;
     const ro = new ResizeObserver(syncBar);

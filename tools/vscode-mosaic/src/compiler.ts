@@ -8,7 +8,7 @@ import {
 } from './fixtures';
 
 export type { ExportedComponentMeta, PropKnobMeta };
-export type PreviewMode = 'story' | 'catalog' | 'standalone';
+export type PreviewMode = 'story' | 'catalog' | 'standalone' | 'protocol';
 
 export interface LivePreviewPayload {
   mode: PreviewMode;
@@ -22,6 +22,7 @@ export interface LivePreviewPayload {
   activeCatalogId: string;
   activeFile: string;
   exportedComponents: ExportedComponentMeta[];
+  protocolSource?: string;
   compileError: string | null;
 }
 
@@ -441,6 +442,7 @@ export function buildLivePreviewPayload(
   const hasCatalog = existsSync(catalogAbs);
 
   const isStoryFile = /\.preview\.tsx$/i.test(absActive);
+  const isProtocolFile = /\.(mosaic|protocol)\.json$/i.test(absActive);
   const siblingStoryAbs =
     !isStoryFile && absActive.endsWith('.tsx')
       ? absActive.replace(/\.tsx$/i, '.preview.tsx')
@@ -448,10 +450,27 @@ export function buildLivePreviewPayload(
   const hasSiblingStory = Boolean(siblingStoryAbs && existsSync(siblingStoryAbs));
   const matchedCatalogId = FILE_TO_CATALOG_ID[posix.basename(relActive)];
 
+  const uiCssPath = findFirstExisting(workspaceRoot, [
+    'src/components/ui/ui.css',
+    resolve(dirname(absActive), 'ui.css'),
+  ]);
+  const protocolEntryAbs = findFirstExisting(workspaceRoot, [
+    'src/components/ui/protocol/index.ts',
+    'src/ui/protocol/index.ts',
+    ...(uiCssPath ? [resolve(dirname(uiCssPath), 'protocol/index.ts')] : []),
+  ]);
+
   let mode: PreviewMode;
   let entryAbs = absActive;
+  let protocolSource: string | undefined;
 
-  if (preferredMode === 'standalone' && absActive.endsWith('.tsx')) {
+  if (isProtocolFile || preferredMode === 'protocol') {
+    mode = 'protocol';
+    protocolSource = readWithOverride(absActive, overrides);
+    if (protocolEntryAbs) {
+      entryAbs = protocolEntryAbs;
+    }
+  } else if (preferredMode === 'standalone' && absActive.endsWith('.tsx')) {
     mode = 'standalone';
     entryAbs = absActive;
   } else if (preferredMode === 'catalog' && hasCatalog) {
@@ -484,6 +503,19 @@ export function buildLivePreviewPayload(
       const p = resolve(workspaceRoot, extra);
       if (existsSync(p)) collectRelativeGraph(p, workspaceRoot, overrides, visited);
     }
+  } else if (mode === 'protocol') {
+    if (protocolEntryAbs) {
+      collectRelativeGraph(protocolEntryAbs, workspaceRoot, overrides, visited);
+    }
+    for (const optProvider of [
+      'src/components/ui/core/i18n.tsx',
+      'src/components/ui/Overlay.tsx',
+      'src/components/ui/Feedback.tsx',
+      'src/components/ui/ConfirmDialog.tsx',
+    ]) {
+      const p = resolve(workspaceRoot, optProvider);
+      if (existsSync(p)) collectRelativeGraph(p, workspaceRoot, overrides, visited);
+    }
   } else {
     collectRelativeGraph(entryAbs, workspaceRoot, overrides, visited);
     // Include optional providers if present in consumer/workspace so Portals/Tooltips/Toasts work seamlessly
@@ -499,7 +531,10 @@ export function buildLivePreviewPayload(
   }
 
   const modules: Record<string, string> = {};
-  let compileError: string | null = null;
+  let compileError: string | null =
+    mode === 'protocol' && !protocolEntryAbs
+      ? 'Protocol runtime not found (run "npx mosaic-ui add protocol" to preview .mosaic.json files).'
+      : null;
 
   for (const absFile of visited) {
     const relPath = toPosix(relative(workspaceRoot, absFile));
@@ -521,10 +556,6 @@ export function buildLivePreviewPayload(
     resolve(dirname(absActive), 'styles/tokens.css'),
     resolve(dirname(absActive), '../../styles/tokens.css'),
   ]);
-  const uiCssPath = findFirstExisting(workspaceRoot, [
-    'src/components/ui/ui.css',
-    resolve(dirname(absActive), 'ui.css'),
-  ]);
 
   const activeSource = absActive.endsWith('.tsx') ? readWithOverride(absActive, overrides) : '';
   const exportedComponents = absActive.endsWith('.tsx')
@@ -543,6 +574,7 @@ export function buildLivePreviewPayload(
     activeCatalogId: resolveCatalogIdForFile(relActive, fallbackCatalogId),
     activeFile: relActive,
     exportedComponents,
+    ...(protocolSource !== undefined ? { protocolSource } : {}),
     compileError,
   };
 }

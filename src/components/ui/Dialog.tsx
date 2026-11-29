@@ -5,7 +5,6 @@ import {
   isValidElement,
   useCallback,
   useContext,
-  useLayoutEffect,
   useState,
   type HTMLAttributes,
   type MouseEvent,
@@ -15,6 +14,7 @@ import {
 import { X } from 'lucide-react';
 import { Button, type ButtonProps } from './Button';
 import { Portal } from './core/Portal';
+import { useIsomorphicLayoutEffect } from './core/hooks';
 import { Slot } from './core/Slot';
 import { useControllableState } from './core/useControllableState';
 import { useMosaicLocale } from './core/i18n';
@@ -176,7 +176,7 @@ function DialogDescription({
   ...rest
 }: HTMLAttributes<HTMLParagraphElement>) {
   const { dialog, registerDescription } = useDialogCompoundContext('Dialog.Description');
-  useLayoutEffect(() => registerDescription(), [registerDescription]);
+  useIsomorphicLayoutEffect(() => registerDescription(), [registerDescription]);
   return (
     <p {...rest} {...dialog.getDescriptionProps()} className={`ui-dialog__desc ${className}`.trim()}>
       {children}

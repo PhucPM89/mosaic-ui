@@ -1,5 +1,6 @@
 'use client';
-import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useRef, useState, type KeyboardEvent } from 'react';
+import { useIsomorphicLayoutEffect } from './core/hooks';
 import { isRtlElement } from './core/rtl';
 
 export interface SegmentedOption<T extends string> {
@@ -46,7 +47,7 @@ export function SegmentedControl<T extends string>({
     );
   }, [optionKeys, value]);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     syncIndicator();
     if (typeof ResizeObserver === 'undefined' || !rootRef.current) return;
     const ro = new ResizeObserver(syncIndicator);

@@ -25,10 +25,19 @@ let cachedVsCodeApi: VsCodeWebviewApi | null = null;
 function getVsCodeApi(): VsCodeWebviewApi | null {
   if (cachedVsCodeApi) return cachedVsCodeApi;
   if (typeof window === 'undefined') return null;
-  const acquire = (window as Window & { acquireVsCodeApi?: () => VsCodeWebviewApi }).acquireVsCodeApi;
+  const win = window as Window & {
+    __MOSAIC_VSCODE_API__?: VsCodeWebviewApi;
+    acquireVsCodeApi?: () => VsCodeWebviewApi;
+  };
+  if (win.__MOSAIC_VSCODE_API__ && typeof win.__MOSAIC_VSCODE_API__.postMessage === 'function') {
+    cachedVsCodeApi = win.__MOSAIC_VSCODE_API__;
+    return cachedVsCodeApi;
+  }
+  const acquire = win.acquireVsCodeApi;
   if (typeof acquire === 'function') {
     try {
       cachedVsCodeApi = acquire();
+      win.__MOSAIC_VSCODE_API__ = cachedVsCodeApi;
       return cachedVsCodeApi;
     } catch {
       return null;

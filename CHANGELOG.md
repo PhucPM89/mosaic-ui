@@ -1,5 +1,12 @@
 # Changelog
 
+## 6.3.0
+
+### Interactive Protocol Forms, Two-Way VS Code Protocol Host & React 18 SSR Parity
+- **Controlled Interactive Form Primitives in `@mosaic/ui/protocol`**: Expanded `PROTOCOL_COMPONENTS` to 34 components (`+Form`, `+Field`, `+Fieldset`, `+FormErrorSummary`, `+TextField`, `+Textarea`, `+NumberField`, `+Select`, `+Checkbox`, `+Switch`) with declarative field validation (`required`, `minLength`, `maxLength`, `min`, `max`, `pattern`), accessible `FormErrorSummary` links, form reset handling, and verified structured `values` payloads emitted through `mosaic:action`.
+- **Interactive Two-Way Protocol Mode in `mosaic-ui-preview` (VS Code Extension)**: Added `.mosaic.json` / `.protocol.json` live preview support wrapping `McpAppHost`, handling bidirectional `mosaic:ready` ack, live streaming `mosaic:render` pushes on edit, streaming partial repair toggle, and an in-panel `mosaic:action` Event Inspector logged to VS Code's `Mosaic UI Protocol` output channel (with shared `__MOSAIC_VSCODE_API__` guard preventing double `acquireVsCodeApi()` errors).
+- **React 18 SSR & CI Linux Baseline Fix**: Introduced SSR-safe `useIsomorphicLayoutEffect` across all layout-measuring primitives (`Portal`, `useFloatingPosition`, `ContextMenu`, `Dialog`, `SegmentedControl`, `Tabs`, `TextField`) resolving React 18 `renderToString` warnings, and added `--seed-missing` to `verify-visual.mjs` so GitHub Actions generates and uploads real `linux-visual-baselines` artifacts.
+
 ## 6.2.0
 
 ### Streaming Data Protocol, VS Code Host Bridge & Tailwind v4 Interop Gate

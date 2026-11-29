@@ -1,6 +1,7 @@
 'use client';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useIsomorphicLayoutEffect } from './hooks';
 
 export interface PortalProps {
   children: ReactNode;
@@ -24,7 +25,7 @@ export function Portal({ children }: PortalProps) {
     return el;
   });
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!container) return;
 
     const syncTheme = () => {

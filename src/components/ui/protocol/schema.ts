@@ -65,6 +65,16 @@ export const PROTOCOL_COMPONENTS = [
   'DataTable',
   'Tabs',
   'Accordion',
+  'Form',
+  'Field',
+  'Fieldset',
+  'FormErrorSummary',
+  'TextField',
+  'Textarea',
+  'NumberField',
+  'Select',
+  'Checkbox',
+  'Switch',
 ] as const;
 
 const ALLOWED_SET = new Set<string>(PROTOCOL_COMPONENTS);

@@ -12,6 +12,7 @@ const manifestPath = resolve(baselinesDir, 'manifest.json');
 
 const args = new Set(process.argv.slice(2));
 const updateMode = args.has('--update');
+const seedMissing = args.has('--seed-missing');
 const requireBaseline = args.has('--require-baseline');
 const thresholdArg = process.argv.find((a) => a.startsWith('--threshold='));
 const MAX_DIFF_PERCENT = thresholdArg ? Number(thresholdArg.split('=')[1]) : 0.5;
@@ -248,9 +249,12 @@ try {
       if (selfDiff.diffPercent > 0.05) {
         failures.push(`[${target.key}] Non-deterministic render (${selfDiff.diffPercent}% jitter)`);
       }
+      if (seedMissing) {
+        writeFileSync(baselinePath, currentBuf);
+      }
       results.push({
         key: target.key,
-        status: 'NO-BASELINE:SELF-CHECK',
+        status: seedMissing ? 'SEEDED' : 'NO-BASELINE:SELF-CHECK',
         diffPercent: selfDiff.diffPercent,
         size: selfDiff.currentSize,
       });
@@ -272,7 +276,7 @@ try {
     }
   }
 
-  if (updateMode) {
+  if (updateMode || (seedMissing && missingBaselineCount > 0)) {
     writeFileSync(
       manifestPath,
       `${JSON.stringify(
@@ -297,7 +301,7 @@ for (const r of results) {
   console.log(`  [${r.status}] ${r.key} — diff: ${r.diffPercent}% (${r.size ?? r.currentSize})`);
 }
 
-if (missingBaselineCount > 0 && !updateMode && !requireBaseline) {
+if (missingBaselineCount > 0 && !updateMode && !seedMissing && !requireBaseline) {
   console.warn(
     `\nWARNING: ${missingBaselineCount} target(s) ran in NO-BASELINE:SELF-CHECK mode for "${platformKey}". Commit tests/visual-baselines/${platformKey}/ or run with --require-baseline in gated OS environments.`,
   );

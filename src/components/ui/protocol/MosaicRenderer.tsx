@@ -1,11 +1,24 @@
 'use client';
-import { Component, useMemo, useState, type ErrorInfo, type ReactNode } from 'react';
+import {
+  Component,
+  createContext,
+  useContext,
+  useMemo,
+  useState,
+  type ErrorInfo,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 import { Button, CopyButton, type ButtonProps } from '../Button';
 import { Alert, Banner, type FeedbackTone } from '../Feedback';
 import { Accordion, Progress, Skeleton } from '../Disclosure';
 import { Tag } from '../Avatar';
 import { DataTable, type TableColumn } from '../DataTable';
 import { Tabs } from '../Tabs';
+import { Field, Fieldset, FormErrorSummary, type FormErrorItem } from '../Form';
+import { NumberField, TextField, Textarea } from '../TextField';
+import { Select, type SelectOption } from '../Select';
+import { Checkbox, Switch } from '../SelectionControls';
 import {
   CodeBlock,
   StatCard,
@@ -51,6 +64,385 @@ interface ProtocolDataColumnSpec {
   numeric?: boolean;
   sortable?: boolean;
   format?: 'text' | 'number' | 'code' | 'status';
+}
+
+interface ProtocolFieldRule {
+  name: string;
+  label: string;
+  fieldId: string;
+  kind: 'text' | 'number' | 'boolean';
+  required?: boolean;
+  minLength?: number;
+  maxLength?: number;
+  min?: number;
+  max?: number;
+  pattern?: string;
+  defaultValue: unknown;
+}
+
+interface ProtocolFormContextValue {
+  values: Record<string, unknown>;
+  errors: Record<string, string>;
+  setFieldValue: (name: string, value: unknown) => void;
+}
+
+const ProtocolFormContext = createContext<ProtocolFormContextValue | null>(null);
+
+function collectFormSpecs(root: MosaicUiNode): ProtocolFieldRule[] {
+  const rules: ProtocolFieldRule[] = [];
+  const walk = (n: MosaicUiNode, inheritedLabel?: string, inheritedRequired?: boolean, keyPrefix = 'f') => {
+    const p = n.props ?? {};
+    if (n.type === 'Field') {
+      const nextLabel = typeof p.label === 'string' ? p.label : inheritedLabel;
+      const nextReq = Boolean(p.required) || inheritedRequired;
+      n.children?.forEach((c, i) => walk(c, nextLabel, nextReq, `${keyPrefix}-${i}`));
+      return;
+    }
+    const name = typeof p.name === 'string' ? p.name.trim() : '';
+    const isInput =
+      n.type === 'TextField' ||
+      n.type === 'Textarea' ||
+      n.type === 'NumberField' ||
+      n.type === 'Select' ||
+      n.type === 'Checkbox' ||
+      n.type === 'Switch';
+
+    if (isInput && name) {
+      const isBool = n.type === 'Checkbox' || n.type === 'Switch';
+      const isNum = n.type === 'NumberField';
+      rules.push({
+        name,
+        label: typeof p.label === 'string' ? p.label : (inheritedLabel ?? name),
+        fieldId: typeof p.id === 'string' ? p.id : `mosaic-field-${name}`,
+        kind: isBool ? 'boolean' : isNum ? 'number' : 'text',
+        required: Boolean(p.required) || inheritedRequired,
+        minLength: typeof p.minLength === 'number' ? p.minLength : undefined,
+        maxLength: typeof p.maxLength === 'number' ? p.maxLength : undefined,
+        min: typeof p.min === 'number' ? p.min : undefined,
+        max: typeof p.max === 'number' ? p.max : undefined,
+        pattern: typeof p.pattern === 'string' && p.pattern.length <= 256 ? p.pattern : undefined,
+        defaultValue: isBool
+          ? Boolean(p.checked ?? p.defaultChecked ?? false)
+          : isNum
+            ? (typeof p.value === 'number'
+                ? p.value
+                : typeof p.defaultValue === 'number'
+                  ? p.defaultValue
+                  : 0)
+            : String(p.value ?? p.defaultValue ?? ''),
+      });
+    }
+    n.children?.forEach((c, i) => walk(c, undefined, undefined, `${keyPrefix}-${i}`));
+  };
+  root.children?.forEach((c, i) => walk(c, undefined, undefined, `f-${i}`));
+  return rules;
+}
+
+function validateFormValues(
+  specs: readonly ProtocolFieldRule[],
+  values: Record<string, unknown>,
+): { errors: Record<string, string>; summary: FormErrorItem[] } {
+  const errors: Record<string, string> = {};
+  const summary: FormErrorItem[] = [];
+
+  for (const spec of specs) {
+    const val = values[spec.name];
+    let msg: string | null = null;
+
+    if (spec.required) {
+      if (spec.kind === 'boolean' && !val) {
+        msg = `${spec.label} must be enabled.`;
+      } else if (spec.kind === 'text' && String(val ?? '').trim().length === 0) {
+        msg = `${spec.label} is required.`;
+      } else if (spec.kind === 'number' && (val === undefined || val === null || Number.isNaN(Number(val)))) {
+        msg = `${spec.label} is required.`;
+      }
+    }
+
+    if (!msg && spec.kind === 'text') {
+      const textVal = String(val ?? '');
+      if (typeof spec.minLength === 'number' && textVal.length < spec.minLength) {
+        msg = `${spec.label} must be at least ${spec.minLength} characters.`;
+      } else if (typeof spec.maxLength === 'number' && textVal.length > spec.maxLength) {
+        msg = `${spec.label} must be at most ${spec.maxLength} characters.`;
+      } else if (spec.pattern && textVal.length > 0) {
+        try {
+          if (!new RegExp(spec.pattern).test(textVal)) {
+            msg = `${spec.label} format is invalid.`;
+          }
+        } catch {
+          // Ignore malformed regex from untrusted JSON safely
+        }
+      }
+    }
+
+    if (!msg && spec.kind === 'number' && typeof val === 'number') {
+      if (typeof spec.min === 'number' && val < spec.min) {
+        msg = `${spec.label} must be at least ${spec.min}.`;
+      } else if (typeof spec.max === 'number' && val > spec.max) {
+        msg = `${spec.label} must be at most ${spec.max}.`;
+      }
+    }
+
+    if (msg) {
+      errors[spec.name] = msg;
+      summary.push({ fieldId: spec.fieldId, label: spec.label, message: msg });
+    }
+  }
+  return { errors, summary };
+}
+
+function ProtocolForm({
+  node,
+  nodeKey,
+  onAction,
+}: {
+  node: MosaicUiNode;
+  nodeKey: string;
+  onAction?: (event: MosaicActionEvent) => void;
+}) {
+  const specs = useMemo(() => collectFormSpecs(node), [node]);
+  const initialValues = useMemo(() => {
+    const out: Record<string, unknown> = {};
+    for (const s of specs) out[s.name] = s.defaultValue;
+    return out;
+  }, [specs]);
+
+  const [values, setValues] = useState<Record<string, unknown>>(initialValues);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [summary, setSummary] = useState<FormErrorItem[]>([]);
+  const p = node.props ?? {};
+
+  const setFieldValue = (name: string, value: unknown) => {
+    setValues((prev) => ({ ...prev, [name]: value }));
+    setErrors((prev) => {
+      if (!(name in prev)) return prev;
+      const next = { ...prev };
+      delete next[name];
+      return next;
+    });
+  };
+
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const res = validateFormValues(specs, values);
+    setErrors(res.errors);
+    setSummary(res.summary);
+    if (res.summary.length > 0) return;
+    onAction?.({
+      action: node.action?.name ?? 'form_submit',
+      component: 'Form',
+      nodeId: node.id,
+      payload: {
+        ...(node.action?.payload ?? {}),
+        values: { ...values },
+      },
+    });
+  };
+
+  const handleReset = () => {
+    setValues(initialValues);
+    setErrors({});
+    setSummary([]);
+  };
+
+  return (
+    <ProtocolFormContext.Provider value={{ values, errors, setFieldValue }}>
+      <form
+        noValidate
+        aria-label={typeof p.ariaLabel === 'string' ? p.ariaLabel : 'Protocol form'}
+        className="ui-stack"
+        style={{ gap: typeof p.gap === 'number' ? p.gap : 12 }}
+        onSubmit={handleSubmit}
+        onReset={handleReset}
+      >
+        {summary.length > 0 && (
+          <FormErrorSummary
+            title={typeof p.errorTitle === 'string' ? p.errorTitle : undefined}
+            errors={summary}
+          />
+        )}
+        {node.children?.map((c, idx) =>
+          renderValidatedNode(c, c.id ?? `${nodeKey}-${idx}`, onAction),
+        )}
+      </form>
+    </ProtocolFormContext.Provider>
+  );
+}
+
+function useProtocolControlBinding<T>(
+  name: string | undefined,
+  fallbackDefault: T,
+  onAction?: (event: MosaicActionEvent) => void,
+  node?: MosaicUiNode,
+): [T, (next: T) => void, string | undefined] {
+  const formCtx = useContext(ProtocolFormContext);
+  const [localVal, setLocalVal] = useState<T>(fallbackDefault);
+
+  const bound = Boolean(formCtx && name);
+  const value =
+    bound && name && Object.prototype.hasOwnProperty.call(formCtx!.values, name)
+      ? (formCtx!.values[name] as T)
+      : localVal;
+  const error = bound && name ? formCtx!.errors[name] : undefined;
+
+  const setValue = (next: T) => {
+    if (bound && name) {
+      formCtx!.setFieldValue(name, next);
+    } else {
+      setLocalVal(next);
+    }
+    if (node?.action?.name && onAction) {
+      onAction({
+        action: node.action.name,
+        component: node.type,
+        nodeId: node.id,
+        payload: { ...(node.action.payload ?? {}), name, value: next },
+      });
+    }
+  };
+
+  return [value, setValue, error];
+}
+
+function ProtocolBoundControl({
+  node,
+  onAction,
+}: {
+  node: MosaicUiNode;
+  onAction?: (event: MosaicActionEvent) => void;
+}) {
+  const p = node.props ?? {};
+  const name = typeof p.name === 'string' ? p.name.trim() : undefined;
+  const defaultId = name ? `mosaic-field-${name}` : undefined;
+  const controlId = typeof p.id === 'string' ? p.id : defaultId;
+  const isBool = node.type === 'Checkbox' || node.type === 'Switch';
+  const isNum = node.type === 'NumberField';
+
+  const initialVal = isBool
+    ? Boolean(p.checked ?? p.defaultChecked ?? false)
+    : isNum
+      ? (typeof p.value === 'number' ? p.value : typeof p.defaultValue === 'number' ? p.defaultValue : 0)
+      : String(p.value ?? p.defaultValue ?? '');
+
+  const [value, setValue, boundError] = useProtocolControlBinding<unknown>(
+    name,
+    initialVal,
+    onAction,
+    node,
+  );
+  const error = boundError ?? (typeof p.error === 'string' ? p.error : undefined);
+
+  switch (node.type) {
+    case 'TextField':
+      return (
+        <TextField
+          id={controlId}
+          name={name}
+          label={typeof p.label === 'string' ? p.label : undefined}
+          placeholder={typeof p.placeholder === 'string' ? p.placeholder : undefined}
+          helperText={typeof p.helperText === 'string' ? p.helperText : undefined}
+          error={error}
+          required={Boolean(p.required)}
+          disabled={Boolean(p.disabled)}
+          type={
+            p.type === 'email' || p.type === 'password' || p.type === 'url' || p.type === 'search' || p.type === 'tel'
+              ? p.type
+              : 'text'
+          }
+          clearable={Boolean(p.clearable)}
+          maxLength={typeof p.maxLength === 'number' ? p.maxLength : undefined}
+          value={String(value ?? '')}
+          onChange={(e) => setValue(e.target.value)}
+          onClear={() => setValue('')}
+        />
+      );
+    case 'Textarea':
+      return (
+        <Textarea
+          id={controlId}
+          name={name}
+          label={typeof p.label === 'string' ? p.label : undefined}
+          placeholder={typeof p.placeholder === 'string' ? p.placeholder : undefined}
+          helperText={typeof p.helperText === 'string' ? p.helperText : undefined}
+          error={error}
+          required={Boolean(p.required)}
+          disabled={Boolean(p.disabled)}
+          rows={typeof p.rows === 'number' ? p.rows : 3}
+          maxLength={typeof p.maxLength === 'number' ? p.maxLength : undefined}
+          autoResize={Boolean(p.autoResize)}
+          value={String(value ?? '')}
+          onChange={(e) => setValue(e.target.value)}
+        />
+      );
+    case 'NumberField':
+      return (
+        <NumberField
+          id={controlId}
+          name={name}
+          label={typeof p.label === 'string' ? p.label : undefined}
+          helperText={typeof p.helperText === 'string' ? p.helperText : undefined}
+          error={error}
+          required={Boolean(p.required)}
+          disabled={Boolean(p.disabled)}
+          min={typeof p.min === 'number' ? p.min : undefined}
+          max={typeof p.max === 'number' ? p.max : undefined}
+          step={typeof p.step === 'number' ? p.step : 1}
+          value={typeof value === 'number' ? value : Number(value ?? 0)}
+          onChange={(nextNum) => setValue(nextNum)}
+        />
+      );
+    case 'Select': {
+      const options = Array.isArray(p.options)
+        ? (p.options as Array<Record<string, unknown>>)
+            .filter((o) => o && typeof o.value === 'string')
+            .map((o) => ({
+              value: String(o.value),
+              label: String(o.label ?? o.value),
+              group: typeof o.group === 'string' ? o.group : undefined,
+              disabled: Boolean(o.disabled),
+            })) as SelectOption<string>[]
+        : [];
+      return (
+        <Select
+          name={name}
+          label={typeof p.label === 'string' ? p.label : undefined}
+          ariaLabel={typeof p.ariaLabel === 'string' ? p.ariaLabel : undefined}
+          placeholder={typeof p.placeholder === 'string' ? p.placeholder : undefined}
+          searchable={Boolean(p.searchable)}
+          disabled={Boolean(p.disabled)}
+          error={error}
+          options={options}
+          value={String(value ?? '')}
+          onChange={(nextOpt) => setValue(nextOpt)}
+        />
+      );
+    }
+    case 'Checkbox':
+      return (
+        <Checkbox
+          name={name}
+          label={String(p.label ?? node.text ?? 'Option')}
+          description={typeof p.description === 'string' ? p.description : undefined}
+          disabled={Boolean(p.disabled)}
+          checked={Boolean(value)}
+          onChange={(nextChecked) => setValue(nextChecked)}
+        />
+      );
+    case 'Switch':
+      return (
+        <Switch
+          name={name}
+          label={String(p.label ?? node.text ?? 'Toggle')}
+          description={typeof p.description === 'string' ? p.description : undefined}
+          disabled={Boolean(p.disabled)}
+          checked={Boolean(value)}
+          onChange={(nextChecked) => setValue(nextChecked)}
+        />
+      );
+    default:
+      return null;
+  }
 }
 
 function ProtocolTabs({
@@ -233,19 +625,22 @@ function renderValidatedNode(
           {childOrText}
         </Blockquote>
       );
-    case 'Button':
+    case 'Button': {
+      const btnType = p.type === 'submit' || p.type === 'reset' ? p.type : 'button';
       return (
         <Button
           key={key}
+          type={btnType}
           variant={(p.variant as ButtonProps['variant']) ?? 'primary'}
           size={(p.size as ButtonProps['size']) ?? 'md'}
           disabled={Boolean(p.disabled)}
           loading={Boolean(p.loading)}
-          onClick={() => emit(node.action?.name ?? 'click')}
+          onClick={btnType === 'button' ? () => emit(node.action?.name ?? 'click') : undefined}
         >
           {node.text ?? String(p.label ?? 'Action')}
         </Button>
       );
+    }
     case 'CopyButton':
       return (
         <CopyButton
@@ -443,6 +838,54 @@ function renderValidatedNode(
         />
       );
     }
+    case 'Form':
+      return <ProtocolForm key={key} node={node} nodeKey={key} onAction={onAction} />;
+    case 'Field': {
+      const firstChildName =
+        typeof node.children?.[0]?.props?.name === 'string'
+          ? `mosaic-field-${String(node.children[0].props.name).trim()}`
+          : undefined;
+      return (
+        <Field
+          key={key}
+          label={String(p.label ?? 'Field')}
+          htmlFor={typeof p.htmlFor === 'string' ? p.htmlFor : firstChildName}
+          description={typeof p.description === 'string' ? p.description : undefined}
+          error={typeof p.error === 'string' ? p.error : undefined}
+          required={Boolean(p.required)}
+          disabled={Boolean(p.disabled)}
+        >
+          {childOrText}
+        </Field>
+      );
+    }
+    case 'Fieldset':
+      return (
+        <Fieldset
+          key={key}
+          legend={String(p.legend ?? node.text ?? 'Options')}
+          description={typeof p.description === 'string' ? p.description : undefined}
+        >
+          {childOrText}
+        </Fieldset>
+      );
+    case 'FormErrorSummary': {
+      const errs = Array.isArray(p.errors) ? (p.errors as FormErrorItem[]) : [];
+      return (
+        <FormErrorSummary
+          key={key}
+          title={typeof p.title === 'string' ? p.title : undefined}
+          errors={errs}
+        />
+      );
+    }
+    case 'TextField':
+    case 'Textarea':
+    case 'NumberField':
+    case 'Select':
+    case 'Checkbox':
+    case 'Switch':
+      return <ProtocolBoundControl key={key} node={node} onAction={onAction} />;
     default:
       return null;
   }

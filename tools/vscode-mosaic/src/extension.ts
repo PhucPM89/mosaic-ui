@@ -213,6 +213,7 @@ export function buildWebviewHtml(
   <script nonce="${nonce}">
     (function () {
       const vscodeApi = typeof acquireVsCodeApi === 'function' ? acquireVsCodeApi() : null;
+      window.__MOSAIC_VSCODE_API__ = vscodeApi;
       const initial = ${payloadJson};
       let currentPayload = initial;
       let selectedCatalogId = initial.activeCatalogId;
@@ -315,7 +316,9 @@ export function buildWebviewHtml(
           try { return runModule(id); } catch { return null; }
         };
 
-        const entryExports = runModule(payload.entryModule);
+        const entryExports = Object.prototype.hasOwnProperty.call(factories, payload.entryModule)
+          ? runModule(payload.entryModule)
+          : {};
         const overlayMod = safeTry('src/components/ui/Overlay.tsx');
         const feedbackMod = safeTry('src/components/ui/Feedback.tsx');
         const confirmMod = safeTry('src/components/ui/ConfirmDialog.tsx');
@@ -555,6 +558,168 @@ export function buildWebviewHtml(
         );
       }
 
+      function ProtocolStageHost({ entryExports, protocolSource, theme, dir, tick, Boundary }) {
+        const React = window.__MOSAIC_VENDOR__.react;
+        const McpAppHost = entryExports.McpAppHost;
+        const parseStreamingUiJson = entryExports.parseStreamingUiJson;
+        const validateUiProtocol = entryExports.validateUiProtocol;
+        const [streaming, setStreaming] = React.useState(true);
+        const [readyAck, setReadyAck] = React.useState(null);
+        const [actionLog, setActionLog] = React.useState([]);
+
+        const parsed = React.useMemo(() => {
+          if (!parseStreamingUiJson || typeof protocolSource !== 'string') {
+            return { node: null, complete: false, repaired: false, error: 'Missing protocol runtime.' };
+          }
+          return parseStreamingUiJson(protocolSource);
+        }, [parseStreamingUiJson, protocolSource, tick]);
+
+        const validation = React.useMemo(() => {
+          if (!validateUiProtocol || !parsed.node) return null;
+          return validateUiProtocol(parsed.node, { streaming });
+        }, [validateUiProtocol, parsed.node, streaming]);
+
+        React.useEffect(() => {
+          const onMsg = (ev) => {
+            const d = ev && ev.data;
+            if (!d || typeof d !== 'object') return;
+            if (d.type === 'protocol-ready-ack') {
+              setReadyAck(String(d.protocolVersion || '6.2'));
+            }
+          };
+          window.addEventListener('message', onMsg);
+          return () => window.removeEventListener('message', onMsg);
+        }, []);
+
+        React.useEffect(() => {
+          if (!parsed.node) return;
+          window.postMessage(
+            { type: 'mosaic:render', node: parsed.node, streaming },
+            '*'
+          );
+        }, [parsed.node, streaming, tick]);
+
+        if (!McpAppHost) {
+          return React.createElement(
+            'div',
+            { className: 'mp-error' },
+            'Protocol runtime unavailable. Run "npx mosaic-ui add protocol" in your workspace.'
+          );
+        }
+
+        const issues = validation ? validation.issues : [];
+
+        return React.createElement(
+          'div',
+          { style: { display: 'flex', flexDirection: 'column', gap: '14px' } },
+          React.createElement(
+            'div',
+            { className: 'mp-knobs', style: { padding: '12px 16px', alignItems: 'center' } },
+            React.createElement(
+              'span',
+              { className: 'mp-live-pill' },
+              React.createElement('span', { className: 'mp-live-dot' }),
+              readyAck ? 'Handshake: mosaic:ready v' + readyAck : 'Handshake: pending'
+            ),
+            React.createElement(
+              'label',
+              { className: 'mp-knob-check', style: { paddingTop: 0 } },
+              React.createElement('input', {
+                type: 'checkbox',
+                checked: streaming,
+                onChange: (e) => setStreaming(e.target.checked),
+              }),
+              'Streaming Partial Repair'
+            ),
+            React.createElement(
+              'button',
+              {
+                type: 'button',
+                className: 'mp-btn',
+                onClick: () => {
+                  if (parsed.node) {
+                    window.postMessage({ type: 'mosaic:render', node: parsed.node, streaming }, '*');
+                  }
+                },
+              },
+              'Push mosaic:render'
+            ),
+            React.createElement(
+              'button',
+              {
+                type: 'button',
+                className: 'mp-btn',
+                onClick: () => setActionLog([]),
+              },
+              'Clear Actions (' + actionLog.length + ')'
+            )
+          ),
+          issues.length > 0 &&
+            React.createElement(
+              'div',
+              {
+                style: {
+                  padding: '10px 14px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--border-strong, #bcc5d4)',
+                  background: 'var(--bg-surface, #fff)',
+                  fontSize: '12.5px',
+                },
+              },
+              React.createElement('strong', null, 'Protocol Validation (' + issues.length + '): '),
+              issues.map((iss, i) => (i > 0 ? ' | ' : '') + '[' + iss.severity + '] ' + iss.path + ': ' + iss.message).join('')
+            ),
+          React.createElement(
+            Boundary,
+            { resetKey: tick + ':' + (protocolSource || '').length },
+            React.createElement(
+              'div',
+              { className: 'mp-canvas', 'data-surface': theme, style: { display: 'block' } },
+              React.createElement(McpAppHost, {
+                initialPartialJson: protocolSource || '',
+                streaming,
+                surface: theme,
+                dir,
+                onAction: (ev) => {
+                  setActionLog((prev) => [
+                    { at: new Date().toLocaleTimeString(), event: ev },
+                    ...prev.slice(0, 19),
+                  ]);
+                },
+              })
+            )
+          ),
+          React.createElement(
+            'div',
+            { className: 'mp-knobs', style: { display: 'flex', flexDirection: 'column', gap: '6px' } },
+            React.createElement('strong', { style: { fontSize: '12.5px' } }, 'Live mosaic:action Inspector'),
+            actionLog.length === 0
+              ? React.createElement(
+                  'span',
+                  { style: { fontSize: '12px', color: 'var(--text-muted)' } },
+                  'Interact with buttons, tabs, or form submit controls above to inspect structured mosaic:action payloads.'
+                )
+              : actionLog.map((entry, idx) =>
+                  React.createElement(
+                    'pre',
+                    {
+                      key: idx,
+                      style: {
+                        margin: 0,
+                        padding: '8px 10px',
+                        borderRadius: '6px',
+                        background: 'var(--bg-page, #f5f6f8)',
+                        fontSize: '11.5px',
+                        overflowX: 'auto',
+                      },
+                    },
+                    '[' + entry.at + '] ' + JSON.stringify(entry.event)
+                  )
+                )
+          )
+        );
+      }
+
       function wrapWithOptionalProviders(React, runtime, lang, child) {
         let node = child;
         if (runtime.ConfirmProvider) node = React.createElement(runtime.ConfirmProvider, null, node);
@@ -589,7 +754,9 @@ export function buildWebviewHtml(
         const Boundary = React.useMemo(() => PreviewErrorBoundary(), []);
 
         const modeLabel =
-          mode === 'story'
+          mode === 'protocol'
+            ? 'Protocol · McpAppHost'
+            : mode === 'story'
             ? 'Story · *.preview.tsx'
             : mode === 'catalog'
             ? 'Catalog · Live'
@@ -705,6 +872,16 @@ export function buildWebviewHtml(
             { className: 'mp-main' },
             (currentPayload.compileError || runtimeError) &&
               React.createElement('div', { className: 'mp-error' }, currentPayload.compileError || runtimeError),
+            mode === 'protocol' &&
+              React.createElement(ProtocolStageHost, {
+                key: currentPayload.activeFile,
+                entryExports: runtime.entryExports,
+                protocolSource: currentPayload.protocolSource,
+                theme,
+                dir,
+                tick,
+                Boundary,
+              }),
             mode === 'story' &&
               (StoryComp
                 ? React.createElement(
@@ -850,6 +1027,7 @@ export function buildWebviewHtml(
 }
 
 export function activate(context: vscode.ExtensionContext): void {
+  const protocolOutput = vscode.window.createOutputChannel('Mosaic UI Protocol');
   let panel: vscode.WebviewPanel | undefined;
   let lastCatalogId = 'button';
   let lastActiveUri: vscode.Uri | undefined;
@@ -912,11 +1090,22 @@ export function activate(context: vscode.ExtensionContext): void {
 
     panel.webview.html = buildWebviewHtml(panel.webview, context.extensionUri, initialPayload);
     panel.webview.onDidReceiveMessage((msg) => {
-      if (msg && msg.type === 'switch-mode') {
+      if (!msg || typeof msg !== 'object') return;
+      if (msg.type === 'switch-mode') {
         preferredMode = msg.mode as PreviewMode;
         pushUpdate(pinnedUri ?? lastActiveUri, true);
-      } else if (msg && msg.type === 'toggle-pin') {
+      } else if (msg.type === 'toggle-pin') {
         pinnedUri = msg.pinned ? (lastActiveUri ?? vscode.window.activeTextEditor?.document.uri) : undefined;
+      } else if (msg.type === 'mosaic:ready') {
+        protocolOutput.appendLine(
+          `[mosaic:ready] protocolVersion=${String(msg.protocolVersion ?? 'unknown')} activeFile=${lastActiveUri?.fsPath ?? initialPayload.activeFile}`,
+        );
+        panel?.webview.postMessage({
+          type: 'protocol-ready-ack',
+          protocolVersion: msg.protocolVersion ?? '6.2',
+        });
+      } else if (msg.type === 'mosaic:action') {
+        protocolOutput.appendLine(`[mosaic:action] ${JSON.stringify(msg.event ?? msg)}`);
       }
     });
     panel.onDidDispose(() => {
@@ -944,7 +1133,7 @@ export function activate(context: vscode.ExtensionContext): void {
     pushUpdate(editor.document.uri, true);
   });
 
-  context.subscriptions.push(openCmd, onChangeDoc, onSaveDoc, onActiveEditor);
+  context.subscriptions.push(protocolOutput, openCmd, onChangeDoc, onSaveDoc, onActiveEditor);
 }
 
 export function deactivate(): void {}

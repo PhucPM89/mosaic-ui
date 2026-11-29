@@ -1,6 +1,7 @@
 'use client';
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Portal } from './core/Portal';
+import { useIsomorphicLayoutEffect } from './core/hooks';
 import { useOverlayEscape } from './core/overlayStack';
 import { isRtlElement } from './core/rtl';
 import type { MenuItem } from './DropdownMenu';
@@ -23,7 +24,7 @@ export function ContextMenu({ items, children }: ContextMenuProps) {
 
   useOverlayEscape(pos !== null, () => setPos(null));
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!pos) {
       setClampedPos(null);
       return;

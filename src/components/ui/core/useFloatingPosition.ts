@@ -1,5 +1,6 @@
 'use client';
-import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useRef, useState, type RefObject } from 'react';
+import { useIsomorphicLayoutEffect } from './hooks';
 import { isRtlElement } from './rtl';
 
 export type FloatingPlacement = 'bottom-start' | 'bottom-end' | 'top-center' | 'bottom-center';
@@ -100,7 +101,7 @@ export function useFloatingPosition(
     });
   }, [measure]);
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     if (!open) return;
     measure();
     window.addEventListener('resize', scheduleMeasure, { passive: true });

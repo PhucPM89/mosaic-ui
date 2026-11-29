@@ -2,7 +2,7 @@
   "name": "mosaic-ui-preview",
   "displayName": "Mosaic UI Live Preview",
   "description": "Zero-server live interactive React & CSS preview with auto-knobs and *.preview.tsx stories inside VS Code (works in both @mosaic/ui and consumer repos).",
-  "version": "6.2.0",
+  "version": "6.3.0",
   "publisher": "mosaic-ui",
   "license": "Apache-2.0",
   "repository": {
@@ -20,7 +20,8 @@
   "activationEvents": [
     "onCommand:mosaicUi.openPreview",
     "workspaceContains:src/components/ui/ui.css",
-    "workspaceContains:src/components/ui/index.ts"
+    "workspaceContains:src/components/ui/index.ts",
+    "workspaceContains:**/*.mosaic.json"
   ],
   "contributes": {
     "commands": [
@@ -34,7 +35,7 @@
       "editor/title": [
         {
           "command": "mosaicUi.openPreview",
-          "when": "resourceExtname == .tsx || resourceExtname == .css",
+          "when": "resourceExtname == .tsx || resourceExtname == .css || resourceExtname == .json",
           "group": "navigation"
         }
       ]
@@ -44,7 +45,7 @@
         "command": "mosaicUi.openPreview",
         "key": "ctrl+shift+m",
         "mac": "cmd+shift+m",
-        "when": "editorTextFocus && (resourceExtname == .tsx || resourceExtname == .css)"
+        "when": "editorTextFocus && (resourceExtname == .tsx || resourceExtname == .css || resourceExtname == .json)"
       }
     ]
   }

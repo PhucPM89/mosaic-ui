@@ -1,4 +1,4 @@
-# @mosaic/ui v6.2.0 — Empirical Benchmarks & Verification Proof
+# @mosaic/ui v6.3.0 — Empirical Benchmarks & Verification Proof
 
 > Auto-generated directly from `dist-lib/` transitive ESM graphs and live Headless Chromium verification (`scripts/generate-benchmarks.mjs`).
 
@@ -9,16 +9,16 @@ Every gzip figure below measures the **full transitive local dependency graph** 
 | Artifact / Subpath | Reachable Modules | Raw Size | Transitive Gzip |
 | --- | ---: | ---: | ---: |
 | `components/ui/Form.js` | 3 | 8.66 KB | **3.19 KB** |
-| `primitives.js` | 15 | 22.89 KB | **7.18 KB** |
-| `button.js` | 10 | 23.75 KB | **7.55 KB** |
-| `navigation.js` | 8 | 19.37 KB | **5.76 KB** |
-| `feedback.js` | 13 | 36.82 KB | **10.83 KB** |
+| `primitives.js` | 15 | 23.05 KB | **7.22 KB** |
+| `button.js` | 10 | 23.92 KB | **7.61 KB** |
+| `navigation.js` | 9 | 21.73 KB | **6.56 KB** |
+| `feedback.js` | 13 | 36.99 KB | **10.87 KB** |
 | `layout.js` | 3 | 3.48 KB | **1.14 KB** |
-| `agent.js` | 14 | 51.04 KB | **13.65 KB** |
-| `data-table.js` | 19 | 55.41 KB | **15.19 KB** |
-| `overlays.js` | 20 | 53.98 KB | **14.67 KB** |
-| `protocol.js` | 30 | 116.49 KB | **30.08 KB** |
-| `mosaic-ui.js` | 53 | 226.44 KB | **55.20 KB** |
+| `agent.js` | 14 | 51.21 KB | **13.69 KB** |
+| `data-table.js` | 19 | 55.58 KB | **15.23 KB** |
+| `overlays.js` | 20 | 54.24 KB | **14.73 KB** |
+| `protocol.js` | 34 | 154.41 KB | **38.85 KB** |
+| `mosaic-ui.js` | 53 | 238.13 KB | **58.38 KB** |
 | `actions.css` | 1 | 8.76 KB | **2.58 KB** |
 | `agent.css` | 1 | 12.06 KB | **3.09 KB** |
 | `styles.css` | 1 | 57.05 KB | **9.19 KB** |
@@ -36,4 +36,4 @@ Live esbuild + Headless Chromium + `axe-core` verification probe (`surface="dark
 - **Status**: `PASS`
 - **Violations**: `0`
 - **Horizontal Overflow**: `0px`
-- **End-to-End Compile + Mount + Axe Time**: **`2165ms`**
+- **End-to-End Compile + Mount + Axe Time**: **`2153ms`**

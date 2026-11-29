@@ -2,7 +2,6 @@
 import {
   forwardRef,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
   type InputHTMLAttributes,
@@ -12,6 +11,7 @@ import {
 } from 'react';
 import { Eye, EyeOff, Minus, Plus, X } from 'lucide-react';
 import { useControllableState } from './core/useControllableState';
+import { useIsomorphicLayoutEffect } from './core/hooks';
 import { useFormReset } from './core/useFormReset';
 import { mergeRefs } from './core/mergeRefs';
 import { useFieldContext } from './core/fieldContext';
@@ -204,7 +204,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
     defaultValue,
   });
 
-  useLayoutEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     const el = innerRef.current;
     if (!el || !autoResize) return;
     el.style.height = 'auto';

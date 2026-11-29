@@ -1,5 +1,9 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+
+/** SSR-safe layout effect avoiding React 18 server-rendering warnings. */
+export const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 export function useDisclosure(initialOpen = false) {
   const [isOpen, setIsOpen] = useState(initialOpen);
