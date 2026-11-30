@@ -257,7 +257,7 @@ export function compileDtcgToCss(tokens) {
 }
 
 export function compileDtcgToTailwindV4(tokens) {
-  const lines = ['/* Tailwind CSS v4 @theme bridge generated from W3C DTCG tokens by @mosaic/ui */', '@theme {'];
+  const lines = ['/* Tailwind CSS v4 @theme bridge generated from W3C DTCG tokens by mosaic-ui-react */', '@theme {'];
   for (const t of tokens) {
     const clean = t.cssVar.replace(/^--/, '');
     if (t.type === 'color') {

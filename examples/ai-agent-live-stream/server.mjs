@@ -1,5 +1,5 @@
 /**
- * Zero-dependency Live AG-UI SSE + A2UI NDJSON Reference Server for `@mosaic/ui/protocol`.
+ * Zero-dependency Live AG-UI SSE + A2UI NDJSON Reference Server for `mosaic-ui-react/protocol`.
  * Streams real `STATE_SNAPSHOT`, `mosaic:render` (`StatCard` + `BarList` + `ToolCallCard`),
  * and atomic RFC-6902 `STATE_DELTA` frames over HTTP SSE, plus accepts Human-in-the-Loop
  * `POST /api/action` callbacks.
@@ -156,6 +156,6 @@ if (import.meta.url === `file://${process.argv[1]?.replace(/\\/g, '/')}`) {
   const port = Number(process.env.PORT ?? 8787);
   const { server } = createAgentStreamServer();
   server.listen(port, '127.0.0.1', () => {
-    console.log(`@mosaic/ui Live Agent SSE server listening on http://127.0.0.1:${port}/api/stream`);
+    console.log(`mosaic-ui-react Live Agent SSE server listening on http://127.0.0.1:${port}/api/stream`);
   });
 }

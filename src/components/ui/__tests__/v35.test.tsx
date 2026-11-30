@@ -38,7 +38,7 @@ describe('v3.5 Developer Lifecycle & Hardened Webview — CLI init/diff/update/d
         cwd: tmp,
         encoding: 'utf8',
       });
-      expect(initOut).toContain('Initialized @mosaic/ui');
+      expect(initOut).toContain('Initialized mosaic-ui-react');
       expect(initOut).toContain('(Vite)');
       expect(existsSync(join(tmp, 'mosaic.json'))).toBe(true);
       expect(existsSync(join(tmp, 'components/ui/styles/tokens.css'))).toBe(true);

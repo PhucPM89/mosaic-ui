@@ -541,7 +541,7 @@ export function validateUiProtocol(
         path: `${path}.type`,
         rule: 'unknown-component',
         severity: 'error',
-        message: `Component "${typeName || '(missing)'}" is not in @mosaic/ui/protocol allowlist.`,
+        message: `Component "${typeName || '(missing)'}" is not in mosaic-ui-react/protocol allowlist.`,
       });
       return null;
     }

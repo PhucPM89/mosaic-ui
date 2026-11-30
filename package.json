@@ -1,15 +1,38 @@
 {
-  "name": "@mosaic/ui",
+  "name": "mosaic-ui-react",
   "version": "9.0.0",
-  "description": "Agent-native, token-driven React 18/19 UI primitives and bilingual workbench with zero runtime CSS-in-JS.",
+  "description": "React 18/19 UI library & 3-tier Generative UI protocol for AI agents — stream safe interactive JSON UI from any LLM + verify WCAG AA in real Chromium via MCP.",
   "license": "Apache-2.0",
+  "homepage": "https://phucpm89.github.io/mosaic-ui/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PhucPM89/mosaic-ui.git"
+  },
+  "bugs": {
+    "url": "https://github.com/PhucPM89/mosaic-ui/issues"
+  },
+  "keywords": [
+    "react",
+    "ui",
+    "components",
+    "generative-ui",
+    "mcp",
+    "ai-agents",
+    "design-system",
+    "tailwindcss",
+    "accessibility",
+    "typescript",
+    "ag-ui",
+    "a2ui"
+  ],
   "type": "module",
   "sideEffects": [
     "**/*.css"
   ],
   "bin": {
-    "mosaic-ui": "./bin/mosaic-ui.mjs",
-    "mosaic-ui-mcp": "./bin/mosaic-mcp.mjs"
+    "mosaic-ui-react": "bin/mosaic-ui.mjs",
+    "mosaic-ui": "bin/mosaic-ui.mjs",
+    "mosaic-ui-mcp": "bin/mosaic-mcp.mjs"
   },
   "main": "./dist-lib/mosaic-ui.js",
   "module": "./dist-lib/mosaic-ui.js",

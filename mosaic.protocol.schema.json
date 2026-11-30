@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://mosaic-ui.dev/schemas/protocol.v1.json",
   "title": "MosaicUiNode",
-  "description": "Machine-readable Generative UI JSON schema for @mosaic/ui/protocol and @mosaic/ui/protocol/core.",
+  "description": "Machine-readable Generative UI JSON schema for mosaic-ui-react/protocol and mosaic-ui-react/protocol/core.",
   "$defs": {
     "BindRef": {
       "type": "object",

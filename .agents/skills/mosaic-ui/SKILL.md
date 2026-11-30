@@ -1,11 +1,11 @@
 ---
 name: mosaic-ui
-description: Compose accessible React 18/19 interfaces and AI agent UIs using @mosaic/ui primitives, tokens, CSS cascade layers, 3-tier Generative UI protocol (MCP Apps SEP-1865, AG-UI, A2UI), and dual-distribution CLI.
+description: Compose accessible React 18/19 interfaces and AI agent UIs using mosaic-ui-react primitives, tokens, CSS cascade layers, 3-tier Generative UI protocol (MCP Apps SEP-1865, AG-UI, A2UI), and dual-distribution CLI.
 ---
 
-# Using `@mosaic/ui`
+# Using `mosaic-ui-react`
 
-`@mosaic/ui` provides 80+ accessible React 18/19 UI primitives (`130+` exports), headless behavior hooks (`@mosaic/ui/primitives`), and a 3-tier Generative UI Protocol runtime styled via `@layer mosaic.base, mosaic.tokens, mosaic.components` with `@media (forced-colors: active)` and zero runtime CSS-in-JS.
+`mosaic-ui-react` provides 80+ accessible React 18/19 UI primitives (`130+` exports), headless behavior hooks (`mosaic-ui-react/primitives`), and a 3-tier Generative UI Protocol runtime styled via `@layer mosaic.base, mosaic.tokens, mosaic.components` with `@media (forced-colors: active)` and zero runtime CSS-in-JS.
 
 ## 1. Choose the Right Primitive
 
@@ -17,19 +17,19 @@ Read `mosaic.registry.json` or `llms.txt` (or call MCP `list_components` / `get_
 - **Feedback & Navigation**: `Alert`, `Banner`, `ToastProvider` / `useToast` / `promiseToast`, `Progress`, `ProgressRing`, `Spinner`, `Skeleton`, `Accordion`, `Tabs`, `SegmentedControl`, `Breadcrumbs`, `Pagination`, `Stepper`.
 - **Data & Layout**: `DataTable` (sorting, filtering, CSV formula-safe export, resizable/sticky columns, `manualSorting`/`manualPagination`), `TreeView`, `StatCard` (Sparkline), `BarList`, `DescriptionList`, `Timeline`, `CodeBlock`, `ResizableSplit`, `Avatar`, `AvatarGroup`, `Tag`, `Stack`, `Grid`, `Divider`, `ScrollArea`, `EmptyState`, `Heading`, `Text`, `Kbd`, `Blockquote`.
 - **Agentic & Productivity**: `StreamingMessage` (XSS-safe Markdown, reasoning trace, citations), `ToolCallCard`, `DiffViewer` (`unified` & `split` with hunk approve/reject), `PromptComposer`, `FilterBuilder`.
-- **Headless Primitives (`@mosaic/ui/primitives`)**: `useDialog`, `useSlider`, `useListbox`, `useFloatingPosition`, `useFocusTrap`, `useBackgroundInert`, `usePresence`, `Portal`, `Slot`.
+- **Headless Primitives (`mosaic-ui-react/primitives`)**: `useDialog`, `useSlider`, `useListbox`, `useFloatingPosition`, `useFocusTrap`, `useBackgroundInert`, `usePresence`, `Portal`, `Slot`.
 - **Generative UI Protocol (3-Tier)**:
-  - `@mosaic/ui/protocol/engine` (0 KB React, pure TS): `validateUiProtocol`, `parseStreamingUiJson`, `applyProtocolPatch`, `applyStateJsonPatch`, `createProtocolStore`, `createProtocolSession`, `connectProtocolStream`, `parseProtocolStreamChunk`, `compileLlmProtocolSchema`, `adaptA2uiMessage`, `normalizeBridgeMessage`.
-  - `@mosaic/ui/protocol/core`: `MosaicCoreRenderer`, `createMosaicRenderer`.
-  - `@mosaic/ui/protocol/host`: `McpCoreAppHost`, `createMcpAppHost`, `useMcpHost`, `useProtocolSession` (full MCP Apps SEP-1865 `ui/initialize`, `tool-input`, `resource-teardown`, `styles.variables` CSS token bridge, `ResizeObserver` `size-changed`, bidirectional `tools/call`, plus AG-UI `STATE_SNAPSHOT`/`STATE_DELTA` and A2UI `updateComponents`/`updateDataModel`).
-  - `@mosaic/ui/protocol`: full 35-node `MosaicRenderer` (including `BarList`) + `McpAppHost`.
+  - `mosaic-ui-react/protocol/engine` (0 KB React, pure TS): `validateUiProtocol`, `parseStreamingUiJson`, `applyProtocolPatch`, `applyStateJsonPatch`, `createProtocolStore`, `createProtocolSession`, `connectProtocolStream`, `parseProtocolStreamChunk`, `compileLlmProtocolSchema`, `adaptA2uiMessage`, `normalizeBridgeMessage`.
+  - `mosaic-ui-react/protocol/core`: `MosaicCoreRenderer`, `createMosaicRenderer`.
+  - `mosaic-ui-react/protocol/host`: `McpCoreAppHost`, `createMcpAppHost`, `useMcpHost`, `useProtocolSession` (full MCP Apps SEP-1865 `ui/initialize`, `tool-input`, `resource-teardown`, `styles.variables` CSS token bridge, `ResizeObserver` `size-changed`, bidirectional `tools/call`, plus AG-UI `STATE_SNAPSHOT`/`STATE_DELTA` and A2UI `updateComponents`/`updateDataModel`).
+  - `mosaic-ui-react/protocol`: full 35-node `MosaicRenderer` (including `BarList`) + `McpAppHost`.
 
 ## 2. Installation & Distribution Options
 
 - **Option A — NPM Package (16 tree-shaken subpaths)**:
-  - `npm install @mosaic/ui lucide-react`
-  - Import `@mosaic/ui/styles.css` (or modular slices `@mosaic/ui/actions.css`, `@mosaic/ui/agent.css`, `@mosaic/ui/protocol.css`).
-  - Use targeted subpaths: `@mosaic/ui/button`, `@mosaic/ui/actions`, `@mosaic/ui/inputs`, `@mosaic/ui/navigation`, `@mosaic/ui/overlays`, `@mosaic/ui/feedback`, `@mosaic/ui/data`, `@mosaic/ui/data-table`, `@mosaic/ui/layout`, `@mosaic/ui/agent`, `@mosaic/ui/primitives`, `@mosaic/ui/protocol/engine`, `@mosaic/ui/protocol/core`, `@mosaic/ui/protocol/host`, `@mosaic/ui/protocol`.
+  - `npm install mosaic-ui-react lucide-react`
+  - Import `mosaic-ui-react/styles.css` (or modular slices `mosaic-ui-react/actions.css`, `mosaic-ui-react/agent.css`, `mosaic-ui-react/protocol.css`).
+  - Use targeted subpaths: `mosaic-ui-react/button`, `mosaic-ui-react/actions`, `mosaic-ui-react/inputs`, `mosaic-ui-react/navigation`, `mosaic-ui-react/overlays`, `mosaic-ui-react/feedback`, `mosaic-ui-react/data`, `mosaic-ui-react/data-table`, `mosaic-ui-react/layout`, `mosaic-ui-react/agent`, `mosaic-ui-react/primitives`, `mosaic-ui-react/protocol/engine`, `mosaic-ui-react/protocol/core`, `mosaic-ui-react/protocol/host`, `mosaic-ui-react/protocol`.
   - All visual primitives accept `className` and `style` so Tailwind v4 utility classes override cleanly via CSS Cascade Layers without `!important`.
 - **Option B — Copy-Own CLI (Zero Lock-In + Safe 3-Way Merge)**:
   - `npx mosaic-ui init` — creates `mosaic.json`, `mosaic.lock.json`, `tokens.css`, `styles/base.css`.

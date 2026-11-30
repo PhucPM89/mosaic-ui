@@ -235,7 +235,7 @@ function extractCssTokens(tokensPath) {
 
 function buildDtcgTokens(tokens) {
   const doc = {
-    $description: 'W3C Design Tokens Community Group (DTCG) format export for @mosaic/ui',
+    $description: 'W3C Design Tokens Community Group (DTCG) format export for mosaic-ui-react',
     color: { $type: 'color' },
     dimension: { $type: 'dimension' },
     fontFamily: { $type: 'fontFamily' },
@@ -279,23 +279,23 @@ function buildDtcgTokens(tokens) {
 function buildSubpathReverseMap(root) {
   const map = new Map();
   const subpathFiles = [
-    ['@mosaic/ui/button', resolve(root, 'src/subpaths/button.ts')],
-    ['@mosaic/ui/data-table', resolve(root, 'src/subpaths/data-table.ts')],
-    ['@mosaic/ui/agent', resolve(root, 'src/subpaths/agent.ts')],
-    ['@mosaic/ui/actions', resolve(root, 'src/subpaths/actions.ts')],
-    ['@mosaic/ui/inputs', resolve(root, 'src/subpaths/inputs.ts')],
-    ['@mosaic/ui/navigation', resolve(root, 'src/subpaths/navigation.ts')],
-    ['@mosaic/ui/overlays', resolve(root, 'src/subpaths/overlays.ts')],
-    ['@mosaic/ui/feedback', resolve(root, 'src/subpaths/feedback.ts')],
-    ['@mosaic/ui/data', resolve(root, 'src/subpaths/data.ts')],
-    ['@mosaic/ui/layout', resolve(root, 'src/subpaths/layout.ts')],
-    ['@mosaic/ui/primitives', resolve(root, 'src/subpaths/primitives.ts')],
+    ['mosaic-ui-react/button', resolve(root, 'src/subpaths/button.ts')],
+    ['mosaic-ui-react/data-table', resolve(root, 'src/subpaths/data-table.ts')],
+    ['mosaic-ui-react/agent', resolve(root, 'src/subpaths/agent.ts')],
+    ['mosaic-ui-react/actions', resolve(root, 'src/subpaths/actions.ts')],
+    ['mosaic-ui-react/inputs', resolve(root, 'src/subpaths/inputs.ts')],
+    ['mosaic-ui-react/navigation', resolve(root, 'src/subpaths/navigation.ts')],
+    ['mosaic-ui-react/overlays', resolve(root, 'src/subpaths/overlays.ts')],
+    ['mosaic-ui-react/feedback', resolve(root, 'src/subpaths/feedback.ts')],
+    ['mosaic-ui-react/data', resolve(root, 'src/subpaths/data.ts')],
+    ['mosaic-ui-react/layout', resolve(root, 'src/subpaths/layout.ts')],
+    ['mosaic-ui-react/primitives', resolve(root, 'src/subpaths/primitives.ts')],
   ];
   for (const [subpath, file] of subpathFiles) {
     const mods = extractExportsFromIndex(file);
     for (const m of mods) {
       for (const exp of m.exports) {
-        const list = map.get(exp) ?? ['@mosaic/ui'];
+        const list = map.get(exp) ?? ['mosaic-ui-react'];
         if (!list.includes(subpath)) list.push(subpath);
         map.set(exp, list);
       }
@@ -408,7 +408,7 @@ function extractPrimitivesAst(root, guides, subpathMap, examples) {
     const doc = ts.displayPartsToString(sym.getDocumentationComment(checker)).trim() || undefined;
     const cssSlice = CSS_DOMAIN_MAP[modBase];
     const guideId = fileToGuide.get(basename(declSf.fileName));
-    const imports = subpathMap.get(name) ?? ['@mosaic/ui'];
+    const imports = subpathMap.get(name) ?? ['mosaic-ui-react'];
     const cliCommand = declSf.fileName.endsWith('.tsx') ? `npx mosaic-ui add ${modBase}` : undefined;
 
     let supportsRef = false;
@@ -547,7 +547,7 @@ const registry = {
   version: pkg.version,
   description: pkg.description,
   reactPeer: pkg.peerDependencies?.react ?? '^18.0.0 || ^19.0.0',
-  stylesImport: '@mosaic/ui/styles.css',
+  stylesImport: 'mosaic-ui-react/styles.css',
   cssLayers: ['mosaic.base', 'mosaic.tokens', 'mosaic.components'],
   subpathExports: Object.keys(pkg.exports ?? {}),
   totalRuntimeExports: allExports.length,
@@ -582,11 +582,11 @@ const llmsLines = [
   `# ${pkg.name} (v${pkg.version})`,
   '',
   `> ${pkg.description}`,
-  `> Dual-distribution: NPM (@mosaic/ui) + Copy-own CLI (npx mosaic-ui add <component>) + Zero-Server IDE Preview + MCP Server (bin/mosaic-mcp.mjs).`,
+  `> Dual-distribution: NPM (mosaic-ui-react) + Copy-own CLI (npx mosaic-ui add <component>) + Zero-Server IDE Preview + MCP Server (bin/mosaic-mcp.mjs).`,
   '',
   '## Quick Setup',
   '',
-  '- CSS: `import "@mosaic/ui/styles.css";` (uses `@layer mosaic.base, mosaic.tokens, mosaic.components`)',
+  '- CSS: `import "mosaic-ui-react/styles.css";` (uses `@layer mosaic.base, mosaic.tokens, mosaic.components`)',
   '- Providers: Wrap root with `<TooltipProvider><ToastProvider><ConfirmProvider>{children}</ConfirmProvider></ToastProvider></TooltipProvider>`',
   `- Exports (${allExports.length} runtime, ${allTypes.length} types): ${allExports.join(', ')}`,
   `- Subpaths: ${Object.keys(pkg.exports ?? {}).join(', ')}`,
@@ -676,7 +676,7 @@ const componentEntries = Object.entries(guides).map(([id, entry]) => {
 });
 
 const mdLines = [
-  '# `@mosaic/ui` Visual Component Catalog (Zero-Server / Offline Preview)',
+  '# `mosaic-ui-react` Visual Component Catalog (Zero-Server / Offline Preview)',
   '',
   '> **Xem trực quan ngay trong VS Code / IDE hoặc GitHub — không cần chạy server.**',
   '>',
@@ -737,7 +737,7 @@ const galleryHtml = `<!doctype html>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>@mosaic/ui — Offline Visual Component Gallery</title>
+  <title>mosaic-ui-react — Offline Visual Component Gallery</title>
   <style>
     :root {
       --bg: #f5f6f8;
@@ -870,7 +870,7 @@ const galleryHtml = `<!doctype html>
 <body>
   <header>
     <div>
-      <div class="brand">@mosaic/ui v${escapeHtml(pkg.version)} — Offline Visual Gallery</div>
+      <div class="brand">mosaic-ui-react v${escapeHtml(pkg.version)} — Offline Visual Gallery</div>
       <div class="sub">Zero-server standalone visual reference (${componentEntries.length} component groups + ${recipeGallery.length} full interfaces)</div>
     </div>
     <div class="controls">
@@ -1084,7 +1084,7 @@ const protocolJsonSchema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   $id: 'https://mosaic-ui.dev/schemas/protocol.v1.json',
   title: 'MosaicUiNode',
-  description: 'Machine-readable Generative UI JSON schema for @mosaic/ui/protocol and @mosaic/ui/protocol/core.',
+  description: 'Machine-readable Generative UI JSON schema for mosaic-ui-react/protocol and mosaic-ui-react/protocol/core.',
   $defs: {
     BindRef: {
       type: 'object',

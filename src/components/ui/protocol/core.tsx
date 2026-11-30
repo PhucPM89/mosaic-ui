@@ -348,8 +348,8 @@ export const coreProtocolPlugin: ProtocolPlugin = {
 };
 
 /**
- * Creates a sandboxed `@mosaic/ui/protocol` renderer from composable component plugins
- * so apps can either load `@mosaic/ui/protocol/core` (< 16 KB gzip) or assemble optional plugins.
+ * Creates a sandboxed `mosaic-ui-react/protocol` renderer from composable component plugins
+ * so apps can either load `mosaic-ui-react/protocol/core` (< 16 KB gzip) or assemble optional plugins.
  */
 export function createMosaicRenderer(registry: ProtocolPlugin) {
   return function CreatedMosaicRenderer({
@@ -478,7 +478,7 @@ export function createMosaicRenderer(registry: ProtocolPlugin) {
               key={key}
               tone="warning"
               title={`Plugin adapter not registered for "${target.type}"`}
-              description="Register formProtocolPlugin, dataProtocolPlugin, or agentProtocolPlugin (or use @mosaic/ui/protocol)."
+              description="Register formProtocolPlugin, dataProtocolPlugin, or agentProtocolPlugin (or use mosaic-ui-react/protocol)."
             />
           );
         }

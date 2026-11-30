@@ -1,14 +1,14 @@
 'use client';
 import { useState } from 'react';
-import { MosaicI18nProvider, type MosaicLocale } from '@mosaic/ui';
-import { Button } from '@mosaic/ui/actions';
-import { PromptComposer, StreamingMessage, ToolCallCard } from '@mosaic/ui/agent';
-import { StatCard } from '@mosaic/ui/data';
-import { Field, Select, Switch } from '@mosaic/ui/inputs';
-import { Grid, Heading, Stack, Text } from '@mosaic/ui/layout';
-import { ConfirmProvider, Dialog, TooltipProvider } from '@mosaic/ui/overlays';
-import { ToastProvider, useToast } from '@mosaic/ui/feedback';
-import { McpCoreAppHost } from '@mosaic/ui/protocol/core';
+import { MosaicI18nProvider, type MosaicLocale } from 'mosaic-ui-react';
+import { Button } from 'mosaic-ui-react/actions';
+import { PromptComposer, StreamingMessage, ToolCallCard } from 'mosaic-ui-react/agent';
+import { StatCard } from 'mosaic-ui-react/data';
+import { Field, Select, Switch } from 'mosaic-ui-react/inputs';
+import { Grid, Heading, Stack, Text } from 'mosaic-ui-react/layout';
+import { ConfirmProvider, Dialog, TooltipProvider } from 'mosaic-ui-react/overlays';
+import { ToastProvider, useToast } from 'mosaic-ui-react/feedback';
+import { McpCoreAppHost } from 'mosaic-ui-react/protocol/core';
 
 function WorkspaceShell() {
   const { pushToast } = useToast();
@@ -22,7 +22,7 @@ function WorkspaceShell() {
     {
       role: 'assistant' as const,
       reasoning: 'Verified token contrast ratios via validate_theme_contrast (all >= 4.5:1).',
-      content: '## Deployment Plan Ready\n- **Bundle**: `3.46 KB` gzip for `@mosaic/ui/inputs` Form\n- **WCAG AA**: 70/70 browser surfaces passed',
+      content: '## Deployment Plan Ready\n- **Bundle**: `3.46 KB` gzip for `mosaic-ui-react/inputs` Form\n- **WCAG AA**: 70/70 browser surfaces passed',
     },
   ]);
 
@@ -105,7 +105,7 @@ function WorkspaceShell() {
                   type: 'Alert',
                   props: {
                     tone: 'info',
-                    title: 'Reactive @mosaic/ui/protocol/core Widget',
+                    title: 'Reactive mosaic-ui-react/protocol/core Widget',
                     description: 'Zero-eval visibleWhen, disabledWhen & $bind state updates at 60fps.',
                   },
                 },

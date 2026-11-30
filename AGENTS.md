@@ -1,6 +1,6 @@
-# AGENTS.md — `@mosaic/ui` Coding & Composition Rules
+# AGENTS.md — `mosaic-ui-react` Coding & Composition Rules
 
-`@mosaic/ui` is an accessible, token-driven React 18/19 UI library + bilingual (`vi` / `en`) local workbench with zero runtime CSS-in-JS.
+`mosaic-ui-react` is an accessible, token-driven React 18/19 UI library + bilingual (`vi` / `en`) local workbench with zero runtime CSS-in-JS.
 
 ## Quick Commands
 
@@ -14,7 +14,7 @@
 
 ## Required Consumer Setup
 
-1. Import `@mosaic/ui/styles.css` once at your app entrypoint (`main.tsx`). It wraps tokens in `@layer mosaic.tokens` and components in `@layer mosaic.components`, so Tailwind v4 or custom app layers win cleanly without `!important` battles.
+1. Import `mosaic-ui-react/styles.css` once at your app entrypoint (`main.tsx`). It wraps tokens in `@layer mosaic.tokens` and components in `@layer mosaic.components`, so Tailwind v4 or custom app layers win cleanly without `!important` battles.
 2. Wrap your app root with `<TooltipProvider>`, `<ToastProvider>`, and `<ConfirmProvider>` when using tooltips, `useToast()`, or `useConfirm()`.
 3. Customize themes by overriding CSS custom properties (`--accent`, `--accent-hover`, `--accent-text`, `--text-on-accent`, `--radius-md`, `--bg-surface`, `--text-primary`) or setting `data-surface="dark"` (alias `data-theme="dark"` is also supported) on any ancestor container. Portals automatically inherit `data-surface`, `data-theme`, `data-accent`, `data-radius`, `data-perceptual`, `dir` (`ltr`/`rtl`), and inline custom token overrides from the anchor ancestor.
 
@@ -31,10 +31,10 @@
 ## Machine-Readable Context & MCP Server
 
 - Component AST specs (`props[]`, defaults, tokens, examples): `mosaic.registry.json` (`registry.v2.json`)
-- W3C Design Tokens (DTCG format): `mosaic.tokens.json` (`@mosaic/ui/tokens.json`)
-- Headless behavior hooks (zero styling): `@mosaic/ui/primitives` (`useDialog`, `useSlider`, `useListbox`, `useFloatingPosition`, `useFocusTrap`, `Portal`, `Slot`)
-- Generative UI Protocol (3-tier): `@mosaic/ui/protocol/engine` (zero-React pure TS: `validateUiProtocol`, `parseStreamingUiJson`, `applyProtocolPatch`, `applyStateJsonPatch`, `createProtocolStore`, `createProtocolSession`, `connectProtocolStream`, `parseProtocolStreamChunk`, `compileLlmProtocolSchema`, `adaptA2uiMessage`, `normalizeBridgeMessage`), `@mosaic/ui/protocol/core` (`MosaicCoreRenderer`), `@mosaic/ui/protocol/host` (`McpCoreAppHost`, `createMcpAppHost`, `useMcpHost`, `useProtocolSession` with SEP-1865 `ui/initialize`, `tool-input`, `resource-teardown`, `styles.variables` bridge, and bidirectional `tools/call`), and `@mosaic/ui/protocol` (full 35-node renderer including `BarList` + `McpAppHost`).
-- Protocol JSON Schema: `mosaic.protocol.schema.json` (`@mosaic/ui/protocol.schema.json`, Ajv Draft-2020-12 validated) + compact LLM schema compiler (`compileLlmProtocolSchema`).
+- W3C Design Tokens (DTCG format): `mosaic.tokens.json` (`mosaic-ui-react/tokens.json`)
+- Headless behavior hooks (zero styling): `mosaic-ui-react/primitives` (`useDialog`, `useSlider`, `useListbox`, `useFloatingPosition`, `useFocusTrap`, `Portal`, `Slot`)
+- Generative UI Protocol (3-tier): `mosaic-ui-react/protocol/engine` (zero-React pure TS: `validateUiProtocol`, `parseStreamingUiJson`, `applyProtocolPatch`, `applyStateJsonPatch`, `createProtocolStore`, `createProtocolSession`, `connectProtocolStream`, `parseProtocolStreamChunk`, `compileLlmProtocolSchema`, `adaptA2uiMessage`, `normalizeBridgeMessage`), `mosaic-ui-react/protocol/core` (`MosaicCoreRenderer`), `mosaic-ui-react/protocol/host` (`McpCoreAppHost`, `createMcpAppHost`, `useMcpHost`, `useProtocolSession` with SEP-1865 `ui/initialize`, `tool-input`, `resource-teardown`, `styles.variables` bridge, and bidirectional `tools/call`), and `mosaic-ui-react/protocol` (full 35-node renderer including `BarList` + `McpAppHost`).
+- Protocol JSON Schema: `mosaic.protocol.schema.json` (`mosaic-ui-react/protocol.schema.json`, Ajv Draft-2020-12 validated) + compact LLM schema compiler (`compileLlmProtocolSchema`).
 - Concise LLM index: `llms.txt`
 - Stdio MCP Server: `node bin/mosaic-mcp.mjs` (`npx mosaic-ui-mcp`) — tools: `list_components`, `get_component_spec`, `search_tokens`, `audit_ui_code`, `validate_theme_contrast`, `compose_screen`, `verify_ui_live`, `validate_ui_protocol`, `get_llm_schema` + resources `mosaic://registry/index`, `mosaic://registry`, `mosaic://protocol-schema`, `mosaic://tokens`, `mosaic://agents`, `mosaic://llms` (configured in `.vscode/mcp.json`)
 - Agent skill manual: `.agents/skills/mosaic-ui/SKILL.md`

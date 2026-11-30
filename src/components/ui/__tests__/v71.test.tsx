@@ -24,7 +24,7 @@ import * as SplitButtonExports from '../SplitButton';
 import * as ProgressExports from '../Progress';
 import * as StatCardExports from '../StatCard';
 
-describe('@mosaic/ui v7.1.0 protocol, atomic splits, telemetry, and webview verification', () => {
+describe('mosaic-ui-react v7.1.0 protocol, atomic splits, telemetry, and webview verification', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
@@ -34,15 +34,15 @@ describe('@mosaic/ui v7.1.0 protocol, atomic splits, telemetry, and webview veri
     delete (window as { __MOSAIC_REFRESH__?: unknown }).__MOSAIC_REFRESH__;
   });
 
-  it('allows @mosaic/ui/protocol/core and modular CSS slices in verify-ui-live allowlist', async () => {
+  it('allows mosaic-ui-react/protocol/core and modular CSS slices in verify-ui-live allowlist', async () => {
     // @ts-expect-error untyped ESM verification module
     const mod = await import('../../../../bin/verify-ui-live.mjs');
     const re: RegExp = mod.ALLOWED_SNIPPET_SPECIFIER;
-    expect(re.test('@mosaic/ui/protocol/core')).toBe(true);
-    expect(re.test('@mosaic/ui/protocol')).toBe(true);
-    expect(re.test('@mosaic/ui/tokens.css')).toBe(true);
-    expect(re.test('@mosaic/ui/protocol.css')).toBe(true);
-    expect(re.test('@mosaic/ui/actions.css')).toBe(true);
+    expect(re.test('mosaic-ui-react/protocol/core')).toBe(true);
+    expect(re.test('mosaic-ui-react/protocol')).toBe(true);
+    expect(re.test('mosaic-ui-react/tokens.css')).toBe(true);
+    expect(re.test('mosaic-ui-react/protocol.css')).toBe(true);
+    expect(re.test('mosaic-ui-react/actions.css')).toBe(true);
     expect(re.test('fs')).toBe(false);
     expect(re.test('node:child_process')).toBe(false);
   });

@@ -414,13 +414,13 @@ export const COMPONENT_GUIDES: Record<string, ComponentGuideEntry> = {
     sourcePath: 'src/components/ui/protocol/MosaicRenderer.tsx, McpAppHost.tsx, core.tsx',
     en: {
       summary: 'Sandboxed Generative UI JSON protocol (MosaicRenderer, MosaicCoreRenderer, createMosaicRenderer plugins, streaming repair, and McpAppHost postMessage bridge).',
-      whenToUse: 'Use MosaicCoreRenderer (@mosaic/ui/protocol/core) for ultra-light cards/alerts or MosaicRenderer (@mosaic/ui/protocol) when agent responses emit forms, DataTable, Tabs, DiffViewer, or ToolCallCard trees.',
+      whenToUse: 'Use MosaicCoreRenderer (mosaic-ui-react/protocol/core) for ultra-light cards/alerts or MosaicRenderer (mosaic-ui-react/protocol) when agent responses emit forms, DataTable, Tabs, DiffViewer, or ToolCallCard trees.',
       whenNotToUse: 'Do not use JSON protocol for fixed static app chrome where standard typed React TSX gives stronger compile-time ergonomics.',
       a11y: 'Rejects dangerous URLs, event-handler injection, and ReDoS regex patterns while rendering live FormErrorSummary and Skeleton fallbacks.',
     },
     vi: {
       summary: 'Giao thức Generative UI JSON an toàn (MosaicRenderer, MosaicCoreRenderer nhẹ, plugin form/data/agent, vá JSON mid-stream và cầu nối McpAppHost).',
-      whenToUse: 'Dùng @mosaic/ui/protocol/core cho thẻ/cảnh báo siêu nhẹ hoặc @mosaic/ui/protocol cho biểu mẫu, bảng DataTable, Tabs và thẻ AI Agent từ JSON.',
+      whenToUse: 'Dùng mosaic-ui-react/protocol/core cho thẻ/cảnh báo siêu nhẹ hoặc mosaic-ui-react/protocol cho biểu mẫu, bảng DataTable, Tabs và thẻ AI Agent từ JSON.',
       whenNotToUse: 'Không dùng giao thức JSON cho khung giao diện tĩnh nơi React TSX thông thường cho kiểm tra kiểu tốt hơn.',
       a11y: 'Chặn URL độc hại, tiêm event handler và regex ReDoS; giữ nguyên điều hướng focus, Skeleton loading và FormErrorSummary chuẩn WCAG.',
     },

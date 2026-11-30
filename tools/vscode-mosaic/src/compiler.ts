@@ -66,24 +66,31 @@ const FILE_TO_CATALOG_ID: Record<string, string> = {
   'AgentUI.tsx': 'productivity-ai',
 };
 
-const MOSAIC_SUBPATH_DIST: Record<string, string> = {
-  '@mosaic/ui': 'mosaic-ui.js',
-  '@mosaic/ui/button': 'button.js',
-  '@mosaic/ui/data-table': 'data-table.js',
-  '@mosaic/ui/agent': 'agent.js',
-  '@mosaic/ui/actions': 'actions.js',
-  '@mosaic/ui/inputs': 'inputs.js',
-  '@mosaic/ui/navigation': 'navigation.js',
-  '@mosaic/ui/overlays': 'overlays.js',
-  '@mosaic/ui/feedback': 'feedback.js',
-  '@mosaic/ui/data': 'data.js',
-  '@mosaic/ui/layout': 'layout.js',
-  '@mosaic/ui/primitives': 'primitives.js',
-  '@mosaic/ui/protocol': 'protocol.js',
-  '@mosaic/ui/protocol/core': 'protocol-core.js',
-  '@mosaic/ui/protocol/engine': 'protocol-engine.js',
-  '@mosaic/ui/protocol/host': 'protocol-host.js',
+const MOSAIC_SUBPATH_BASE: Record<string, string> = {
+  '': 'mosaic-ui.js',
+  '/button': 'button.js',
+  '/data-table': 'data-table.js',
+  '/agent': 'agent.js',
+  '/actions': 'actions.js',
+  '/inputs': 'inputs.js',
+  '/navigation': 'navigation.js',
+  '/overlays': 'overlays.js',
+  '/feedback': 'feedback.js',
+  '/data': 'data.js',
+  '/layout': 'layout.js',
+  '/primitives': 'primitives.js',
+  '/protocol': 'protocol.js',
+  '/protocol/core': 'protocol-core.js',
+  '/protocol/engine': 'protocol-engine.js',
+  '/protocol/host': 'protocol-host.js',
 };
+
+const MOSAIC_SUBPATH_DIST: Record<string, string> = Object.fromEntries(
+  Object.entries(MOSAIC_SUBPATH_BASE).flatMap(([sub, file]) => [
+    [`mosaic-ui-react${sub}`, file],
+    [`@mosaic/ui${sub}`, file],
+  ]),
+);
 
 interface TsPathMapping {
   prefix: string;
@@ -184,15 +191,17 @@ function resolveTsAliasSpec(
 function findMosaicDistLib(startDir: string): string | undefined {
   let cur = resolve(startDir);
   for (let i = 0; i < 8; i++) {
-    const pkgDist = resolve(cur, 'node_modules/@mosaic/ui/dist-lib');
-    if (existsSync(resolve(pkgDist, 'mosaic-ui.js'))) return pkgDist;
+    for (const rel of ['node_modules/mosaic-ui-react/dist-lib', 'node_modules/@mosaic/ui/dist-lib']) {
+      const pkgDist = resolve(cur, rel);
+      if (existsSync(resolve(pkgDist, 'mosaic-ui.js'))) return pkgDist;
+    }
     const localDist = resolve(cur, 'dist-lib');
     if (
       existsSync(resolve(cur, 'package.json')) &&
       existsSync(resolve(localDist, 'mosaic-ui.js'))
     ) {
       const rawPkg = readFileSync(resolve(cur, 'package.json'), 'utf8');
-      if (rawPkg.includes('"@mosaic/ui"')) return localDist;
+      if (rawPkg.includes('"mosaic-ui-react"') || rawPkg.includes('"@mosaic/ui"')) return localDist;
     }
     const parent = dirname(cur);
     if (parent === cur) break;
@@ -715,7 +724,7 @@ export function buildLivePreviewPayload(
     if (protocolEntryAbs) {
       collect(protocolEntryAbs);
       if (npmDistLib && resolve(protocolEntryAbs).startsWith(resolve(npmDistLib))) {
-        npmSpecsNeeded.add('@mosaic/ui');
+        npmSpecsNeeded.add('mosaic-ui-react');
         collect(resolve(npmDistLib, 'mosaic-ui.js'));
       }
     }
@@ -741,7 +750,7 @@ export function buildLivePreviewPayload(
       if (existsSync(p)) collect(p);
     }
     if (npmSpecsNeeded.size > 0 && npmDistLib && existsSync(resolve(npmDistLib, 'mosaic-ui.js'))) {
-      npmSpecsNeeded.add('@mosaic/ui');
+      npmSpecsNeeded.add('mosaic-ui-react');
       collect(resolve(npmDistLib, 'mosaic-ui.js'));
     }
   }

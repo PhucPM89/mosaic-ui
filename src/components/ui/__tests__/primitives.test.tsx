@@ -694,7 +694,7 @@ describe('Deep engineering guarantees (OverlayStack, IME, CopyButton, toast.prom
       const { promiseToast } = useToast();
       return (
         <>
-          <CopyButton value="npm i @mosaic/ui" />
+          <CopyButton value="npm i mosaic-ui-react" />
           <Button
             onClick={() =>
               promiseToast(Promise.resolve('v0.3.0'), {
@@ -717,7 +717,7 @@ describe('Deep engineering guarantees (OverlayStack, IME, CopyButton, toast.prom
     );
 
     await user.click(screen.getByRole('button', { name: 'Copy' }));
-    expect(writeText).toHaveBeenCalledWith('npm i @mosaic/ui');
+    expect(writeText).toHaveBeenCalledWith('npm i mosaic-ui-react');
     expect(screen.getByRole('button', { name: 'Copied' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Run Async' }));

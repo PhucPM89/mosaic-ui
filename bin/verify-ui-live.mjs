@@ -45,24 +45,30 @@ function resolvePackageEntry(distRel, srcRel) {
 }
 
 export function buildMosaicAliasMap() {
-  return {
-    '@mosaic/ui': resolvePackageEntry('mosaic-ui.js', 'src/components/ui/index.ts'),
-    '@mosaic/ui/button': resolvePackageEntry('button.js', 'src/subpaths/button.ts'),
-    '@mosaic/ui/data-table': resolvePackageEntry('data-table.js', 'src/subpaths/data-table.ts'),
-    '@mosaic/ui/agent': resolvePackageEntry('agent.js', 'src/subpaths/agent.ts'),
-    '@mosaic/ui/actions': resolvePackageEntry('actions.js', 'src/subpaths/actions.ts'),
-    '@mosaic/ui/inputs': resolvePackageEntry('inputs.js', 'src/subpaths/inputs.ts'),
-    '@mosaic/ui/navigation': resolvePackageEntry('navigation.js', 'src/subpaths/navigation.ts'),
-    '@mosaic/ui/overlays': resolvePackageEntry('overlays.js', 'src/subpaths/overlays.ts'),
-    '@mosaic/ui/feedback': resolvePackageEntry('feedback.js', 'src/subpaths/feedback.ts'),
-    '@mosaic/ui/data': resolvePackageEntry('data.js', 'src/subpaths/data.ts'),
-    '@mosaic/ui/layout': resolvePackageEntry('layout.js', 'src/subpaths/layout.ts'),
-    '@mosaic/ui/primitives': resolvePackageEntry('primitives.js', 'src/subpaths/primitives.ts'),
-    '@mosaic/ui/protocol': resolvePackageEntry('protocol.js', 'src/subpaths/protocol.ts'),
-    '@mosaic/ui/protocol/core': resolvePackageEntry('protocol-core.js', 'src/subpaths/protocol-core.ts'),
-    '@mosaic/ui/protocol/engine': resolvePackageEntry('protocol-engine.js', 'src/subpaths/protocol-engine.ts'),
-    '@mosaic/ui/protocol/host': resolvePackageEntry('protocol-host.js', 'src/subpaths/protocol-host.ts'),
-  };
+  const entries = [
+    ['', resolvePackageEntry('mosaic-ui.js', 'src/components/ui/index.ts')],
+    ['/button', resolvePackageEntry('button.js', 'src/subpaths/button.ts')],
+    ['/data-table', resolvePackageEntry('data-table.js', 'src/subpaths/data-table.ts')],
+    ['/agent', resolvePackageEntry('agent.js', 'src/subpaths/agent.ts')],
+    ['/actions', resolvePackageEntry('actions.js', 'src/subpaths/actions.ts')],
+    ['/inputs', resolvePackageEntry('inputs.js', 'src/subpaths/inputs.ts')],
+    ['/navigation', resolvePackageEntry('navigation.js', 'src/subpaths/navigation.ts')],
+    ['/overlays', resolvePackageEntry('overlays.js', 'src/subpaths/overlays.ts')],
+    ['/feedback', resolvePackageEntry('feedback.js', 'src/subpaths/feedback.ts')],
+    ['/data', resolvePackageEntry('data.js', 'src/subpaths/data.ts')],
+    ['/layout', resolvePackageEntry('layout.js', 'src/subpaths/layout.ts')],
+    ['/primitives', resolvePackageEntry('primitives.js', 'src/subpaths/primitives.ts')],
+    ['/protocol', resolvePackageEntry('protocol.js', 'src/subpaths/protocol.ts')],
+    ['/protocol/core', resolvePackageEntry('protocol-core.js', 'src/subpaths/protocol-core.ts')],
+    ['/protocol/engine', resolvePackageEntry('protocol-engine.js', 'src/subpaths/protocol-engine.ts')],
+    ['/protocol/host', resolvePackageEntry('protocol-host.js', 'src/subpaths/protocol-host.ts')],
+  ];
+  const map = {};
+  for (const [sub, target] of entries) {
+    map[`mosaic-ui-react${sub}`] = target;
+    map[`@mosaic/ui${sub}`] = target;
+  }
+  return map;
 }
 
 function normalizeUserCode(rawCode) {
@@ -81,7 +87,7 @@ function normalizeUserCode(rawCode) {
     return `${withoutCssImports}\nexport default ${namedMatch[1]};\n`;
   }
 
-  return `import * as Mosaic from '@mosaic/ui';
+  return `import * as Mosaic from 'mosaic-ui-react';
 const {
   Button, IconButton, CopyButton, SplitButton, ToggleButton, TextField, Textarea, NumberField,
   Select, Combobox, DatePicker, TimePicker, Slider, Checkbox, Switch, RadioGroup, Field, Fieldset,
@@ -162,7 +168,7 @@ function scheduleIdleClose() {
     if (sharedBrowser) {
       const b = sharedBrowser;
       sharedBrowser = null;
-      await b.close().catch(() => {});
+      await b.close().catch(() => { });
     }
   }, BROWSER_IDLE_TTL_MS);
   idleCloseTimer.unref?.();
@@ -176,7 +182,7 @@ export async function closeVerifyBrowser() {
   if (sharedBrowser) {
     const b = sharedBrowser;
     sharedBrowser = null;
-    await b.close().catch(() => {});
+    await b.close().catch(() => { });
   }
 }
 
@@ -188,7 +194,7 @@ export async function closeVerifyBrowser() {
  * - Reuses a warm Chromium instance with an unref'd idle TTL for fast repeat calls
  */
 export const ALLOWED_SNIPPET_SPECIFIER =
-  /^(?:react(?:\/jsx-(?:dev-)?runtime)?|react-dom(?:\/client)?|lucide-react|@mosaic\/ui(?:\/(?:button|data-table|agent|actions|inputs|navigation|overlays|feedback|data|layout|primitives|protocol(?:\/(?:core|engine|host))?|(?:styles|tokens|actions|inputs|navigation|overlays|feedback|data|agent|layout|protocol)(?:\.css)?|styles\/.*\.css))?)$/;
+  /^(?:react(?:\/jsx-(?:dev-)?runtime)?|react-dom(?:\/client)?|lucide-react|(?:mosaic-ui-react|@mosaic\/ui)(?:\/(?:button|data-table|agent|actions|inputs|navigation|overlays|feedback|data|layout|primitives|protocol(?:\/(?:core|engine|host))?|(?:styles|tokens|actions|inputs|navigation|overlays|feedback|data|agent|layout|protocol)(?:\.css)?|styles\/.*\.css))?)$/;
 
 export async function verifyUiLive({
   code,
@@ -226,7 +232,7 @@ export async function verifyUiLive({
   const harnessCode = `
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { MosaicI18nProvider, TooltipProvider, ToastProvider, ConfirmProvider } from '@mosaic/ui';
+import { MosaicI18nProvider, TooltipProvider, ToastProvider, ConfirmProvider } from 'mosaic-ui-react';
 import Preview from '__mosaic_user_snippet__';
 
 const rootEl = document.getElementById('stage')!;
@@ -274,7 +280,7 @@ try {
           loader: 'tsx',
           resolveDir: rootDir,
         }));
-        build.onResolve({ filter: /^@mosaic\/ui\/styles.*\.css$/ }, () => ({
+        build.onResolve({ filter: /^(?:mosaic-ui-react|@mosaic\/ui)\/.*\.css$/ }, () => ({
           path: 'noop.css',
           namespace: 'mosaic-noop',
         }));
@@ -483,7 +489,7 @@ try {
   let timerId;
   const verificationPromise = runVerification();
   // Prevent late Playwright rejections after timeout + context.close() from crashing Node 24 MCP server
-  verificationPromise.catch(() => {});
+  verificationPromise.catch(() => { });
   try {
     const timeoutPromise = new Promise((_, reject) => {
       timerId = setTimeout(() => reject(new Error(`verify_ui_live exceeded timeout (${timeoutMs}ms)`)), timeoutMs);
@@ -506,7 +512,7 @@ try {
     };
   } finally {
     if (timerId) clearTimeout(timerId);
-    await context.close().catch(() => {});
+    await context.close().catch(() => { });
     scheduleIdleClose();
   }
 }

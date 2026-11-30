@@ -13,7 +13,7 @@ const MosaicRendererImpl = createMosaicRenderer({
 
 /**
  * Full-featured Generative UI Protocol Renderer assembling core, data, form, and agent plugins.
- * For ultra-light bundles (< 16 KB gzip), import `MosaicCoreRenderer` from `@mosaic/ui/protocol/core`.
+ * For ultra-light bundles (< 16 KB gzip), import `MosaicCoreRenderer` from `mosaic-ui-react/protocol/core`.
  */
 export function MosaicRenderer(props: MosaicRendererProps) {
   return <MosaicRendererImpl {...props} />;

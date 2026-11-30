@@ -1,10 +1,10 @@
 {
   "$schema": "https://mosaic-ui.dev/schema/registry.v2.json",
-  "name": "@mosaic/ui",
+  "name": "mosaic-ui-react",
   "version": "9.0.0",
-  "description": "Agent-native, token-driven React 18/19 UI primitives and bilingual workbench with zero runtime CSS-in-JS.",
+  "description": "React 18/19 UI library & 3-tier Generative UI protocol for AI agents — stream safe interactive JSON UI from any LLM + verify WCAG AA in real Chromium via MCP.",
   "reactPeer": "^18.0.0 || ^19.0.0",
-  "stylesImport": "@mosaic/ui/styles.css",
+  "stylesImport": "mosaic-ui-react/styles.css",
   "cssLayers": [
     "mosaic.base",
     "mosaic.tokens",
@@ -981,9 +981,9 @@
       "guideId": "button",
       "cssSlice": "styles/actions.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/button",
-        "@mosaic/ui/actions"
+        "mosaic-ui-react",
+        "mosaic-ui-react/button",
+        "mosaic-ui-react/actions"
       ],
       "cliCommand": "npx mosaic-ui add Button",
       "supportsRef": true,
@@ -1033,7 +1033,7 @@
           "description": "Optional trailing icon slot."
         }
       ],
-      "example": "import { Button, IconButton, ButtonGroup } from '@mosaic/ui';\n\n<Button variant=\"primary\" size=\"md\">\n  Publish release\n</Button>\n<IconButton aria-label=\"Open settings\" size=\"md\" icon={<Settings size={16} />} />"
+      "example": "import { Button, IconButton, ButtonGroup } from 'mosaic-ui-react';\n\n<Button variant=\"primary\" size=\"md\">\n  Publish release\n</Button>\n<IconButton aria-label=\"Open settings\" size=\"md\" icon={<Settings size={16} />} />"
     },
     {
       "name": "ButtonGroup",
@@ -1042,9 +1042,9 @@
       "guideId": "button",
       "cssSlice": "styles/actions.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/button",
-        "@mosaic/ui/actions"
+        "mosaic-ui-react",
+        "mosaic-ui-react/button",
+        "mosaic-ui-react/actions"
       ],
       "cliCommand": "npx mosaic-ui add Button",
       "props": [
@@ -1070,7 +1070,7 @@
           "required": false
         }
       ],
-      "example": "import { Button, IconButton, ButtonGroup } from '@mosaic/ui';\n\n<Button variant=\"primary\" size=\"md\">\n  Publish release\n</Button>\n<IconButton aria-label=\"Open settings\" size=\"md\" icon={<Settings size={16} />} />"
+      "example": "import { Button, IconButton, ButtonGroup } from 'mosaic-ui-react';\n\n<Button variant=\"primary\" size=\"md\">\n  Publish release\n</Button>\n<IconButton aria-label=\"Open settings\" size=\"md\" icon={<Settings size={16} />} />"
     },
     {
       "name": "CopyButton",
@@ -1079,9 +1079,9 @@
       "guideId": "button",
       "cssSlice": "styles/actions.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/button",
-        "@mosaic/ui/actions"
+        "mosaic-ui-react",
+        "mosaic-ui-react/button",
+        "mosaic-ui-react/actions"
       ],
       "cliCommand": "npx mosaic-ui add Button",
       "props": [
@@ -1123,7 +1123,7 @@
           "required": false
         }
       ],
-      "example": "import { Button, IconButton, ButtonGroup } from '@mosaic/ui';\n\n<Button variant=\"primary\" size=\"md\">\n  Publish release\n</Button>\n<IconButton aria-label=\"Open settings\" size=\"md\" icon={<Settings size={16} />} />"
+      "example": "import { Button, IconButton, ButtonGroup } from 'mosaic-ui-react';\n\n<Button variant=\"primary\" size=\"md\">\n  Publish release\n</Button>\n<IconButton aria-label=\"Open settings\" size=\"md\" icon={<Settings size={16} />} />"
     },
     {
       "name": "IconButton",
@@ -1132,9 +1132,9 @@
       "guideId": "button",
       "cssSlice": "styles/actions.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/button",
-        "@mosaic/ui/actions"
+        "mosaic-ui-react",
+        "mosaic-ui-react/button",
+        "mosaic-ui-react/actions"
       ],
       "cliCommand": "npx mosaic-ui add Button",
       "supportsRef": true,
@@ -1173,7 +1173,7 @@
           "defaultValue": "false"
         }
       ],
-      "example": "import { Button, IconButton, ButtonGroup } from '@mosaic/ui';\n\n<Button variant=\"primary\" size=\"md\">\n  Publish release\n</Button>\n<IconButton aria-label=\"Open settings\" size=\"md\" icon={<Settings size={16} />} />"
+      "example": "import { Button, IconButton, ButtonGroup } from 'mosaic-ui-react';\n\n<Button variant=\"primary\" size=\"md\">\n  Publish release\n</Button>\n<IconButton aria-label=\"Open settings\" size=\"md\" icon={<Settings size={16} />} />"
     },
     {
       "name": "FileTriggerButton",
@@ -1181,9 +1181,9 @@
       "sourcePath": "src/components/ui/ActionControls.tsx",
       "cssSlice": "styles/actions.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/button",
-        "@mosaic/ui/actions"
+        "mosaic-ui-react",
+        "mosaic-ui-react/button",
+        "mosaic-ui-react/actions"
       ],
       "cliCommand": "npx mosaic-ui add ActionControls",
       "props": [
@@ -1243,9 +1243,9 @@
       "sourcePath": "src/components/ui/ActionControls.tsx",
       "cssSlice": "styles/actions.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/button",
-        "@mosaic/ui/actions"
+        "mosaic-ui-react",
+        "mosaic-ui-react/button",
+        "mosaic-ui-react/actions"
       ],
       "cliCommand": "npx mosaic-ui add ActionControls",
       "props": [
@@ -1301,9 +1301,9 @@
       "sourcePath": "src/components/ui/ActionControls.tsx",
       "cssSlice": "styles/actions.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/button",
-        "@mosaic/ui/actions"
+        "mosaic-ui-react",
+        "mosaic-ui-react/button",
+        "mosaic-ui-react/actions"
       ],
       "cliCommand": "npx mosaic-ui add ActionControls",
       "supportsRef": true,
@@ -1341,9 +1341,9 @@
       "sourcePath": "src/components/ui/ActionControls.tsx",
       "cssSlice": "styles/actions.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/button",
-        "@mosaic/ui/actions"
+        "mosaic-ui-react",
+        "mosaic-ui-react/button",
+        "mosaic-ui-react/actions"
       ],
       "cliCommand": "npx mosaic-ui add ActionControls",
       "props": [
@@ -1394,8 +1394,8 @@
       "sourcePath": "src/components/ui/SplitButton.tsx",
       "cssSlice": "styles/overlays.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/actions"
+        "mosaic-ui-react",
+        "mosaic-ui-react/actions"
       ],
       "cliCommand": "npx mosaic-ui add SplitButton",
       "supportsRef": true,
@@ -1460,8 +1460,8 @@
       "guideId": "segmented-tabs",
       "cssSlice": "styles/navigation.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/navigation"
+        "mosaic-ui-react",
+        "mosaic-ui-react/navigation"
       ],
       "cliCommand": "npx mosaic-ui add SegmentedControl",
       "props": [
@@ -1510,7 +1510,7 @@
           "required": false
         }
       ],
-      "example": "import { SegmentedControl, Tabs } from '@mosaic/ui';\n\n<SegmentedControl\n  ariaLabel=\"Reporting interval\"\n  value=\"{period}\"\n  onChange={setPeriod}\n  options={options}\n/>"
+      "example": "import { SegmentedControl, Tabs } from 'mosaic-ui-react';\n\n<SegmentedControl\n  ariaLabel=\"Reporting interval\"\n  value=\"{period}\"\n  onChange={setPeriod}\n  options={options}\n/>"
     },
     {
       "name": "Tabs",
@@ -1519,8 +1519,8 @@
       "guideId": "segmented-tabs",
       "cssSlice": "styles/navigation.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/navigation"
+        "mosaic-ui-react",
+        "mosaic-ui-react/navigation"
       ],
       "cliCommand": "npx mosaic-ui add Tabs",
       "props": [
@@ -1557,7 +1557,7 @@
           "required": false
         }
       ],
-      "example": "import { SegmentedControl, Tabs } from '@mosaic/ui';\n\n<SegmentedControl\n  ariaLabel=\"Reporting interval\"\n  value=\"{period}\"\n  onChange={setPeriod}\n  options={options}\n/>"
+      "example": "import { SegmentedControl, Tabs } from 'mosaic-ui-react';\n\n<SegmentedControl\n  ariaLabel=\"Reporting interval\"\n  value=\"{period}\"\n  onChange={setPeriod}\n  options={options}\n/>"
     },
     {
       "name": "NumberField",
@@ -1566,8 +1566,8 @@
       "guideId": "text-field",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/inputs"
+        "mosaic-ui-react",
+        "mosaic-ui-react/inputs"
       ],
       "cliCommand": "npx mosaic-ui add TextField",
       "supportsRef": true,
@@ -1654,7 +1654,7 @@
           "required": false
         }
       ],
-      "example": "import { TextField, Textarea, NumberField } from '@mosaic/ui';\n\n<TextField\n  label=\"Branch name\"\n  value={value}\n  onChange={(e) => setValue(e.target.value)}\n  clearable\n/>\n<NumberField label=\"Max retry attempts\" value={{retries}} min={0} max={10} />"
+      "example": "import { TextField, Textarea, NumberField } from 'mosaic-ui-react';\n\n<TextField\n  label=\"Branch name\"\n  value={value}\n  onChange={(e) => setValue(e.target.value)}\n  clearable\n/>\n<NumberField label=\"Max retry attempts\" value={{retries}} min={0} max={10} />"
     },
     {
       "name": "Textarea",
@@ -1663,8 +1663,8 @@
       "guideId": "text-field",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/inputs"
+        "mosaic-ui-react",
+        "mosaic-ui-react/inputs"
       ],
       "cliCommand": "npx mosaic-ui add TextField",
       "supportsRef": true,
@@ -1705,7 +1705,7 @@
           "defaultValue": "true"
         }
       ],
-      "example": "import { TextField, Textarea, NumberField } from '@mosaic/ui';\n\n<TextField\n  label=\"Branch name\"\n  value={value}\n  onChange={(e) => setValue(e.target.value)}\n  clearable\n/>\n<NumberField label=\"Max retry attempts\" value={{retries}} min={0} max={10} />"
+      "example": "import { TextField, Textarea, NumberField } from 'mosaic-ui-react';\n\n<TextField\n  label=\"Branch name\"\n  value={value}\n  onChange={(e) => setValue(e.target.value)}\n  clearable\n/>\n<NumberField label=\"Max retry attempts\" value={{retries}} min={0} max={10} />"
     },
     {
       "name": "TextField",
@@ -1714,8 +1714,8 @@
       "guideId": "text-field",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/inputs"
+        "mosaic-ui-react",
+        "mosaic-ui-react/inputs"
       ],
       "cliCommand": "npx mosaic-ui add TextField",
       "supportsRef": true,
@@ -1772,7 +1772,7 @@
           "required": false
         }
       ],
-      "example": "import { TextField, Textarea, NumberField } from '@mosaic/ui';\n\n<TextField\n  label=\"Branch name\"\n  value={value}\n  onChange={(e) => setValue(e.target.value)}\n  clearable\n/>\n<NumberField label=\"Max retry attempts\" value={{retries}} min={0} max={10} />"
+      "example": "import { TextField, Textarea, NumberField } from 'mosaic-ui-react';\n\n<TextField\n  label=\"Branch name\"\n  value={value}\n  onChange={(e) => setValue(e.target.value)}\n  clearable\n/>\n<NumberField label=\"Max retry attempts\" value={{retries}} min={0} max={10} />"
     },
     {
       "name": "ColorPicker",
@@ -1781,8 +1781,8 @@
       "guideId": "extra-inputs",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/inputs"
+        "mosaic-ui-react",
+        "mosaic-ui-react/inputs"
       ],
       "cliCommand": "npx mosaic-ui add ExtraInputs",
       "supportsRef": true,
@@ -1831,7 +1831,7 @@
           "required": false
         }
       ],
-      "example": "import { SearchInput, EditableText, TimePicker, ColorPicker, TagInput } from '@mosaic/ui';\n\n<EditableText value={title} onSave={setTitle} />\n<TimePicker label=\"Scheduled deploy time\" value=\"{time}\" onChange={setTime} />\n<ColorPicker label=\"Brand accent\" value=\"{color}\" onChange={setColor} />"
+      "example": "import { SearchInput, EditableText, TimePicker, ColorPicker, TagInput } from 'mosaic-ui-react';\n\n<EditableText value={title} onSave={setTitle} />\n<TimePicker label=\"Scheduled deploy time\" value=\"{time}\" onChange={setTime} />\n<ColorPicker label=\"Brand accent\" value=\"{color}\" onChange={setColor} />"
     },
     {
       "name": "EditableText",
@@ -1840,8 +1840,8 @@
       "guideId": "extra-inputs",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/inputs"
+        "mosaic-ui-react",
+        "mosaic-ui-react/inputs"
       ],
       "cliCommand": "npx mosaic-ui add ExtraInputs",
       "props": [
@@ -1877,7 +1877,7 @@
           "required": false
         }
       ],
-      "example": "import { SearchInput, EditableText, TimePicker, ColorPicker, TagInput } from '@mosaic/ui';\n\n<EditableText value={title} onSave={setTitle} />\n<TimePicker label=\"Scheduled deploy time\" value=\"{time}\" onChange={setTime} />\n<ColorPicker label=\"Brand accent\" value=\"{color}\" onChange={setColor} />"
+      "example": "import { SearchInput, EditableText, TimePicker, ColorPicker, TagInput } from 'mosaic-ui-react';\n\n<EditableText value={title} onSave={setTitle} />\n<TimePicker label=\"Scheduled deploy time\" value=\"{time}\" onChange={setTime} />\n<ColorPicker label=\"Brand accent\" value=\"{color}\" onChange={setColor} />"
     },
     {
       "name": "SearchInput",
@@ -1886,8 +1886,8 @@
       "guideId": "extra-inputs",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/inputs"
+        "mosaic-ui-react",
+        "mosaic-ui-react/inputs"
       ],
       "cliCommand": "npx mosaic-ui add ExtraInputs",
       "supportsRef": true,
@@ -1945,7 +1945,7 @@
           "required": false
         }
       ],
-      "example": "import { SearchInput, EditableText, TimePicker, ColorPicker, TagInput } from '@mosaic/ui';\n\n<EditableText value={title} onSave={setTitle} />\n<TimePicker label=\"Scheduled deploy time\" value=\"{time}\" onChange={setTime} />\n<ColorPicker label=\"Brand accent\" value=\"{color}\" onChange={setColor} />"
+      "example": "import { SearchInput, EditableText, TimePicker, ColorPicker, TagInput } from 'mosaic-ui-react';\n\n<EditableText value={title} onSave={setTitle} />\n<TimePicker label=\"Scheduled deploy time\" value=\"{time}\" onChange={setTime} />\n<ColorPicker label=\"Brand accent\" value=\"{color}\" onChange={setColor} />"
     },
     {
       "name": "TagInput",
@@ -1954,8 +1954,8 @@
       "guideId": "extra-inputs",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/inputs"
+        "mosaic-ui-react",
+        "mosaic-ui-react/inputs"
       ],
       "cliCommand": "npx mosaic-ui add ExtraInputs",
       "supportsRef": true,
@@ -2004,7 +2004,7 @@
           "required": false
         }
       ],
-      "example": "import { SearchInput, EditableText, TimePicker, ColorPicker, TagInput } from '@mosaic/ui';\n\n<EditableText value={title} onSave={setTitle} />\n<TimePicker label=\"Scheduled deploy time\" value=\"{time}\" onChange={setTime} />\n<ColorPicker label=\"Brand accent\" value=\"{color}\" onChange={setColor} />"
+      "example": "import { SearchInput, EditableText, TimePicker, ColorPicker, TagInput } from 'mosaic-ui-react';\n\n<EditableText value={title} onSave={setTitle} />\n<TimePicker label=\"Scheduled deploy time\" value=\"{time}\" onChange={setTime} />\n<ColorPicker label=\"Brand accent\" value=\"{color}\" onChange={setColor} />"
     },
     {
       "name": "Select",
@@ -2013,8 +2013,8 @@
       "guideId": "select",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/inputs"
+        "mosaic-ui-react",
+        "mosaic-ui-react/inputs"
       ],
       "cliCommand": "npx mosaic-ui add Select",
       "supportsRef": true,
@@ -2108,7 +2108,7 @@
           "required": false
         }
       ],
-      "example": "import { Select } from '@mosaic/ui';\n\n<Select\n  label=\"Primary deployment region\"\n  value=\"{region}\"\n  onChange={setRegion}\n  options={regions}\n/>"
+      "example": "import { Select } from 'mosaic-ui-react';\n\n<Select\n  label=\"Primary deployment region\"\n  value=\"{region}\"\n  onChange={setRegion}\n  options={regions}\n/>"
     },
     {
       "name": "Combobox",
@@ -2117,8 +2117,8 @@
       "guideId": "combobox",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/inputs"
+        "mosaic-ui-react",
+        "mosaic-ui-react/inputs"
       ],
       "cliCommand": "npx mosaic-ui add Combobox",
       "supportsRef": true,
@@ -2195,7 +2195,7 @@
           "required": false
         }
       ],
-      "example": "import { Combobox } from '@mosaic/ui';\n\n<Combobox\n  label=\"Component tags\"\n  options={options}\n  value={selected}\n  onChange={setSelected}\n  onCreateOption={handleCreate}\n/>"
+      "example": "import { Combobox } from 'mosaic-ui-react';\n\n<Combobox\n  label=\"Component tags\"\n  options={options}\n  value={selected}\n  onChange={setSelected}\n  onCreateOption={handleCreate}\n/>"
     },
     {
       "name": "Calendar",
@@ -2204,8 +2204,8 @@
       "guideId": "date-picker",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/inputs"
+        "mosaic-ui-react",
+        "mosaic-ui-react/inputs"
       ],
       "cliCommand": "npx mosaic-ui add DatePicker",
       "props": [
@@ -2280,7 +2280,7 @@
           "required": false
         }
       ],
-      "example": "import { DatePicker } from '@mosaic/ui';\n\n<DatePicker\n  label=\"Rollout window\"\n  mode=\"{mode}\"\n  rangeValue={range}\n  onRangeChange={setRange}\n/>"
+      "example": "import { DatePicker } from 'mosaic-ui-react';\n\n<DatePicker\n  label=\"Rollout window\"\n  mode=\"{mode}\"\n  rangeValue={range}\n  onRangeChange={setRange}\n/>"
     },
     {
       "name": "DatePicker",
@@ -2289,8 +2289,8 @@
       "guideId": "date-picker",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/inputs"
+        "mosaic-ui-react",
+        "mosaic-ui-react/inputs"
       ],
       "cliCommand": "npx mosaic-ui add DatePicker",
       "supportsRef": true,
@@ -2376,7 +2376,7 @@
           "required": false
         }
       ],
-      "example": "import { DatePicker } from '@mosaic/ui';\n\n<DatePicker\n  label=\"Rollout window\"\n  mode=\"{mode}\"\n  rangeValue={range}\n  onRangeChange={setRange}\n/>"
+      "example": "import { DatePicker } from 'mosaic-ui-react';\n\n<DatePicker\n  label=\"Rollout window\"\n  mode=\"{mode}\"\n  rangeValue={range}\n  onRangeChange={setRange}\n/>"
     },
     {
       "name": "TimePicker",
@@ -2385,8 +2385,8 @@
       "guideId": "extra-inputs",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/inputs"
+        "mosaic-ui-react",
+        "mosaic-ui-react/inputs"
       ],
       "cliCommand": "npx mosaic-ui add TimePicker",
       "supportsRef": true,
@@ -2447,7 +2447,7 @@
           "required": false
         }
       ],
-      "example": "import { SearchInput, EditableText, TimePicker, ColorPicker, TagInput } from '@mosaic/ui';\n\n<EditableText value={title} onSave={setTitle} />\n<TimePicker label=\"Scheduled deploy time\" value=\"{time}\" onChange={setTime} />\n<ColorPicker label=\"Brand accent\" value=\"{color}\" onChange={setColor} />"
+      "example": "import { SearchInput, EditableText, TimePicker, ColorPicker, TagInput } from 'mosaic-ui-react';\n\n<EditableText value={title} onSave={setTitle} />\n<TimePicker label=\"Scheduled deploy time\" value=\"{time}\" onChange={setTime} />\n<ColorPicker label=\"Brand accent\" value=\"{color}\" onChange={setColor} />"
     },
     {
       "name": "FileDropzone",
@@ -2456,8 +2456,8 @@
       "guideId": "file-dropzone",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/inputs"
+        "mosaic-ui-react",
+        "mosaic-ui-react/inputs"
       ],
       "cliCommand": "npx mosaic-ui add FileDropzone",
       "props": [
@@ -2516,7 +2516,7 @@
           "required": false
         }
       ],
-      "example": "import { FileDropzone } from '@mosaic/ui';\n\n<FileDropzone\n  label=\"Release assets\"\n  files={files}\n  onFilesAdded={handleAdd}\n  onRemoveFile={handleRemove}\n/>"
+      "example": "import { FileDropzone } from 'mosaic-ui-react';\n\n<FileDropzone\n  label=\"Release assets\"\n  files={files}\n  onFilesAdded={handleAdd}\n  onRemoveFile={handleRemove}\n/>"
     },
     {
       "name": "PinInput",
@@ -2525,8 +2525,8 @@
       "guideId": "pin-input",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/inputs"
+        "mosaic-ui-react",
+        "mosaic-ui-react/inputs"
       ],
       "cliCommand": "npx mosaic-ui add PinInput",
       "supportsRef": true,
@@ -2597,7 +2597,7 @@
           "required": false
         }
       ],
-      "example": "import { PinInput } from '@mosaic/ui';\n\n<PinInput label=\"Verification code\" value={pin} onChange={setPin} />"
+      "example": "import { PinInput } from 'mosaic-ui-react';\n\n<PinInput label=\"Verification code\" value={pin} onChange={setPin} />"
     },
     {
       "name": "Checkbox",
@@ -2606,8 +2606,8 @@
       "guideId": "selection-controls",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/inputs"
+        "mosaic-ui-react",
+        "mosaic-ui-react/inputs"
       ],
       "cliCommand": "npx mosaic-ui add SelectionControls",
       "supportsRef": true,
@@ -2682,7 +2682,7 @@
           "required": false
         }
       ],
-      "example": "import { Switch, Checkbox, RadioGroup } from '@mosaic/ui';\n\n<Switch label=\"Save draft automatically\" checked={{autoSave}} onChange={setAutoSave} />\n<RadioGroup name=\"digest\" ariaLabel=\"Digest cadence\" value=\"{cadence}\" onChange={setCadence} options={options} />"
+      "example": "import { Switch, Checkbox, RadioGroup } from 'mosaic-ui-react';\n\n<Switch label=\"Save draft automatically\" checked={{autoSave}} onChange={setAutoSave} />\n<RadioGroup name=\"digest\" ariaLabel=\"Digest cadence\" value=\"{cadence}\" onChange={setCadence} options={options} />"
     },
     {
       "name": "RadioGroup",
@@ -2691,8 +2691,8 @@
       "guideId": "selection-controls",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/inputs"
+        "mosaic-ui-react",
+        "mosaic-ui-react/inputs"
       ],
       "cliCommand": "npx mosaic-ui add SelectionControls",
       "supportsRef": true,
@@ -2740,7 +2740,7 @@
           "required": false
         }
       ],
-      "example": "import { Switch, Checkbox, RadioGroup } from '@mosaic/ui';\n\n<Switch label=\"Save draft automatically\" checked={{autoSave}} onChange={setAutoSave} />\n<RadioGroup name=\"digest\" ariaLabel=\"Digest cadence\" value=\"{cadence}\" onChange={setCadence} options={options} />"
+      "example": "import { Switch, Checkbox, RadioGroup } from 'mosaic-ui-react';\n\n<Switch label=\"Save draft automatically\" checked={{autoSave}} onChange={setAutoSave} />\n<RadioGroup name=\"digest\" ariaLabel=\"Digest cadence\" value=\"{cadence}\" onChange={setCadence} options={options} />"
     },
     {
       "name": "Switch",
@@ -2749,8 +2749,8 @@
       "guideId": "selection-controls",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/inputs"
+        "mosaic-ui-react",
+        "mosaic-ui-react/inputs"
       ],
       "cliCommand": "npx mosaic-ui add SelectionControls",
       "supportsRef": true,
@@ -2814,7 +2814,7 @@
           "required": false
         }
       ],
-      "example": "import { Switch, Checkbox, RadioGroup } from '@mosaic/ui';\n\n<Switch label=\"Save draft automatically\" checked={{autoSave}} onChange={setAutoSave} />\n<RadioGroup name=\"digest\" ariaLabel=\"Digest cadence\" value=\"{cadence}\" onChange={setCadence} options={options} />"
+      "example": "import { Switch, Checkbox, RadioGroup } from 'mosaic-ui-react';\n\n<Switch label=\"Save draft automatically\" checked={{autoSave}} onChange={setAutoSave} />\n<RadioGroup name=\"digest\" ariaLabel=\"Digest cadence\" value=\"{cadence}\" onChange={setCadence} options={options} />"
     },
     {
       "name": "Slider",
@@ -2823,8 +2823,8 @@
       "guideId": "slider",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/inputs"
+        "mosaic-ui-react",
+        "mosaic-ui-react/inputs"
       ],
       "cliCommand": "npx mosaic-ui add Slider",
       "supportsRef": true,
@@ -2897,7 +2897,7 @@
           "required": false
         }
       ],
-      "example": "import { Slider } from '@mosaic/ui';\n\n<Slider\n  label=\"Worker pool allocation\"\n  value={{concurrency}}\n  onChange={setConcurrency}\n  min={0}\n  max={100}\n  step={5}\n  unit=\"%\"\n/>"
+      "example": "import { Slider } from 'mosaic-ui-react';\n\n<Slider\n  label=\"Worker pool allocation\"\n  value={{concurrency}}\n  onChange={setConcurrency}\n  min={0}\n  max={100}\n  step={5}\n  unit=\"%\"\n/>"
     },
     {
       "name": "Stepper",
@@ -2906,8 +2906,8 @@
       "guideId": "stepper",
       "cssSlice": "styles/navigation.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/navigation"
+        "mosaic-ui-react",
+        "mosaic-ui-react/navigation"
       ],
       "cliCommand": "npx mosaic-ui add Stepper",
       "props": [
@@ -2939,7 +2939,7 @@
           "required": false
         }
       ],
-      "example": "import { Stepper } from '@mosaic/ui';\n\n<Stepper activeIndex={{step}} onStepClick={setStep} steps={steps} />"
+      "example": "import { Stepper } from 'mosaic-ui-react';\n\n<Stepper activeIndex={{step}} onStepClick={setStep} steps={steps} />"
     },
     {
       "name": "Dialog",
@@ -2948,8 +2948,8 @@
       "guideId": "dialog",
       "cssSlice": "styles/overlays.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/overlays"
+        "mosaic-ui-react",
+        "mosaic-ui-react/overlays"
       ],
       "cliCommand": "npx mosaic-ui add Dialog",
       "props": [
@@ -3001,7 +3001,7 @@
           "required": false
         }
       ],
-      "example": "import { Dialog, Button } from '@mosaic/ui';\n\n<Dialog\n  open={open}\n  variant=\"primary\"\n  title=\"Component tokens\"\n  onClose={() => setOpen(false)}\n>\n  ...\n</Dialog>"
+      "example": "import { Dialog, Button } from 'mosaic-ui-react';\n\n<Dialog\n  open={open}\n  variant=\"primary\"\n  title=\"Component tokens\"\n  onClose={() => setOpen(false)}\n>\n  ...\n</Dialog>"
     },
     {
       "name": "ConfirmProvider",
@@ -3010,8 +3010,8 @@
       "guideId": "context-confirm",
       "cssSlice": "styles/overlays.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/overlays"
+        "mosaic-ui-react",
+        "mosaic-ui-react/overlays"
       ],
       "cliCommand": "npx mosaic-ui add ConfirmDialog",
       "props": [
@@ -3030,8 +3030,8 @@
       "guideId": "context-confirm",
       "cssSlice": "styles/overlays.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/overlays"
+        "mosaic-ui-react",
+        "mosaic-ui-react/overlays"
       ],
       "cliCommand": "npx mosaic-ui add ConfirmDialog",
       "example": "const confirm = useConfirm();\nconst ok = await confirm({\n  title: 'Delete production token?',\n  tone: 'destructive',\n});"
@@ -3043,8 +3043,8 @@
       "guideId": "dropdown-menu",
       "cssSlice": "styles/overlays.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/overlays"
+        "mosaic-ui-react",
+        "mosaic-ui-react/overlays"
       ],
       "cliCommand": "npx mosaic-ui add DropdownMenu",
       "props": [
@@ -3081,7 +3081,7 @@
           "required": false
         }
       ],
-      "example": "import { DropdownMenu, Button } from '@mosaic/ui';\n\n<DropdownMenu\n  align=\"{align}\"\n  trigger={(props) => <Button {...props}>Release actions</Button>}\n  items={items}\n/>"
+      "example": "import { DropdownMenu, Button } from 'mosaic-ui-react';\n\n<DropdownMenu\n  align=\"{align}\"\n  trigger={(props) => <Button {...props}>Release actions</Button>}\n  items={items}\n/>"
     },
     {
       "name": "ContextMenu",
@@ -3090,8 +3090,8 @@
       "guideId": "context-confirm",
       "cssSlice": "styles/overlays.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/overlays"
+        "mosaic-ui-react",
+        "mosaic-ui-react/overlays"
       ],
       "cliCommand": "npx mosaic-ui add ContextMenu",
       "props": [
@@ -3130,8 +3130,8 @@
       "sourcePath": "src/components/ui/Alert.tsx",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/feedback"
+        "mosaic-ui-react",
+        "mosaic-ui-react/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Alert",
       "supportsRef": true,
@@ -3181,8 +3181,8 @@
       "sourcePath": "src/components/ui/Alert.tsx",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/feedback"
+        "mosaic-ui-react",
+        "mosaic-ui-react/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Alert",
       "supportsRef": true,
@@ -3228,8 +3228,8 @@
       "guideId": "feedback",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/feedback"
+        "mosaic-ui-react",
+        "mosaic-ui-react/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Feedback",
       "props": [
@@ -3245,7 +3245,7 @@
           "defaultValue": "'bottom-end'"
         }
       ],
-      "example": "import { Alert, useToast } from '@mosaic/ui';\n\n<Alert\n  tone=\"{tone}\"\n  title=\"{messages[tone].title}\"\n  description=\"{messages[tone].description}\"\n/>"
+      "example": "import { Alert, useToast } from 'mosaic-ui-react';\n\n<Alert\n  tone=\"{tone}\"\n  title=\"{messages[tone].title}\"\n  description=\"{messages[tone].description}\"\n/>"
     },
     {
       "name": "useToast",
@@ -3254,11 +3254,11 @@
       "guideId": "feedback",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/feedback"
+        "mosaic-ui-react",
+        "mosaic-ui-react/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Feedback",
-      "example": "import { Alert, useToast } from '@mosaic/ui';\n\n<Alert\n  tone=\"{tone}\"\n  title=\"{messages[tone].title}\"\n  description=\"{messages[tone].description}\"\n/>"
+      "example": "import { Alert, useToast } from 'mosaic-ui-react';\n\n<Alert\n  tone=\"{tone}\"\n  title=\"{messages[tone].title}\"\n  description=\"{messages[tone].description}\"\n/>"
     },
     {
       "name": "DataTable",
@@ -3267,9 +3267,9 @@
       "guideId": "data-table",
       "cssSlice": "styles/data.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/data-table",
-        "@mosaic/ui/data"
+        "mosaic-ui-react",
+        "mosaic-ui-react/data-table",
+        "mosaic-ui-react/data"
       ],
       "cliCommand": "npx mosaic-ui add DataTable",
       "props": [
@@ -3448,7 +3448,7 @@
           "required": false
         }
       ],
-      "example": "import { DataTable } from '@mosaic/ui';\n\n<DataTable\n  rows={rows}\n  columns={columns}\n  getRowKey={(row) => row.id}\n/>"
+      "example": "import { DataTable } from 'mosaic-ui-react';\n\n<DataTable\n  rows={rows}\n  columns={columns}\n  getRowKey={(row) => row.id}\n/>"
     },
     {
       "name": "sanitizeCsvCell",
@@ -3457,12 +3457,12 @@
       "guideId": "data-table",
       "cssSlice": "styles/data.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/data-table",
-        "@mosaic/ui/data"
+        "mosaic-ui-react",
+        "mosaic-ui-react/data-table",
+        "mosaic-ui-react/data"
       ],
       "cliCommand": "npx mosaic-ui add DataTable",
-      "example": "import { DataTable } from '@mosaic/ui';\n\n<DataTable\n  rows={rows}\n  columns={columns}\n  getRowKey={(row) => row.id}\n/>"
+      "example": "import { DataTable } from 'mosaic-ui-react';\n\n<DataTable\n  rows={rows}\n  columns={columns}\n  getRowKey={(row) => row.id}\n/>"
     },
     {
       "name": "HoverCard",
@@ -3471,8 +3471,8 @@
       "guideId": "overlay",
       "cssSlice": "styles/overlays.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/overlays"
+        "mosaic-ui-react",
+        "mosaic-ui-react/overlays"
       ],
       "cliCommand": "npx mosaic-ui add Overlay",
       "props": [
@@ -3504,7 +3504,7 @@
           "required": false
         }
       ],
-      "example": "import { Tooltip, Popover, Button } from '@mosaic/ui';\n\n<Tooltip content=\"Opens keyboard shortcut reference\">\n  <Button variant=\"secondary\">Hover or focus</Button>\n</Tooltip>"
+      "example": "import { Tooltip, Popover, Button } from 'mosaic-ui-react';\n\n<Tooltip content=\"Opens keyboard shortcut reference\">\n  <Button variant=\"secondary\">Hover or focus</Button>\n</Tooltip>"
     },
     {
       "name": "Popover",
@@ -3513,8 +3513,8 @@
       "guideId": "overlay",
       "cssSlice": "styles/overlays.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/overlays"
+        "mosaic-ui-react",
+        "mosaic-ui-react/overlays"
       ],
       "cliCommand": "npx mosaic-ui add Overlay",
       "props": [
@@ -3545,7 +3545,7 @@
           "required": false
         }
       ],
-      "example": "import { Tooltip, Popover, Button } from '@mosaic/ui';\n\n<Tooltip content=\"Opens keyboard shortcut reference\">\n  <Button variant=\"secondary\">Hover or focus</Button>\n</Tooltip>"
+      "example": "import { Tooltip, Popover, Button } from 'mosaic-ui-react';\n\n<Tooltip content=\"Opens keyboard shortcut reference\">\n  <Button variant=\"secondary\">Hover or focus</Button>\n</Tooltip>"
     },
     {
       "name": "Tooltip",
@@ -3554,8 +3554,8 @@
       "guideId": "overlay",
       "cssSlice": "styles/overlays.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/overlays"
+        "mosaic-ui-react",
+        "mosaic-ui-react/overlays"
       ],
       "cliCommand": "npx mosaic-ui add Overlay",
       "props": [
@@ -3586,7 +3586,7 @@
           "required": false
         }
       ],
-      "example": "import { Tooltip, Popover, Button } from '@mosaic/ui';\n\n<Tooltip content=\"Opens keyboard shortcut reference\">\n  <Button variant=\"secondary\">Hover or focus</Button>\n</Tooltip>"
+      "example": "import { Tooltip, Popover, Button } from 'mosaic-ui-react';\n\n<Tooltip content=\"Opens keyboard shortcut reference\">\n  <Button variant=\"secondary\">Hover or focus</Button>\n</Tooltip>"
     },
     {
       "name": "TooltipProvider",
@@ -3595,8 +3595,8 @@
       "guideId": "overlay",
       "cssSlice": "styles/overlays.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/overlays"
+        "mosaic-ui-react",
+        "mosaic-ui-react/overlays"
       ],
       "cliCommand": "npx mosaic-ui add Overlay",
       "props": [
@@ -3618,7 +3618,7 @@
           "required": true
         }
       ],
-      "example": "import { Tooltip, Popover, Button } from '@mosaic/ui';\n\n<Tooltip content=\"Opens keyboard shortcut reference\">\n  <Button variant=\"secondary\">Hover or focus</Button>\n</Tooltip>"
+      "example": "import { Tooltip, Popover, Button } from 'mosaic-ui-react';\n\n<Tooltip content=\"Opens keyboard shortcut reference\">\n  <Button variant=\"secondary\">Hover or focus</Button>\n</Tooltip>"
     },
     {
       "name": "Accordion",
@@ -3627,8 +3627,8 @@
       "guideId": "disclosure",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/feedback"
+        "mosaic-ui-react",
+        "mosaic-ui-react/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Disclosure",
       "props": [
@@ -3661,7 +3661,7 @@
           "required": false
         }
       ],
-      "example": "import { Accordion, Progress, Spinner, Skeleton } from '@mosaic/ui';\n\n<Progress label=\"Accessibility verification\" value={{progress}} />\n<Accordion defaultOpenIds={['keyboard']} items={items} />"
+      "example": "import { Accordion, Progress, Spinner, Skeleton } from 'mosaic-ui-react';\n\n<Progress label=\"Accessibility verification\" value={{progress}} />\n<Accordion defaultOpenIds={['keyboard']} items={items} />"
     },
     {
       "name": "Progress",
@@ -3669,8 +3669,8 @@
       "sourcePath": "src/components/ui/Progress.tsx",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/feedback"
+        "mosaic-ui-react",
+        "mosaic-ui-react/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Progress",
       "props": [
@@ -3709,8 +3709,8 @@
       "sourcePath": "src/components/ui/Progress.tsx",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/feedback"
+        "mosaic-ui-react",
+        "mosaic-ui-react/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Progress",
       "props": [
@@ -3755,8 +3755,8 @@
       "sourcePath": "src/components/ui/Progress.tsx",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/feedback"
+        "mosaic-ui-react",
+        "mosaic-ui-react/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Progress",
       "props": [
@@ -3791,8 +3791,8 @@
       "sourcePath": "src/components/ui/Progress.tsx",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/feedback"
+        "mosaic-ui-react",
+        "mosaic-ui-react/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Progress",
       "props": [
@@ -3827,8 +3827,8 @@
       "guideId": "pagination",
       "cssSlice": "styles/navigation.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/navigation"
+        "mosaic-ui-react",
+        "mosaic-ui-react/navigation"
       ],
       "cliCommand": "npx mosaic-ui add Pagination",
       "props": [
@@ -3850,7 +3850,7 @@
           "required": false
         }
       ],
-      "example": "import { Pagination, Breadcrumbs } from '@mosaic/ui';\n\n<Breadcrumbs items={[{ label: 'Mosaic UI' }, { label: 'Page {page}' }]} />\n<Pagination page={{page}} totalPages={{totalPages}} onPageChange={setPage} />"
+      "example": "import { Pagination, Breadcrumbs } from 'mosaic-ui-react';\n\n<Breadcrumbs items={[{ label: 'Mosaic UI' }, { label: 'Page {page}' }]} />\n<Pagination page={{page}} totalPages={{totalPages}} onPageChange={setPage} />"
     },
     {
       "name": "Pagination",
@@ -3859,8 +3859,8 @@
       "guideId": "pagination",
       "cssSlice": "styles/navigation.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/navigation"
+        "mosaic-ui-react",
+        "mosaic-ui-react/navigation"
       ],
       "cliCommand": "npx mosaic-ui add Pagination",
       "props": [
@@ -3897,7 +3897,7 @@
           "required": false
         }
       ],
-      "example": "import { Pagination, Breadcrumbs } from '@mosaic/ui';\n\n<Breadcrumbs items={[{ label: 'Mosaic UI' }, { label: 'Page {page}' }]} />\n<Pagination page={{page}} totalPages={{totalPages}} onPageChange={setPage} />"
+      "example": "import { Pagination, Breadcrumbs } from 'mosaic-ui-react';\n\n<Breadcrumbs items={[{ label: 'Mosaic UI' }, { label: 'Page {page}' }]} />\n<Pagination page={{page}} totalPages={{totalPages}} onPageChange={setPage} />"
     },
     {
       "name": "Avatar",
@@ -3906,8 +3906,8 @@
       "guideId": "avatar-tag",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/feedback"
+        "mosaic-ui-react",
+        "mosaic-ui-react/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Avatar",
       "props": [
@@ -3939,7 +3939,7 @@
           "required": false
         }
       ],
-      "example": "import { Avatar, AvatarGroup, Tag } from '@mosaic/ui';\n\n<AvatarGroup>\n  <Avatar name=\"Minh Pham\" />\n  <Avatar name=\"Linh Tran\" />\n</AvatarGroup>\n<Tag label=\"Accessible\" onRemove={handleRemove} />"
+      "example": "import { Avatar, AvatarGroup, Tag } from 'mosaic-ui-react';\n\n<AvatarGroup>\n  <Avatar name=\"Minh Pham\" />\n  <Avatar name=\"Linh Tran\" />\n</AvatarGroup>\n<Tag label=\"Accessible\" onRemove={handleRemove} />"
     },
     {
       "name": "AvatarGroup",
@@ -3948,8 +3948,8 @@
       "guideId": "avatar-tag",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/feedback"
+        "mosaic-ui-react",
+        "mosaic-ui-react/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Avatar",
       "props": [
@@ -3970,7 +3970,7 @@
           "required": false
         }
       ],
-      "example": "import { Avatar, AvatarGroup, Tag } from '@mosaic/ui';\n\n<AvatarGroup>\n  <Avatar name=\"Minh Pham\" />\n  <Avatar name=\"Linh Tran\" />\n</AvatarGroup>\n<Tag label=\"Accessible\" onRemove={handleRemove} />"
+      "example": "import { Avatar, AvatarGroup, Tag } from 'mosaic-ui-react';\n\n<AvatarGroup>\n  <Avatar name=\"Minh Pham\" />\n  <Avatar name=\"Linh Tran\" />\n</AvatarGroup>\n<Tag label=\"Accessible\" onRemove={handleRemove} />"
     },
     {
       "name": "Tag",
@@ -3979,8 +3979,8 @@
       "guideId": "avatar-tag",
       "cssSlice": "styles/feedback.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/feedback"
+        "mosaic-ui-react",
+        "mosaic-ui-react/feedback"
       ],
       "cliCommand": "npx mosaic-ui add Avatar",
       "props": [
@@ -4006,7 +4006,7 @@
           "required": false
         }
       ],
-      "example": "import { Avatar, AvatarGroup, Tag } from '@mosaic/ui';\n\n<AvatarGroup>\n  <Avatar name=\"Minh Pham\" />\n  <Avatar name=\"Linh Tran\" />\n</AvatarGroup>\n<Tag label=\"Accessible\" onRemove={handleRemove} />"
+      "example": "import { Avatar, AvatarGroup, Tag } from 'mosaic-ui-react';\n\n<AvatarGroup>\n  <Avatar name=\"Minh Pham\" />\n  <Avatar name=\"Linh Tran\" />\n</AvatarGroup>\n<Tag label=\"Accessible\" onRemove={handleRemove} />"
     },
     {
       "name": "CommandPalette",
@@ -4015,8 +4015,8 @@
       "guideId": "command-palette",
       "cssSlice": "styles/overlays.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/overlays"
+        "mosaic-ui-react",
+        "mosaic-ui-react/overlays"
       ],
       "cliCommand": "npx mosaic-ui add CommandPalette",
       "props": [
@@ -4054,7 +4054,7 @@
           "required": false
         }
       ],
-      "example": "import { CommandPalette } from '@mosaic/ui';\n\n<CommandPalette\n  open={open}\n  onClose={() => setOpen(false)}\n  commands={commands}\n/>"
+      "example": "import { CommandPalette } from 'mosaic-ui-react';\n\n<CommandPalette\n  open={open}\n  onClose={() => setOpen(false)}\n  commands={commands}\n/>"
     },
     {
       "name": "TreeView",
@@ -4063,8 +4063,8 @@
       "guideId": "tree-split",
       "cssSlice": "styles/data.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/data"
+        "mosaic-ui-react",
+        "mosaic-ui-react/data"
       ],
       "cliCommand": "npx mosaic-ui add TreeView",
       "props": [
@@ -4113,7 +4113,7 @@
           "required": false
         }
       ],
-      "example": "import { ResizableSplit, TreeView } from '@mosaic/ui';\n\n<ResizableSplit\n  left={<TreeView nodes={nodes} selectedId={selected} onSelect={setSelected} />}\n  right={<CodeBlock code={source} />}\n/>"
+      "example": "import { ResizableSplit, TreeView } from 'mosaic-ui-react';\n\n<ResizableSplit\n  left={<TreeView nodes={nodes} selectedId={selected} onSelect={setSelected} />}\n  right={<CodeBlock code={source} />}\n/>"
     },
     {
       "name": "ResizableSplit",
@@ -4122,8 +4122,8 @@
       "guideId": "tree-split",
       "cssSlice": "styles/data.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/data"
+        "mosaic-ui-react",
+        "mosaic-ui-react/data"
       ],
       "cliCommand": "npx mosaic-ui add ResizableSplit",
       "props": [
@@ -4183,7 +4183,7 @@
           "required": false
         }
       ],
-      "example": "import { ResizableSplit, TreeView } from '@mosaic/ui';\n\n<ResizableSplit\n  left={<TreeView nodes={nodes} selectedId={selected} onSelect={setSelected} />}\n  right={<CodeBlock code={source} />}\n/>"
+      "example": "import { ResizableSplit, TreeView } from 'mosaic-ui-react';\n\n<ResizableSplit\n  left={<TreeView nodes={nodes} selectedId={selected} onSelect={setSelected} />}\n  right={<CodeBlock code={source} />}\n/>"
     },
     {
       "name": "BarList",
@@ -4192,8 +4192,8 @@
       "guideId": "data-viz",
       "cssSlice": "styles/data.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/data"
+        "mosaic-ui-react",
+        "mosaic-ui-react/data"
       ],
       "cliCommand": "npx mosaic-ui add DataVisualization",
       "props": [
@@ -4214,7 +4214,7 @@
           "required": false
         }
       ],
-      "example": "import { StatCard, Timeline } from '@mosaic/ui';\n\n<StatCard label=\"Weekly active builders\" value=\"4,820\" delta=\"+18.4%\" trend=\"up\" sparkline={[28, 35, 48]} />"
+      "example": "import { StatCard, Timeline } from 'mosaic-ui-react';\n\n<StatCard label=\"Weekly active builders\" value=\"4,820\" delta=\"+18.4%\" trend=\"up\" sparkline={[28, 35, 48]} />"
     },
     {
       "name": "CodeBlock",
@@ -4223,8 +4223,8 @@
       "guideId": "data-viz",
       "cssSlice": "styles/data.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/data"
+        "mosaic-ui-react",
+        "mosaic-ui-react/data"
       ],
       "cliCommand": "npx mosaic-ui add DataVisualization",
       "props": [
@@ -4250,7 +4250,7 @@
           "required": false
         }
       ],
-      "example": "import { StatCard, Timeline } from '@mosaic/ui';\n\n<StatCard label=\"Weekly active builders\" value=\"4,820\" delta=\"+18.4%\" trend=\"up\" sparkline={[28, 35, 48]} />"
+      "example": "import { StatCard, Timeline } from 'mosaic-ui-react';\n\n<StatCard label=\"Weekly active builders\" value=\"4,820\" delta=\"+18.4%\" trend=\"up\" sparkline={[28, 35, 48]} />"
     },
     {
       "name": "DescriptionList",
@@ -4259,8 +4259,8 @@
       "guideId": "data-viz",
       "cssSlice": "styles/data.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/data"
+        "mosaic-ui-react",
+        "mosaic-ui-react/data"
       ],
       "cliCommand": "npx mosaic-ui add DataVisualization",
       "props": [
@@ -4281,7 +4281,7 @@
           "required": false
         }
       ],
-      "example": "import { StatCard, Timeline } from '@mosaic/ui';\n\n<StatCard label=\"Weekly active builders\" value=\"4,820\" delta=\"+18.4%\" trend=\"up\" sparkline={[28, 35, 48]} />"
+      "example": "import { StatCard, Timeline } from 'mosaic-ui-react';\n\n<StatCard label=\"Weekly active builders\" value=\"4,820\" delta=\"+18.4%\" trend=\"up\" sparkline={[28, 35, 48]} />"
     },
     {
       "name": "Timeline",
@@ -4290,8 +4290,8 @@
       "guideId": "data-viz",
       "cssSlice": "styles/data.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/data"
+        "mosaic-ui-react",
+        "mosaic-ui-react/data"
       ],
       "cliCommand": "npx mosaic-ui add DataVisualization",
       "props": [
@@ -4312,7 +4312,7 @@
           "required": false
         }
       ],
-      "example": "import { StatCard, Timeline } from '@mosaic/ui';\n\n<StatCard label=\"Weekly active builders\" value=\"4,820\" delta=\"+18.4%\" trend=\"up\" sparkline={[28, 35, 48]} />"
+      "example": "import { StatCard, Timeline } from 'mosaic-ui-react';\n\n<StatCard label=\"Weekly active builders\" value=\"4,820\" delta=\"+18.4%\" trend=\"up\" sparkline={[28, 35, 48]} />"
     },
     {
       "name": "StatCard",
@@ -4320,8 +4320,8 @@
       "sourcePath": "src/components/ui/StatCard.tsx",
       "cssSlice": "styles/data.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/data"
+        "mosaic-ui-react",
+        "mosaic-ui-react/data"
       ],
       "cliCommand": "npx mosaic-ui add StatCard",
       "supportsRef": true,
@@ -4372,8 +4372,8 @@
       "guideId": "layout-typography",
       "cssSlice": "styles/layout.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/layout"
+        "mosaic-ui-react",
+        "mosaic-ui-react/layout"
       ],
       "cliCommand": "npx mosaic-ui add Layout",
       "props": [
@@ -4400,7 +4400,7 @@
           "required": false
         }
       ],
-      "example": "import { Stack, Grid, Divider, EmptyState, Heading, Kbd, Blockquote } from '@mosaic/ui';\n\n<Stack gap={16}>\n  <Heading level={2}>Workspace specification</Heading>\n  <Divider label=\"Summary\" />\n  <EmptyState title=\"No archived tokens\" />\n</Stack>"
+      "example": "import { Stack, Grid, Divider, EmptyState, Heading, Kbd, Blockquote } from 'mosaic-ui-react';\n\n<Stack gap={16}>\n  <Heading level={2}>Workspace specification</Heading>\n  <Divider label=\"Summary\" />\n  <EmptyState title=\"No archived tokens\" />\n</Stack>"
     },
     {
       "name": "EmptyState",
@@ -4409,8 +4409,8 @@
       "guideId": "layout-typography",
       "cssSlice": "styles/layout.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/layout"
+        "mosaic-ui-react",
+        "mosaic-ui-react/layout"
       ],
       "cliCommand": "npx mosaic-ui add Layout",
       "props": [
@@ -4446,7 +4446,7 @@
           "required": false
         }
       ],
-      "example": "import { Stack, Grid, Divider, EmptyState, Heading, Kbd, Blockquote } from '@mosaic/ui';\n\n<Stack gap={16}>\n  <Heading level={2}>Workspace specification</Heading>\n  <Divider label=\"Summary\" />\n  <EmptyState title=\"No archived tokens\" />\n</Stack>"
+      "example": "import { Stack, Grid, Divider, EmptyState, Heading, Kbd, Blockquote } from 'mosaic-ui-react';\n\n<Stack gap={16}>\n  <Heading level={2}>Workspace specification</Heading>\n  <Divider label=\"Summary\" />\n  <EmptyState title=\"No archived tokens\" />\n</Stack>"
     },
     {
       "name": "Grid",
@@ -4455,8 +4455,8 @@
       "guideId": "layout-typography",
       "cssSlice": "styles/layout.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/layout"
+        "mosaic-ui-react",
+        "mosaic-ui-react/layout"
       ],
       "cliCommand": "npx mosaic-ui add Layout",
       "supportsRef": true,
@@ -4495,7 +4495,7 @@
           "required": false
         }
       ],
-      "example": "import { Stack, Grid, Divider, EmptyState, Heading, Kbd, Blockquote } from '@mosaic/ui';\n\n<Stack gap={16}>\n  <Heading level={2}>Workspace specification</Heading>\n  <Divider label=\"Summary\" />\n  <EmptyState title=\"No archived tokens\" />\n</Stack>"
+      "example": "import { Stack, Grid, Divider, EmptyState, Heading, Kbd, Blockquote } from 'mosaic-ui-react';\n\n<Stack gap={16}>\n  <Heading level={2}>Workspace specification</Heading>\n  <Divider label=\"Summary\" />\n  <EmptyState title=\"No archived tokens\" />\n</Stack>"
     },
     {
       "name": "ScrollArea",
@@ -4504,8 +4504,8 @@
       "guideId": "layout-typography",
       "cssSlice": "styles/layout.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/layout"
+        "mosaic-ui-react",
+        "mosaic-ui-react/layout"
       ],
       "cliCommand": "npx mosaic-ui add Layout",
       "props": [
@@ -4532,7 +4532,7 @@
           "required": false
         }
       ],
-      "example": "import { Stack, Grid, Divider, EmptyState, Heading, Kbd, Blockquote } from '@mosaic/ui';\n\n<Stack gap={16}>\n  <Heading level={2}>Workspace specification</Heading>\n  <Divider label=\"Summary\" />\n  <EmptyState title=\"No archived tokens\" />\n</Stack>"
+      "example": "import { Stack, Grid, Divider, EmptyState, Heading, Kbd, Blockquote } from 'mosaic-ui-react';\n\n<Stack gap={16}>\n  <Heading level={2}>Workspace specification</Heading>\n  <Divider label=\"Summary\" />\n  <EmptyState title=\"No archived tokens\" />\n</Stack>"
     },
     {
       "name": "Stack",
@@ -4541,8 +4541,8 @@
       "guideId": "layout-typography",
       "cssSlice": "styles/layout.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/layout"
+        "mosaic-ui-react",
+        "mosaic-ui-react/layout"
       ],
       "cliCommand": "npx mosaic-ui add Layout",
       "supportsRef": true,
@@ -4595,7 +4595,7 @@
           "required": false
         }
       ],
-      "example": "import { Stack, Grid, Divider, EmptyState, Heading, Kbd, Blockquote } from '@mosaic/ui';\n\n<Stack gap={16}>\n  <Heading level={2}>Workspace specification</Heading>\n  <Divider label=\"Summary\" />\n  <EmptyState title=\"No archived tokens\" />\n</Stack>"
+      "example": "import { Stack, Grid, Divider, EmptyState, Heading, Kbd, Blockquote } from 'mosaic-ui-react';\n\n<Stack gap={16}>\n  <Heading level={2}>Workspace specification</Heading>\n  <Divider label=\"Summary\" />\n  <EmptyState title=\"No archived tokens\" />\n</Stack>"
     },
     {
       "name": "Blockquote",
@@ -4604,8 +4604,8 @@
       "guideId": "layout-typography",
       "cssSlice": "styles/layout.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/layout"
+        "mosaic-ui-react",
+        "mosaic-ui-react/layout"
       ],
       "cliCommand": "npx mosaic-ui add Typography",
       "props": [
@@ -4631,7 +4631,7 @@
           "required": false
         }
       ],
-      "example": "import { Stack, Grid, Divider, EmptyState, Heading, Kbd, Blockquote } from '@mosaic/ui';\n\n<Stack gap={16}>\n  <Heading level={2}>Workspace specification</Heading>\n  <Divider label=\"Summary\" />\n  <EmptyState title=\"No archived tokens\" />\n</Stack>"
+      "example": "import { Stack, Grid, Divider, EmptyState, Heading, Kbd, Blockquote } from 'mosaic-ui-react';\n\n<Stack gap={16}>\n  <Heading level={2}>Workspace specification</Heading>\n  <Divider label=\"Summary\" />\n  <EmptyState title=\"No archived tokens\" />\n</Stack>"
     },
     {
       "name": "Heading",
@@ -4640,8 +4640,8 @@
       "guideId": "layout-typography",
       "cssSlice": "styles/layout.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/layout"
+        "mosaic-ui-react",
+        "mosaic-ui-react/layout"
       ],
       "cliCommand": "npx mosaic-ui add Typography",
       "supportsRef": true,
@@ -4669,7 +4669,7 @@
           "required": false
         }
       ],
-      "example": "import { Stack, Grid, Divider, EmptyState, Heading, Kbd, Blockquote } from '@mosaic/ui';\n\n<Stack gap={16}>\n  <Heading level={2}>Workspace specification</Heading>\n  <Divider label=\"Summary\" />\n  <EmptyState title=\"No archived tokens\" />\n</Stack>"
+      "example": "import { Stack, Grid, Divider, EmptyState, Heading, Kbd, Blockquote } from 'mosaic-ui-react';\n\n<Stack gap={16}>\n  <Heading level={2}>Workspace specification</Heading>\n  <Divider label=\"Summary\" />\n  <EmptyState title=\"No archived tokens\" />\n</Stack>"
     },
     {
       "name": "Kbd",
@@ -4678,8 +4678,8 @@
       "guideId": "layout-typography",
       "cssSlice": "styles/layout.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/layout"
+        "mosaic-ui-react",
+        "mosaic-ui-react/layout"
       ],
       "cliCommand": "npx mosaic-ui add Typography",
       "props": [
@@ -4700,7 +4700,7 @@
           "required": false
         }
       ],
-      "example": "import { Stack, Grid, Divider, EmptyState, Heading, Kbd, Blockquote } from '@mosaic/ui';\n\n<Stack gap={16}>\n  <Heading level={2}>Workspace specification</Heading>\n  <Divider label=\"Summary\" />\n  <EmptyState title=\"No archived tokens\" />\n</Stack>"
+      "example": "import { Stack, Grid, Divider, EmptyState, Heading, Kbd, Blockquote } from 'mosaic-ui-react';\n\n<Stack gap={16}>\n  <Heading level={2}>Workspace specification</Heading>\n  <Divider label=\"Summary\" />\n  <EmptyState title=\"No archived tokens\" />\n</Stack>"
     },
     {
       "name": "Text",
@@ -4709,8 +4709,8 @@
       "guideId": "layout-typography",
       "cssSlice": "styles/layout.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/layout"
+        "mosaic-ui-react",
+        "mosaic-ui-react/layout"
       ],
       "cliCommand": "npx mosaic-ui add Typography",
       "supportsRef": true,
@@ -4750,7 +4750,7 @@
           "required": false
         }
       ],
-      "example": "import { Stack, Grid, Divider, EmptyState, Heading, Kbd, Blockquote } from '@mosaic/ui';\n\n<Stack gap={16}>\n  <Heading level={2}>Workspace specification</Heading>\n  <Divider label=\"Summary\" />\n  <EmptyState title=\"No archived tokens\" />\n</Stack>"
+      "example": "import { Stack, Grid, Divider, EmptyState, Heading, Kbd, Blockquote } from 'mosaic-ui-react';\n\n<Stack gap={16}>\n  <Heading level={2}>Workspace specification</Heading>\n  <Divider label=\"Summary\" />\n  <EmptyState title=\"No archived tokens\" />\n</Stack>"
     },
     {
       "name": "DiffViewer",
@@ -4759,8 +4759,8 @@
       "guideId": "productivity-ai",
       "cssSlice": "styles/productivity.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/agent"
+        "mosaic-ui-react",
+        "mosaic-ui-react/agent"
       ],
       "cliCommand": "npx mosaic-ui add Productivity",
       "props": [
@@ -4803,7 +4803,7 @@
           "required": false
         }
       ],
-      "example": "import { FilterBuilder, ToolCallCard, StreamingMessage, DiffViewer, PromptComposer } from '@mosaic/ui';\n\n<ToolCallCard toolName=\"run_a11y_audit\" status=\"queued\" requiresApproval onApprove={approve} />\n<StreamingMessage role=\"assistant\" reasoning=\"...\" content=\"...\" />"
+      "example": "import { FilterBuilder, ToolCallCard, StreamingMessage, DiffViewer, PromptComposer } from 'mosaic-ui-react';\n\n<ToolCallCard toolName=\"run_a11y_audit\" status=\"queued\" requiresApproval onApprove={approve} />\n<StreamingMessage role=\"assistant\" reasoning=\"...\" content=\"...\" />"
     },
     {
       "name": "FilterBuilder",
@@ -4812,8 +4812,8 @@
       "guideId": "productivity-ai",
       "cssSlice": "styles/productivity.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/agent"
+        "mosaic-ui-react",
+        "mosaic-ui-react/agent"
       ],
       "cliCommand": "npx mosaic-ui add Productivity",
       "props": [
@@ -4846,7 +4846,7 @@
           "required": false
         }
       ],
-      "example": "import { FilterBuilder, ToolCallCard, StreamingMessage, DiffViewer, PromptComposer } from '@mosaic/ui';\n\n<ToolCallCard toolName=\"run_a11y_audit\" status=\"queued\" requiresApproval onApprove={approve} />\n<StreamingMessage role=\"assistant\" reasoning=\"...\" content=\"...\" />"
+      "example": "import { FilterBuilder, ToolCallCard, StreamingMessage, DiffViewer, PromptComposer } from 'mosaic-ui-react';\n\n<ToolCallCard toolName=\"run_a11y_audit\" status=\"queued\" requiresApproval onApprove={approve} />\n<StreamingMessage role=\"assistant\" reasoning=\"...\" content=\"...\" />"
     },
     {
       "name": "PromptComposer",
@@ -4855,8 +4855,8 @@
       "guideId": "productivity-ai",
       "cssSlice": "styles/productivity.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/agent"
+        "mosaic-ui-react",
+        "mosaic-ui-react/agent"
       ],
       "cliCommand": "npx mosaic-ui add Productivity",
       "props": [
@@ -4911,7 +4911,7 @@
           "required": false
         }
       ],
-      "example": "import { FilterBuilder, ToolCallCard, StreamingMessage, DiffViewer, PromptComposer } from '@mosaic/ui';\n\n<ToolCallCard toolName=\"run_a11y_audit\" status=\"queued\" requiresApproval onApprove={approve} />\n<StreamingMessage role=\"assistant\" reasoning=\"...\" content=\"...\" />"
+      "example": "import { FilterBuilder, ToolCallCard, StreamingMessage, DiffViewer, PromptComposer } from 'mosaic-ui-react';\n\n<ToolCallCard toolName=\"run_a11y_audit\" status=\"queued\" requiresApproval onApprove={approve} />\n<StreamingMessage role=\"assistant\" reasoning=\"...\" content=\"...\" />"
     },
     {
       "name": "StreamingMessage",
@@ -4920,8 +4920,8 @@
       "guideId": "productivity-ai",
       "cssSlice": "styles/productivity.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/agent"
+        "mosaic-ui-react",
+        "mosaic-ui-react/agent"
       ],
       "cliCommand": "npx mosaic-ui add AgentUI",
       "supportsRef": true,
@@ -4972,7 +4972,7 @@
           "required": false
         }
       ],
-      "example": "import { FilterBuilder, ToolCallCard, StreamingMessage, DiffViewer, PromptComposer } from '@mosaic/ui';\n\n<ToolCallCard toolName=\"run_a11y_audit\" status=\"queued\" requiresApproval onApprove={approve} />\n<StreamingMessage role=\"assistant\" reasoning=\"...\" content=\"...\" />"
+      "example": "import { FilterBuilder, ToolCallCard, StreamingMessage, DiffViewer, PromptComposer } from 'mosaic-ui-react';\n\n<ToolCallCard toolName=\"run_a11y_audit\" status=\"queued\" requiresApproval onApprove={approve} />\n<StreamingMessage role=\"assistant\" reasoning=\"...\" content=\"...\" />"
     },
     {
       "name": "ToolCallCard",
@@ -4981,8 +4981,8 @@
       "guideId": "productivity-ai",
       "cssSlice": "styles/productivity.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/agent"
+        "mosaic-ui-react",
+        "mosaic-ui-react/agent"
       ],
       "cliCommand": "npx mosaic-ui add AgentUI",
       "description": "Execution card for agent tool invocations with optional human-in-the-loop approval.\nEN: Displays tool status, elapsed time, input payload, output, and Approve/Reject actions.\nVI: Thẻ hiển thị lượt gọi tool của Agent kèm trạng thái, thời gian, input/output và nút Duyệt/Từ chối.",
@@ -5040,7 +5040,7 @@
           "required": false
         }
       ],
-      "example": "import { FilterBuilder, ToolCallCard, StreamingMessage, DiffViewer, PromptComposer } from '@mosaic/ui';\n\n<ToolCallCard toolName=\"run_a11y_audit\" status=\"queued\" requiresApproval onApprove={approve} />\n<StreamingMessage role=\"assistant\" reasoning=\"...\" content=\"...\" />"
+      "example": "import { FilterBuilder, ToolCallCard, StreamingMessage, DiffViewer, PromptComposer } from 'mosaic-ui-react';\n\n<ToolCallCard toolName=\"run_a11y_audit\" status=\"queued\" requiresApproval onApprove={approve} />\n<StreamingMessage role=\"assistant\" reasoning=\"...\" content=\"...\" />"
     },
     {
       "name": "Field",
@@ -5049,8 +5049,8 @@
       "guideId": "form",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/inputs"
+        "mosaic-ui-react",
+        "mosaic-ui-react/inputs"
       ],
       "cliCommand": "npx mosaic-ui add Form",
       "description": "Accessible form field wrapper that automatically wires `id`, `aria-describedby`,\n`aria-invalid`, and `aria-required` onto a single child control (works cleanly with\nReact Hook Form, Zod, and React 19 `useActionState`).",
@@ -5112,8 +5112,8 @@
       "guideId": "form",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/inputs"
+        "mosaic-ui-react",
+        "mosaic-ui-react/inputs"
       ],
       "cliCommand": "npx mosaic-ui add Form",
       "supportsRef": true,
@@ -5146,8 +5146,8 @@
       "guideId": "form",
       "cssSlice": "styles/inputs.css",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/inputs"
+        "mosaic-ui-react",
+        "mosaic-ui-react/inputs"
       ],
       "cliCommand": "npx mosaic-ui add Form",
       "supportsRef": true,
@@ -5174,8 +5174,8 @@
       "kind": "component",
       "sourcePath": "src/components/ui/core/Portal.tsx",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/overlays"
+        "mosaic-ui-react",
+        "mosaic-ui-react/overlays"
       ],
       "cliCommand": "npx mosaic-ui add Portal",
       "props": [
@@ -5191,9 +5191,9 @@
       "kind": "component",
       "sourcePath": "src/components/ui/core/Slot.tsx",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/button",
-        "@mosaic/ui/actions"
+        "mosaic-ui-react",
+        "mosaic-ui-react/button",
+        "mosaic-ui-react/actions"
       ],
       "cliCommand": "npx mosaic-ui add Slot",
       "supportsRef": true,
@@ -5214,7 +5214,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/core/i18n.tsx",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "cliCommand": "npx mosaic-ui add i18n"
     },
@@ -5223,7 +5223,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/core/i18n.tsx",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "cliCommand": "npx mosaic-ui add i18n"
     },
@@ -5232,10 +5232,10 @@
       "kind": "component",
       "sourcePath": "src/components/ui/core/i18n.tsx",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "cliCommand": "npx mosaic-ui add i18n",
-      "description": "Provides localized built-in UI and ARIA strings for all",
+      "description": "Provides localized built-in UI and ARIA strings for all mosaic-ui-react primitives.\nEN: Defaults to English (`en`) when omitted; supports built-in Vietnamese (`vi`) and custom partial overrides.\nVI: Cung cấp nhãn giao diện và nhãn trợ năng ARIA đa ngôn ngữ cho toàn bộ component (`en`, `vi` hoặc ghi đè tùy chỉnh).",
       "props": [
         {
           "name": "locale",
@@ -5260,7 +5260,7 @@
       "kind": "hook",
       "sourcePath": "src/components/ui/core/i18n.tsx",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "cliCommand": "npx mosaic-ui add i18n"
     },
@@ -5269,7 +5269,7 @@
       "kind": "hook",
       "sourcePath": "src/components/ui/core/useControllableState.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ]
     },
     {
@@ -5277,8 +5277,8 @@
       "kind": "hook",
       "sourcePath": "src/components/ui/core/useFormReset.ts",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/inputs"
+        "mosaic-ui-react",
+        "mosaic-ui-react/inputs"
       ],
       "description": "Listens for native HTML `<form>` `reset` events on the nearest ancestor form\nso custom controlled/uncontrolled inputs restore their initial default value."
     },
@@ -5287,7 +5287,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/core/overlayStack.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ]
     },
     {
@@ -5295,8 +5295,8 @@
       "kind": "hook",
       "sourcePath": "src/components/ui/core/overlayStack.ts",
       "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/overlays"
+        "mosaic-ui-react",
+        "mosaic-ui-react/overlays"
       ]
     },
     {
@@ -5304,7 +5304,7 @@
       "kind": "hook",
       "sourcePath": "src/components/ui/primitives/useDialog.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "description": "Headless dialog/modal behavior hook (zero styling).\nManages presence lifecycle, LIFO Escape dismissal, Tab focus trap, body scroll lock,\nref-counted background `inert` isolation, and WCAG ARIA attributes."
     },
@@ -5313,7 +5313,7 @@
       "kind": "hook",
       "sourcePath": "src/components/ui/primitives/useListbox.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "description": "Headless WAI-ARIA Listbox state machine with IME composition safety,\noptional typeahead, and cumulative-offset virtualization (including grouped headers)."
     },
@@ -5322,7 +5322,7 @@
       "kind": "hook",
       "sourcePath": "src/components/ui/primitives/useSlider.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "description": "Headless slider behavior hook with RTL pointer geometry, keyboard inversion,\nnative form reset, and WAI-ARIA slider semantics."
     },
@@ -5331,7 +5331,7 @@
       "kind": "hook",
       "sourcePath": "src/components/ui/core/hooks.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ]
     },
     {
@@ -5339,7 +5339,7 @@
       "kind": "hook",
       "sourcePath": "src/components/ui/core/hooks.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ]
     },
     {
@@ -5347,7 +5347,7 @@
       "kind": "hook",
       "sourcePath": "src/components/ui/core/hooks.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ]
     },
     {
@@ -5355,7 +5355,7 @@
       "kind": "hook",
       "sourcePath": "src/components/ui/core/hooks.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ]
     },
     {
@@ -5363,7 +5363,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/adapters.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ]
     },
     {
@@ -5372,7 +5372,7 @@
       "sourcePath": "src/components/ui/protocol/McpAppHost.tsx",
       "guideId": "protocol",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "cliCommand": "npx mosaic-ui add McpAppHost",
       "description": "Sandboxed MCP App host container emitting `mosaic:ready` handshake on mount,\nsubscribing to `mosaic:render` / `mosaic:theme` messages, and forwarding\nstructured `mosaic:action` events to iframe parents or VS Code webviews.",
@@ -5469,7 +5469,7 @@
       "sourcePath": "src/components/ui/protocol/core.tsx",
       "guideId": "protocol",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "cliCommand": "npx mosaic-ui add core",
       "description": "Lightweight Core Protocol Renderer (16 foundational primitives: Layout, Typography, Actions,\nFeedback, StatCard) without heavy DataTable/Form/Agent chunks.",
@@ -5545,10 +5545,10 @@
       "sourcePath": "src/components/ui/protocol/MosaicRenderer.tsx",
       "guideId": "protocol",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "cliCommand": "npx mosaic-ui add MosaicRenderer",
-      "description": "Full-featured Generative UI Protocol Renderer assembling core, data, form, and agent plugins.\nFor ultra-light bundles (< 16 KB gzip), import `MosaicCoreRenderer` from `@mosaic/ui/protocol/core`.",
+      "description": "Full-featured Generative UI Protocol Renderer assembling core, data, form, and agent plugins.\nFor ultra-light bundles (< 16 KB gzip), import `MosaicCoreRenderer` from `mosaic-ui-react/protocol/core`.",
       "props": [
         {
           "name": "node",
@@ -5620,7 +5620,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/schema.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ]
     },
     {
@@ -5628,7 +5628,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/specs.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ]
     },
     {
@@ -5636,16 +5636,16 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/a2ui.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
-      "description": "Translates A2UI declarative wire messages (`updateComponents`, `updateDataModel`, `deleteSurface`)\ninto `@mosaic/ui/protocol` render and reactive state commands."
+      "description": "Translates A2UI declarative wire messages (`updateComponents`, `updateDataModel`, `deleteSurface`)\ninto `mosaic-ui-react/protocol` render and reactive state commands."
     },
     {
       "name": "agentProtocolPlugin",
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/plugins.tsx",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "cliCommand": "npx mosaic-ui add plugins"
     },
@@ -5654,7 +5654,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/patch.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "description": "Applies atomic RFC-6902 incremental updates (`add`, `remove`, `replace`, `move`, `copy`, `test`)\nusing either JSON Pointer paths (`/children/0/props/status`) or node-ID pointers\n(`@id/tool-1/props/status`) while blocking prototype pollution keys."
     },
@@ -5663,7 +5663,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/patch.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "description": "Applies atomic RFC-6902 JSON Patch operations (`add`, `remove`, `replace`, `move`, `copy`, `test`)\nagainst a pure JSON state dictionary. Throws without mutating the input if any op fails."
     },
@@ -5672,7 +5672,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/llmSchema.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "description": "Compiles a compact, flat discriminated-union JSON Schema (`anyOf`, zero `if/then` or `allOf`)\ntailored for LLM Structured Outputs (OpenAI strict mode, Gemini `responseSchema`, Anthropic tool use).\nSupports `action`, `state`, `$bind` on props/text, `op: 'in'` arrays, and concrete item schemas\nwhile cutting schema size from ~74 KB (~18.5K tokens) down to ~3–6 KB (~1K tokens)."
     },
@@ -5681,7 +5681,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/stream.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "description": "Consumes a Web `ReadableStream<Uint8Array | string>` (e.g. `fetch(url).body`) into a\n`ProtocolSession` with UTF-8 streaming decode and cooperative `AbortSignal` cancellation."
     },
@@ -5691,7 +5691,7 @@
       "sourcePath": "src/components/ui/protocol/core.tsx",
       "guideId": "protocol",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "cliCommand": "npx mosaic-ui add core"
     },
@@ -5700,7 +5700,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/McpAppHostBase.tsx",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "cliCommand": "npx mosaic-ui add McpAppHostBase",
       "description": "Factory creating a tree-shakeable MCP App host bound to either `MosaicRenderer` or `MosaicCoreRenderer`.\nSpeaks MCP Apps SEP-1865 (`ui/initialize` -> `ui/notifications/initialized`, `tool-input`/`tool-input-partial`,\n`tool-cancelled`, `resource-teardown`, `size-changed`, `hostContext.styles.variables` CSS token bridge,\nbidirectional `tools/call`), AG-UI (`STATE_SNAPSHOT`, atomic 6-op `STATE_DELTA`), A2UI (`updateComponents`,\n`updateDataModel`), and native `mosaic:*` envelopes."
@@ -5711,17 +5711,17 @@
       "sourcePath": "src/components/ui/protocol/core.tsx",
       "guideId": "protocol",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "cliCommand": "npx mosaic-ui add core",
-      "description": "Creates a sandboxed `@mosaic/ui/protocol` renderer from composable component plugins\nso apps can either load `@mosaic/ui/protocol/core` (< 16 KB gzip) or assemble optional plugins."
+      "description": "Creates a sandboxed `mosaic-ui-react/protocol` renderer from composable component plugins\nso apps can either load `mosaic-ui-react/protocol/core` (< 16 KB gzip) or assemble optional plugins."
     },
     {
       "name": "createProtocolSession",
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/stream.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "description": "Pure zero-React stateful protocol session that ingests AG-UI SSE (`STATE_SNAPSHOT`, `STATE_DELTA`),\nA2UI NDJSON (`updateComponents`, `updateDataModel`), SEP-1865, and `mosaic:*` events into a\nreferentially stable snapshot (safe for `useSyncExternalStore`) + `ProtocolStateStore`."
     },
@@ -5730,16 +5730,16 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/store.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
-      "description": "Pure zero-React reactive state store for `@mosaic/ui/protocol/engine`.\nKeeps interactive user state cleanly decoupled from UI AST patches while supporting\nfull-replacement AG-UI `STATE_SNAPSHOT` and atomic RFC-6902 `STATE_DELTA`."
+      "description": "Pure zero-React reactive state store for `mosaic-ui-react/protocol/engine`.\nKeeps interactive user state cleanly decoupled from UI AST patches while supporting\nfull-replacement AG-UI `STATE_SNAPSHOT` and atomic RFC-6902 `STATE_DELTA`."
     },
     {
       "name": "dataProtocolPlugin",
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/plugins.tsx",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "cliCommand": "npx mosaic-ui add plugins"
     },
@@ -5748,7 +5748,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/patch.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ]
     },
     {
@@ -5756,7 +5756,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/expressions.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ]
     },
     {
@@ -5764,7 +5764,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/plugins.tsx",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "cliCommand": "npx mosaic-ui add plugins"
     },
@@ -5773,7 +5773,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/adapters.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ]
     },
     {
@@ -5781,7 +5781,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/adapters.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ]
     },
     {
@@ -5789,7 +5789,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/adapters.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ]
     },
     {
@@ -5797,7 +5797,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/adapters.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ]
     },
     {
@@ -5805,7 +5805,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/adapters.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ]
     },
     {
@@ -5813,7 +5813,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/expressions.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ]
     },
     {
@@ -5821,7 +5821,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/schema.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ]
     },
     {
@@ -5829,7 +5829,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/schema.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "description": "Guards against catastrophic backtracking (ReDoS) from untrusted JSON `pattern` rules\nby rejecting nested quantifiers, backreferences, lookbehinds, and oversized regexes."
     },
@@ -5838,16 +5838,16 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/adapters.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
-      "description": "Maps sanitized SEP-1865 `hostContext.styles.variables` onto `@mosaic/ui` CSS custom properties\nso embedded MCP Apps inherit host surface, typography, border, and accent tokens automatically."
+      "description": "Maps sanitized SEP-1865 `hostContext.styles.variables` onto `mosaic-ui-react` CSS custom properties\nso embedded MCP Apps inherit host surface, typography, border, and accent tokens automatically."
     },
     {
       "name": "normalizeBridgeMessage",
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/adapters.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "description": "Translates inbound host bridge messages across native `mosaic:*` envelopes,\nMCP Apps JSON-RPC 2.0 SEP-1865 (`ui/initialize` result, `ui/notifications/host-context-changed`,\n`ui/notifications/tool-input`, `ui/notifications/tool-input-partial`, `ui/notifications/tool-result`,\n`ui/notifications/tool-cancelled`, `ui/resource-teardown`), AG-UI (`STATE_SNAPSHOT`, `STATE_DELTA`),\nand A2UI (`updateComponents`, `updateDataModel`, `deleteSurface`) into unified commands."
     },
@@ -5856,7 +5856,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/stream.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "description": "Parses incremental Server-Sent Events (`data: {...}\\n\\n`) or newline-delimited JSON (NDJSON)\nchunks from AG-UI, A2UI, or LLM streaming endpoints without losing split UTF-8 frames."
     },
@@ -5865,7 +5865,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/schema.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "description": "Deterministically parses partial/incomplete JSON emitted mid-stream by LLMs\nby balancing unclosed strings, objects, and arrays without throwing SyntaxError."
     },
@@ -5874,7 +5874,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/schema.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "description": "Re-validates and sanitizes runtime-resolved `$bind` prop values against all security\nand schema rules (`href`/`url`/`citations`/`pattern`/enums/types/poison keys) so dynamic\nstate cannot bypass static protocol validation."
     },
@@ -5883,7 +5883,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/expressions.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ]
     },
     {
@@ -5891,7 +5891,7 @@
       "kind": "hook",
       "sourcePath": "src/components/ui/protocol/McpAppHostBase.tsx",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "cliCommand": "npx mosaic-ui add McpAppHostBase"
     },
@@ -5900,7 +5900,7 @@
       "kind": "hook",
       "sourcePath": "src/components/ui/protocol/McpAppHostBase.tsx",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "cliCommand": "npx mosaic-ui add McpAppHostBase",
       "description": "React hook subscribing cleanly to a `createProtocolSession()` instance via `useSyncExternalStore`."
@@ -5910,7 +5910,7 @@
       "kind": "utility",
       "sourcePath": "src/components/ui/protocol/schema.ts",
       "imports": [
-        "@mosaic/ui"
+        "mosaic-ui-react"
       ],
       "description": "Validates and sanitizes an untrusted LLM/Agent JSON UI tree against the allowlisted\nMosaic protocol catalog, blocking prototype pollution, XSS URLs, inline JS handlers,\nand excessive depth/node budgets."
     }
@@ -5920,7 +5920,7 @@
       "id": "button",
       "sourcePath": "src/components/ui/Button.tsx",
       "previewImage": "docs/previews/button.png",
-      "example": "import { Button, IconButton, ButtonGroup } from '@mosaic/ui';\n\n<Button variant=\"primary\" size=\"md\">\n  Publish release\n</Button>\n<IconButton aria-label=\"Open settings\" size=\"md\" icon={<Settings size={16} />} />",
+      "example": "import { Button, IconButton, ButtonGroup } from 'mosaic-ui-react';\n\n<Button variant=\"primary\" size=\"md\">\n  Publish release\n</Button>\n<IconButton aria-label=\"Open settings\" size=\"md\" icon={<Settings size={16} />} />",
       "en": {
         "summary": "Complete button family covering primary, secondary, outline, ghost, destructive, link, icon, toggle, and split triggers.",
         "whenToUse": "Use primary for the single main action of a view, secondary/outline for supporting actions, ToggleButton for stateful toggles, and SplitButton when one primary action has secondary variants.",
@@ -5938,7 +5938,7 @@
       "id": "segmented-tabs",
       "sourcePath": "src/components/ui/SegmentedControl.tsx, Tabs.tsx",
       "previewImage": "docs/previews/segmented-tabs.png",
-      "example": "import { SegmentedControl, Tabs } from '@mosaic/ui';\n\n<SegmentedControl\n  ariaLabel=\"Reporting interval\"\n  value=\"{period}\"\n  onChange={setPeriod}\n  options={options}\n/>",
+      "example": "import { SegmentedControl, Tabs } from 'mosaic-ui-react';\n\n<SegmentedControl\n  ariaLabel=\"Reporting interval\"\n  value=\"{period}\"\n  onChange={setPeriod}\n  options={options}\n/>",
       "en": {
         "summary": "Connected option switchers and tab panels driven by GPU-composited sliding indicators.",
         "whenToUse": "Use SegmentedControl for switching between 2-5 short view modes or filters; use Tabs when each selection swaps a distinct content panel.",
@@ -5956,7 +5956,7 @@
       "id": "dropdown-menu",
       "sourcePath": "src/components/ui/DropdownMenu.tsx",
       "previewImage": "docs/previews/dropdown-menu.png",
-      "example": "import { DropdownMenu, Button } from '@mosaic/ui';\n\n<DropdownMenu\n  align=\"{align}\"\n  trigger={(props) => <Button {...props}>Release actions</Button>}\n  items={items}\n/>",
+      "example": "import { DropdownMenu, Button } from 'mosaic-ui-react';\n\n<DropdownMenu\n  align=\"{align}\"\n  trigger={(props) => <Button {...props}>Release actions</Button>}\n  items={items}\n/>",
       "en": {
         "summary": "Portal-mounted action menu supporting icons, keyboard shortcut hints, separators, and destructive items.",
         "whenToUse": "Use when an action button or row needs 3+ contextual commands without cluttering the toolbar.",
@@ -5974,7 +5974,7 @@
       "id": "text-field",
       "sourcePath": "src/components/ui/TextField.tsx",
       "previewImage": "docs/previews/text-field.png",
-      "example": "import { TextField, Textarea, NumberField } from '@mosaic/ui';\n\n<TextField\n  label=\"Branch name\"\n  value={value}\n  onChange={(e) => setValue(e.target.value)}\n  clearable\n/>\n<NumberField label=\"Max retry attempts\" value={{retries}} min={0} max={10} />",
+      "example": "import { TextField, Textarea, NumberField } from 'mosaic-ui-react';\n\n<TextField\n  label=\"Branch name\"\n  value={value}\n  onChange={(e) => setValue(e.target.value)}\n  clearable\n/>\n<NumberField label=\"Max retry attempts\" value={{retries}} min={0} max={10} />",
       "en": {
         "summary": "Text, auto-resizing Textarea, and bounded NumberField inputs with validation and password reveal.",
         "whenToUse": "Use TextField for single-line text/passwords/search, Textarea for multi-line prose, and NumberField for constrained numeric settings.",
@@ -5992,7 +5992,7 @@
       "id": "select",
       "sourcePath": "src/components/ui/Select.tsx",
       "previewImage": "docs/previews/select.png",
-      "example": "import { Select } from '@mosaic/ui';\n\n<Select\n  label=\"Primary deployment region\"\n  value=\"{region}\"\n  onChange={setRegion}\n  options={regions}\n/>",
+      "example": "import { Select } from 'mosaic-ui-react';\n\n<Select\n  label=\"Primary deployment region\"\n  value=\"{region}\"\n  onChange={setRegion}\n  options={regions}\n/>",
       "en": {
         "summary": "Portal-mounted single-select listbox with grouped options, inline search, and typeahead.",
         "whenToUse": "Use for picking one option from 5+ choices or grouped lists without consuming vertical form space.",
@@ -6010,7 +6010,7 @@
       "id": "selection-controls",
       "sourcePath": "src/components/ui/SelectionControls.tsx",
       "previewImage": "docs/previews/selection-controls.png",
-      "example": "import { Switch, Checkbox, RadioGroup } from '@mosaic/ui';\n\n<Switch label=\"Save draft automatically\" checked={{autoSave}} onChange={setAutoSave} />\n<RadioGroup name=\"digest\" ariaLabel=\"Digest cadence\" value=\"{cadence}\" onChange={setCadence} options={options} />",
+      "example": "import { Switch, Checkbox, RadioGroup } from 'mosaic-ui-react';\n\n<Switch label=\"Save draft automatically\" checked={{autoSave}} onChange={setAutoSave} />\n<RadioGroup name=\"digest\" ariaLabel=\"Digest cadence\" value=\"{cadence}\" onChange={setCadence} options={options} />",
       "en": {
         "summary": "Switch toggles, tri-state indeterminate Checkboxes, and descriptive RadioGroups.",
         "whenToUse": "Use Switch for immediate system preferences, Checkbox for multi-select or parent/child trees, and RadioGroup for mutually exclusive options.",
@@ -6028,7 +6028,7 @@
       "id": "slider",
       "sourcePath": "src/components/ui/Slider.tsx",
       "previewImage": "docs/previews/slider.png",
-      "example": "import { Slider } from '@mosaic/ui';\n\n<Slider\n  label=\"Worker pool allocation\"\n  value={{concurrency}}\n  onChange={setConcurrency}\n  min={0}\n  max={100}\n  step={5}\n  unit=\"%\"\n/>",
+      "example": "import { Slider } from 'mosaic-ui-react';\n\n<Slider\n  label=\"Worker pool allocation\"\n  value={{concurrency}}\n  onChange={setConcurrency}\n  min={0}\n  max={100}\n  step={5}\n  unit=\"%\"\n/>",
       "en": {
         "summary": "Accessible range slider with pointer capture, floating value pill, and keyboard step acceleration.",
         "whenToUse": "Use for tuning relative percentages, quotas, or continuous numeric values where approximate scrubbing helps.",
@@ -6046,7 +6046,7 @@
       "id": "dialog",
       "sourcePath": "src/components/ui/Dialog.tsx",
       "previewImage": "docs/previews/dialog.png",
-      "example": "import { Dialog, Button } from '@mosaic/ui';\n\n<Dialog\n  open={open}\n  variant=\"primary\"\n  title=\"Component tokens\"\n  onClose={() => setOpen(false)}\n>\n  ...\n</Dialog>",
+      "example": "import { Dialog, Button } from 'mosaic-ui-react';\n\n<Dialog\n  open={open}\n  variant=\"primary\"\n  title=\"Component tokens\"\n  onClose={() => setOpen(false)}\n>\n  ...\n</Dialog>",
       "en": {
         "summary": "Portal-mounted Modal and Drawer with focus trap, body scroll lock, and smooth enter/exit transitions.",
         "whenToUse": "Use Modal for focused confirmations/short forms; use Drawer for inspecting details or editing settings alongside page context.",
@@ -6064,7 +6064,7 @@
       "id": "command-palette",
       "sourcePath": "src/components/ui/CommandPalette.tsx",
       "previewImage": "docs/previews/command-palette.png",
-      "example": "import { CommandPalette } from '@mosaic/ui';\n\n<CommandPalette\n  open={open}\n  onClose={() => setOpen(false)}\n  commands={commands}\n/>",
+      "example": "import { CommandPalette } from 'mosaic-ui-react';\n\n<CommandPalette\n  open={open}\n  onClose={() => setOpen(false)}\n  commands={commands}\n/>",
       "en": {
         "summary": "Global Ctrl/Cmd+K command launcher with grouped actions, live filtering, and keyboard execution.",
         "whenToUse": "Use in productivity apps, dashboards, and docs so power users can jump anywhere without touching the mouse.",
@@ -6082,7 +6082,7 @@
       "id": "overlay",
       "sourcePath": "src/components/ui/Overlay.tsx",
       "previewImage": "docs/previews/overlay.png",
-      "example": "import { Tooltip, Popover, Button } from '@mosaic/ui';\n\n<Tooltip content=\"Opens keyboard shortcut reference\">\n  <Button variant=\"secondary\">Hover or focus</Button>\n</Tooltip>",
+      "example": "import { Tooltip, Popover, Button } from 'mosaic-ui-react';\n\n<Tooltip content=\"Opens keyboard shortcut reference\">\n  <Button variant=\"secondary\">Hover or focus</Button>\n</Tooltip>",
       "en": {
         "summary": "Portal-positioned Tooltip and Popover with rAF-throttled tracking and automatic viewport edge flipping.",
         "whenToUse": "Use Tooltip for brief non-interactive hints (especially on IconButtons); use Popover for small interactive controls.",
@@ -6100,7 +6100,7 @@
       "id": "feedback",
       "sourcePath": "src/components/ui/Feedback.tsx",
       "previewImage": "docs/previews/feedback.png",
-      "example": "import { Alert, useToast } from '@mosaic/ui';\n\n<Alert\n  tone=\"{tone}\"\n  title=\"{messages[tone].title}\"\n  description=\"{messages[tone].description}\"\n/>",
+      "example": "import { Alert, useToast } from 'mosaic-ui-react';\n\n<Alert\n  tone=\"{tone}\"\n  title=\"{messages[tone].title}\"\n  description=\"{messages[tone].description}\"\n/>",
       "en": {
         "summary": "Semantic inline Alerts and Toast notifications with hover-pausing countdown bar and Undo action slots.",
         "whenToUse": "Use Alert for persistent contextual warnings/errors inside a page; use Toast for transient confirmation after an action.",
@@ -6118,7 +6118,7 @@
       "id": "data-table",
       "sourcePath": "src/components/ui/DataTable.tsx",
       "previewImage": "docs/previews/data-table.png",
-      "example": "import { DataTable } from '@mosaic/ui';\n\n<DataTable\n  rows={rows}\n  columns={columns}\n  getRowKey={(row) => row.id}\n/>",
+      "example": "import { DataTable } from 'mosaic-ui-react';\n\n<DataTable\n  rows={rows}\n  columns={columns}\n  getRowKey={(row) => row.id}\n/>",
       "en": {
         "summary": "Production DataTable with deferred search, 3-state sort, column visibility, CSV export, Shift+Click selection, and pagination.",
         "whenToUse": "Use for structured datasets requiring sorting, filtering, bulk operations, or numeric alignment.",
@@ -6136,7 +6136,7 @@
       "id": "pagination",
       "sourcePath": "src/components/ui/Pagination.tsx",
       "previewImage": "docs/previews/pagination.png",
-      "example": "import { Pagination, Breadcrumbs } from '@mosaic/ui';\n\n<Breadcrumbs items={[{ label: 'Mosaic UI' }, { label: 'Page {page}' }]} />\n<Pagination page={{page}} totalPages={{totalPages}} onPageChange={setPage} />",
+      "example": "import { Pagination, Breadcrumbs } from 'mosaic-ui-react';\n\n<Breadcrumbs items={[{ label: 'Mosaic UI' }, { label: 'Page {page}' }]} />\n<Pagination page={{page}} totalPages={{totalPages}} onPageChange={setPage} />",
       "en": {
         "summary": "Smart ellipsis Pagination and semantic Breadcrumbs with current-page ARIA markers.",
         "whenToUse": "Use Pagination for multi-page collections and Breadcrumbs for nested workspace or documentation hierarchies.",
@@ -6154,7 +6154,7 @@
       "id": "avatar-tag",
       "sourcePath": "src/components/ui/Avatar.tsx",
       "previewImage": "docs/previews/avatar-tag.png",
-      "example": "import { Avatar, AvatarGroup, Tag } from '@mosaic/ui';\n\n<AvatarGroup>\n  <Avatar name=\"Minh Pham\" />\n  <Avatar name=\"Linh Tran\" />\n</AvatarGroup>\n<Tag label=\"Accessible\" onRemove={handleRemove} />",
+      "example": "import { Avatar, AvatarGroup, Tag } from 'mosaic-ui-react';\n\n<AvatarGroup>\n  <Avatar name=\"Minh Pham\" />\n  <Avatar name=\"Linh Tran\" />\n</AvatarGroup>\n<Tag label=\"Accessible\" onRemove={handleRemove} />",
       "en": {
         "summary": "User Avatars with automatic initials fallback, overlapping AvatarGroup stacks, and removable interactive Tags.",
         "whenToUse": "Use Avatar for collaborator identity and Tag for removable filters or selected categories.",
@@ -6172,7 +6172,7 @@
       "id": "disclosure",
       "sourcePath": "src/components/ui/Disclosure.tsx",
       "previewImage": "docs/previews/disclosure.png",
-      "example": "import { Accordion, Progress, Spinner, Skeleton } from '@mosaic/ui';\n\n<Progress label=\"Accessibility verification\" value={{progress}} />\n<Accordion defaultOpenIds={['keyboard']} items={items} />",
+      "example": "import { Accordion, Progress, Spinner, Skeleton } from 'mosaic-ui-react';\n\n<Progress label=\"Accessibility verification\" value={{progress}} />\n<Accordion defaultOpenIds={['keyboard']} items={items} />",
       "en": {
         "summary": "Grid-row animated Accordion, Progress bar, Spinner, and reduced-motion-safe Skeleton loaders.",
         "whenToUse": "Use Accordion for FAQs or collapsible doc groups, Progress for determinate tasks, and Skeleton while initial layout loads.",
@@ -6190,7 +6190,7 @@
       "id": "date-picker",
       "sourcePath": "src/components/ui/DatePicker.tsx",
       "previewImage": "docs/previews/date-picker.png",
-      "example": "import { DatePicker } from '@mosaic/ui';\n\n<DatePicker\n  label=\"Rollout window\"\n  mode=\"{mode}\"\n  rangeValue={range}\n  onRangeChange={setRange}\n/>",
+      "example": "import { DatePicker } from 'mosaic-ui-react';\n\n<DatePicker\n  label=\"Rollout window\"\n  mode=\"{mode}\"\n  rangeValue={range}\n  onRangeChange={setRange}\n/>",
       "en": {
         "summary": "Zero-dependency Calendar and DatePicker supporting single dates, range hover previews, and quick presets.",
         "whenToUse": "Use for scheduling, booking windows, or date-range report filters.",
@@ -6208,7 +6208,7 @@
       "id": "combobox",
       "sourcePath": "src/components/ui/Combobox.tsx",
       "previewImage": "docs/previews/combobox.png",
-      "example": "import { Combobox } from '@mosaic/ui';\n\n<Combobox\n  label=\"Component tags\"\n  options={options}\n  value={selected}\n  onChange={setSelected}\n  onCreateOption={handleCreate}\n/>",
+      "example": "import { Combobox } from 'mosaic-ui-react';\n\n<Combobox\n  label=\"Component tags\"\n  options={options}\n  value={selected}\n  onChange={setSelected}\n  onCreateOption={handleCreate}\n/>",
       "en": {
         "summary": "Multi-select tag Combobox with inline creation, comma-separated paste splitting, and Clear all.",
         "whenToUse": "Use when users pick multiple tags/labels, search large sets, or create new tags on the fly.",
@@ -6226,7 +6226,7 @@
       "id": "file-dropzone",
       "sourcePath": "src/components/ui/FileDropzone.tsx",
       "previewImage": "docs/previews/file-dropzone.png",
-      "example": "import { FileDropzone } from '@mosaic/ui';\n\n<FileDropzone\n  label=\"Release assets\"\n  files={files}\n  onFilesAdded={handleAdd}\n  onRemoveFile={handleRemove}\n/>",
+      "example": "import { FileDropzone } from 'mosaic-ui-react';\n\n<FileDropzone\n  label=\"Release assets\"\n  files={files}\n  onFilesAdded={handleAdd}\n  onRemoveFile={handleRemove}\n/>",
       "en": {
         "summary": "Drag-and-drop file uploader with size validation, keyboard activation, and per-file progress bars.",
         "whenToUse": "Use for importing bundles, images, or CSV/JSON uploads with clear size limits.",
@@ -6244,7 +6244,7 @@
       "id": "pin-input",
       "sourcePath": "src/components/ui/PinInput.tsx",
       "previewImage": "docs/previews/pin-input.png",
-      "example": "import { PinInput } from '@mosaic/ui';\n\n<PinInput label=\"Verification code\" value={pin} onChange={setPin} />",
+      "example": "import { PinInput } from 'mosaic-ui-react';\n\n<PinInput label=\"Verification code\" value={pin} onChange={setPin} />",
       "en": {
         "summary": "Multi-cell OTP/verification input supporting auto-advance, full-code paste, and Backspace step-back.",
         "whenToUse": "Use for 2FA codes, email/SMS OTPs, and fixed-length confirmation PINs.",
@@ -6262,7 +6262,7 @@
       "id": "stepper",
       "sourcePath": "src/components/ui/Stepper.tsx",
       "previewImage": "docs/previews/stepper.png",
-      "example": "import { Stepper } from '@mosaic/ui';\n\n<Stepper activeIndex={{step}} onStepClick={setStep} steps={steps} />",
+      "example": "import { Stepper } from 'mosaic-ui-react';\n\n<Stepper activeIndex={{step}} onStepClick={setStep} steps={steps} />",
       "en": {
         "summary": "Linear multi-step progress indicator with completed checkmarks and clickable prior steps.",
         "whenToUse": "Use to orient users across 3-5 sequential stages such as onboarding, checkout, or release flows.",
@@ -6280,7 +6280,7 @@
       "id": "tree-split",
       "sourcePath": "src/components/ui/TreeView.tsx, ResizableSplit.tsx",
       "previewImage": "docs/previews/tree-split.png",
-      "example": "import { ResizableSplit, TreeView } from '@mosaic/ui';\n\n<ResizableSplit\n  left={<TreeView nodes={nodes} selectedId={selected} onSelect={setSelected} />}\n  right={<CodeBlock code={source} />}\n/>",
+      "example": "import { ResizableSplit, TreeView } from 'mosaic-ui-react';\n\n<ResizableSplit\n  left={<TreeView nodes={nodes} selectedId={selected} onSelect={setSelected} />}\n  right={<CodeBlock code={source} />}\n/>",
       "en": {
         "summary": "Keyboard-navigable TreeView with search auto-expand paired with pointer/keyboard ResizableSplit panes.",
         "whenToUse": "Use for file explorers, category hierarchies, documentation trees, and side-by-side workspace tools.",
@@ -6316,7 +6316,7 @@
       "id": "data-viz",
       "sourcePath": "src/components/ui/DataVisualization.tsx",
       "previewImage": "docs/previews/data-viz.png",
-      "example": "import { StatCard, Timeline } from '@mosaic/ui';\n\n<StatCard label=\"Weekly active builders\" value=\"4,820\" delta=\"+18.4%\" trend=\"up\" sparkline={[28, 35, 48]} />",
+      "example": "import { StatCard, Timeline } from 'mosaic-ui-react';\n\n<StatCard label=\"Weekly active builders\" value=\"4,820\" delta=\"+18.4%\" trend=\"up\" sparkline={[28, 35, 48]} />",
       "en": {
         "summary": "KPI StatCard with interactive hover SVG sparklines, vertical Timelines, and copyable CodeBlocks.",
         "whenToUse": "Use StatCard for executive metrics with trend context, Timeline for chronological events, and CodeBlock for snippets.",
@@ -6334,7 +6334,7 @@
       "id": "extra-inputs",
       "sourcePath": "src/components/ui/ExtraInputs.tsx, TimePicker.tsx",
       "previewImage": "docs/previews/extra-inputs.png",
-      "example": "import { SearchInput, EditableText, TimePicker, ColorPicker, TagInput } from '@mosaic/ui';\n\n<EditableText value={title} onSave={setTitle} />\n<TimePicker label=\"Scheduled deploy time\" value=\"{time}\" onChange={setTime} />\n<ColorPicker label=\"Brand accent\" value=\"{color}\" onChange={setColor} />",
+      "example": "import { SearchInput, EditableText, TimePicker, ColorPicker, TagInput } from 'mosaic-ui-react';\n\n<EditableText value={title} onSave={setTitle} />\n<TimePicker label=\"Scheduled deploy time\" value=\"{time}\" onChange={setTime} />\n<ColorPicker label=\"Brand accent\" value=\"{color}\" onChange={setColor} />",
       "en": {
         "summary": "TimePicker, ColorPicker, SearchInput, click-to-edit EditableText, and freeform TagInput.",
         "whenToUse": "Use EditableText for inline document titles, TimePicker for appointment slots, and ColorPicker for theme customization.",
@@ -6352,7 +6352,7 @@
       "id": "layout-typography",
       "sourcePath": "src/components/ui/Layout.tsx, Typography.tsx",
       "previewImage": "docs/previews/layout-typography.png",
-      "example": "import { Stack, Grid, Divider, EmptyState, Heading, Kbd, Blockquote } from '@mosaic/ui';\n\n<Stack gap={16}>\n  <Heading level={2}>Workspace specification</Heading>\n  <Divider label=\"Summary\" />\n  <EmptyState title=\"No archived tokens\" />\n</Stack>",
+      "example": "import { Stack, Grid, Divider, EmptyState, Heading, Kbd, Blockquote } from 'mosaic-ui-react';\n\n<Stack gap={16}>\n  <Heading level={2}>Workspace specification</Heading>\n  <Divider label=\"Summary\" />\n  <EmptyState title=\"No archived tokens\" />\n</Stack>",
       "en": {
         "summary": "Composable Stack, Grid, Divider, EmptyState, ScrollArea, Heading, Text, Kbd, and Blockquote.",
         "whenToUse": "Use Stack and Grid instead of one-off inline flex/grid styles; use EmptyState when lists or filters return zero records.",
@@ -6370,7 +6370,7 @@
       "id": "productivity-ai",
       "sourcePath": "src/components/ui/Productivity.tsx, AgentUI.tsx",
       "previewImage": "docs/previews/productivity-ai.png",
-      "example": "import { FilterBuilder, ToolCallCard, StreamingMessage, DiffViewer, PromptComposer } from '@mosaic/ui';\n\n<ToolCallCard toolName=\"run_a11y_audit\" status=\"queued\" requiresApproval onApprove={approve} />\n<StreamingMessage role=\"assistant\" reasoning=\"...\" content=\"...\" />",
+      "example": "import { FilterBuilder, ToolCallCard, StreamingMessage, DiffViewer, PromptComposer } from 'mosaic-ui-react';\n\n<ToolCallCard toolName=\"run_a11y_audit\" status=\"queued\" requiresApproval onApprove={approve} />\n<StreamingMessage role=\"assistant\" reasoning=\"...\" content=\"...\" />",
       "en": {
         "summary": "Agentic and workspace primitives: StreamingMessage (reasoning trace + citations), ToolCallCard (human-in-the-loop approval), split/unified DiffViewer with hunk accept/reject, FilterBuilder, and IME-safe PromptComposer.",
         "whenToUse": "Use StreamingMessage and ToolCallCard for coding/agentic interfaces, DiffViewer for patch review, FilterBuilder for structured queries, and PromptComposer for AI chat.",
@@ -6407,13 +6407,13 @@
       "previewImage": "docs/previews/protocol.png",
       "en": {
         "summary": "Sandboxed Generative UI JSON protocol (MosaicRenderer, MosaicCoreRenderer, createMosaicRenderer plugins, streaming repair, and McpAppHost postMessage bridge).",
-        "whenToUse": "Use MosaicCoreRenderer (@mosaic/ui/protocol/core) for ultra-light cards/alerts or MosaicRenderer (@mosaic/ui/protocol) when agent responses emit forms, DataTable, Tabs, DiffViewer, or ToolCallCard trees.",
+        "whenToUse": "Use MosaicCoreRenderer (mosaic-ui-react/protocol/core) for ultra-light cards/alerts or MosaicRenderer (mosaic-ui-react/protocol) when agent responses emit forms, DataTable, Tabs, DiffViewer, or ToolCallCard trees.",
         "whenNotToUse": "Do not use JSON protocol for fixed static app chrome where standard typed React TSX gives stronger compile-time ergonomics.",
         "a11y": "Rejects dangerous URLs, event-handler injection, and ReDoS regex patterns while rendering live FormErrorSummary and Skeleton fallbacks."
       },
       "vi": {
         "summary": "Giao thức Generative UI JSON an toàn (MosaicRenderer, MosaicCoreRenderer nhẹ, plugin form/data/agent, vá JSON mid-stream và cầu nối McpAppHost).",
-        "whenToUse": "Dùng @mosaic/ui/protocol/core cho thẻ/cảnh báo siêu nhẹ hoặc @mosaic/ui/protocol cho biểu mẫu, bảng DataTable, Tabs và thẻ AI Agent từ JSON.",
+        "whenToUse": "Dùng mosaic-ui-react/protocol/core cho thẻ/cảnh báo siêu nhẹ hoặc mosaic-ui-react/protocol cho biểu mẫu, bảng DataTable, Tabs và thẻ AI Agent từ JSON.",
         "whenNotToUse": "Không dùng giao thức JSON cho khung giao diện tĩnh nơi React TSX thông thường cho kiểm tra kiểu tốt hơn.",
         "a11y": "Chặn URL độc hại, tiêm event handler và regex ReDoS; giữ nguyên điều hướng focus, Skeleton loading và FormErrorSummary chuẩn WCAG."
       }

@@ -248,7 +248,7 @@ export interface MosaicI18nProviderProps {
 }
 
 /**
- * Provides localized built-in UI and ARIA strings for all @mosaic/ui primitives.
+ * Provides localized built-in UI and ARIA strings for all mosaic-ui-react primitives.
  * EN: Defaults to English (`en`) when omitted; supports built-in Vietnamese (`vi`) and custom partial overrides.
  * VI: Cung cấp nhãn giao diện và nhãn trợ năng ARIA đa ngôn ngữ cho toàn bộ component (`en`, `vi` hoặc ghi đè tùy chỉnh).
  */

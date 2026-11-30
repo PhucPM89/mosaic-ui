@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>@mosaic/ui — Offline Visual Component Gallery</title>
+  <title>mosaic-ui-react — Offline Visual Component Gallery</title>
   <style>
     :root {
       --bg: #f5f6f8;
@@ -136,7 +136,7 @@
 <body>
   <header>
     <div>
-      <div class="brand">@mosaic/ui v9.0.0 — Offline Visual Gallery</div>
+      <div class="brand">mosaic-ui-react v9.0.0 — Offline Visual Gallery</div>
       <div class="sub">Zero-server standalone visual reference (28 component groups + 4 full interfaces)</div>
     </div>
     <div class="controls">
@@ -660,7 +660,7 @@
           <div class="row" data-lang="en" hidden><strong>A11y:</strong> <span>FieldContext wires controlId, aria-describedby, aria-invalid, and aria-required cleanly to single children; FormErrorSummary focuses the offending field on click.</span></div>
         </div>
       </article>
-      <article class="card" data-search="protocol src/components/ui/protocol/mosaicrenderer.tsx, mcpapphost.tsx, core.tsx sandboxed generative ui json protocol (mosaicrenderer, mosaiccorerenderer, createmosaicrenderer plugins, streaming repair, and mcpapphost postmessage bridge). giao thức generative ui json an toàn (mosaicrenderer, mosaiccorerenderer nhẹ, plugin form/data/agent, vá json mid-stream và cầu nối mcpapphost). use mosaiccorerenderer (@mosaic/ui/protocol/core) for ultra-light cards/alerts or mosaicrenderer (@mosaic/ui/protocol) when agent responses emit forms, datatable, tabs, diffviewer, or toolcallcard trees. dùng @mosaic/ui/protocol/core cho thẻ/cảnh báo siêu nhẹ hoặc @mosaic/ui/protocol cho biểu mẫu, bảng datatable, tabs và thẻ ai agent từ json.">
+      <article class="card" data-search="protocol src/components/ui/protocol/mosaicrenderer.tsx, mcpapphost.tsx, core.tsx sandboxed generative ui json protocol (mosaicrenderer, mosaiccorerenderer, createmosaicrenderer plugins, streaming repair, and mcpapphost postmessage bridge). giao thức generative ui json an toàn (mosaicrenderer, mosaiccorerenderer nhẹ, plugin form/data/agent, vá json mid-stream và cầu nối mcpapphost). use mosaiccorerenderer (mosaic-ui-react/protocol/core) for ultra-light cards/alerts or mosaicrenderer (mosaic-ui-react/protocol) when agent responses emit forms, datatable, tabs, diffviewer, or toolcallcard trees. dùng mosaic-ui-react/protocol/core cho thẻ/cảnh báo siêu nhẹ hoặc mosaic-ui-react/protocol cho biểu mẫu, bảng datatable, tabs và thẻ ai agent từ json.">
         <div class="card-head">
           <h2 class="card-title">protocol</h2>
           <button class="cli" type="button" data-copy="npx mosaic-ui add MosaicRenderer McpAppHost core" title="Copy CLI command">npx mosaic-ui add MosaicRenderer McpAppHost core</button>
@@ -670,11 +670,11 @@
         </div>
         <div class="card-body">
           <div class="row" data-lang="vi"><strong>Tóm tắt:</strong> <span>Giao thức Generative UI JSON an toàn (MosaicRenderer, MosaicCoreRenderer nhẹ, plugin form/data/agent, vá JSON mid-stream và cầu nối McpAppHost).</span></div>
-          <div class="row" data-lang="vi"><strong>Khi nào dùng:</strong> <span>Dùng @mosaic/ui/protocol/core cho thẻ/cảnh báo siêu nhẹ hoặc @mosaic/ui/protocol cho biểu mẫu, bảng DataTable, Tabs và thẻ AI Agent từ JSON.</span></div>
+          <div class="row" data-lang="vi"><strong>Khi nào dùng:</strong> <span>Dùng mosaic-ui-react/protocol/core cho thẻ/cảnh báo siêu nhẹ hoặc mosaic-ui-react/protocol cho biểu mẫu, bảng DataTable, Tabs và thẻ AI Agent từ JSON.</span></div>
           <div class="row" data-lang="vi"><strong>Tránh khi:</strong> <span>Không dùng giao thức JSON cho khung giao diện tĩnh nơi React TSX thông thường cho kiểm tra kiểu tốt hơn.</span></div>
           <div class="row" data-lang="vi"><strong>Trợ năng:</strong> <span>Chặn URL độc hại, tiêm event handler và regex ReDoS; giữ nguyên điều hướng focus, Skeleton loading và FormErrorSummary chuẩn WCAG.</span></div>
           <div class="row" data-lang="en" hidden><strong>Summary:</strong> <span>Sandboxed Generative UI JSON protocol (MosaicRenderer, MosaicCoreRenderer, createMosaicRenderer plugins, streaming repair, and McpAppHost postMessage bridge).</span></div>
-          <div class="row" data-lang="en" hidden><strong>Use when:</strong> <span>Use MosaicCoreRenderer (@mosaic/ui/protocol/core) for ultra-light cards/alerts or MosaicRenderer (@mosaic/ui/protocol) when agent responses emit forms, DataTable, Tabs, DiffViewer, or ToolCallCard trees.</span></div>
+          <div class="row" data-lang="en" hidden><strong>Use when:</strong> <span>Use MosaicCoreRenderer (mosaic-ui-react/protocol/core) for ultra-light cards/alerts or MosaicRenderer (mosaic-ui-react/protocol) when agent responses emit forms, DataTable, Tabs, DiffViewer, or ToolCallCard trees.</span></div>
           <div class="row" data-lang="en" hidden><strong>Avoid when:</strong> <span>Do not use JSON protocol for fixed static app chrome where standard typed React TSX gives stronger compile-time ergonomics.</span></div>
           <div class="row" data-lang="en" hidden><strong>A11y:</strong> <span>Rejects dangerous URLs, event-handler injection, and ReDoS regex patterns while rendering live FormErrorSummary and Skeleton fallbacks.</span></div>
         </div>

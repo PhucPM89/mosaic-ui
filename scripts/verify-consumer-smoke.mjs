@@ -108,11 +108,11 @@ export function App() {
   tarballPath = resolve(rootDir, tgzName);
 
   const npmProj = join(workDir, 'npm-consumer');
-  mkdirSync(join(npmProj, 'node_modules/@mosaic'), { recursive: true });
+  mkdirSync(join(npmProj, 'node_modules'), { recursive: true });
   run(`tar -xzf "${tarballPath}" -C "${npmProj}"`, npmProj);
-  // Rename extracted `package/` -> `node_modules/@mosaic/ui`
+  // Rename extracted `package/` -> `node_modules/mosaic-ui-react`
   const extractedPkg = join(npmProj, 'package');
-  const installedPkg = join(npmProj, 'node_modules/@mosaic/ui');
+  const installedPkg = join(npmProj, 'node_modules/mosaic-ui-react');
   run(
     process.platform === 'win32'
       ? `node -e "require('node:fs').renameSync(process.argv[1], process.argv[2])" "${extractedPkg}" "${installedPkg}"`
@@ -189,20 +189,20 @@ export function App() {
   );
   writeFileSync(
     join(npmProj, 'consumer.tsx'),
-    `import { MosaicI18nProvider } from '@mosaic/ui';
-import { Button } from '@mosaic/ui/button';
-import { CopyButton, SplitButton } from '@mosaic/ui/actions';
-import { Field, Fieldset, FormErrorSummary, Select, Slider } from '@mosaic/ui/inputs';
-import { Tabs } from '@mosaic/ui/navigation';
-import { Dialog, TooltipProvider } from '@mosaic/ui/overlays';
-import { Alert } from '@mosaic/ui/feedback';
-import { DataTable } from '@mosaic/ui/data-table';
-import { StatCard } from '@mosaic/ui/data';
-import { Stack } from '@mosaic/ui/layout';
-import { useDialog, useListbox, useSlider } from '@mosaic/ui/primitives';
-import { StreamingMessage, ToolCallCard } from '@mosaic/ui/agent';
-import { McpAppHost, MosaicRenderer, applyProtocolPatch } from '@mosaic/ui/protocol';
-import { McpCoreAppHost } from '@mosaic/ui/protocol/core';
+    `import { MosaicI18nProvider } from 'mosaic-ui-react';
+import { Button } from 'mosaic-ui-react/button';
+import { CopyButton, SplitButton } from 'mosaic-ui-react/actions';
+import { Field, Fieldset, FormErrorSummary, Select, Slider } from 'mosaic-ui-react/inputs';
+import { Tabs } from 'mosaic-ui-react/navigation';
+import { Dialog, TooltipProvider } from 'mosaic-ui-react/overlays';
+import { Alert } from 'mosaic-ui-react/feedback';
+import { DataTable } from 'mosaic-ui-react/data-table';
+import { StatCard } from 'mosaic-ui-react/data';
+import { Stack } from 'mosaic-ui-react/layout';
+import { useDialog, useListbox, useSlider } from 'mosaic-ui-react/primitives';
+import { StreamingMessage, ToolCallCard } from 'mosaic-ui-react/agent';
+import { McpAppHost, MosaicRenderer, applyProtocolPatch } from 'mosaic-ui-react/protocol';
+import { McpCoreAppHost } from 'mosaic-ui-react/protocol/core';
 
 export function ConsumerApp() {
   const dlg = useDialog({ open: false, onClose: () => {} });
@@ -262,7 +262,7 @@ export function ConsumerApp() {
   );
   writeFileSync(
     join(npmProj, 'main.tsx'),
-    `import '@mosaic/ui/styles.css';
+    `import 'mosaic-ui-react/styles.css';
 import { createRoot } from 'react-dom/client';
 import { ConsumerApp } from './consumer';
 createRoot(document.getElementById('root')!).render(<ConsumerApp />);
@@ -314,7 +314,7 @@ createRoot(document.getElementById('root')!).render(<ConsumerApp />);
   );
   writeFileSync(
     join(npmProj, 'tailwind-interop.tsx'),
-    `import '@mosaic/ui/actions.css';\nimport './tailwind-interop.css';\nimport { Button } from '@mosaic/ui/actions';\nimport { McpCoreAppHost } from '@mosaic/ui/protocol/core';\nexport function TwInterop() { return <><Button className="bg-mosaic-accent text-mosaic-text-on-accent rounded-mosaic-md">TW4</Button><McpCoreAppHost initialNode={{ type: 'Alert', props: { tone: 'success', title: 'Core' } }} /></>; }\n`,
+    `import 'mosaic-ui-react/actions.css';\nimport './tailwind-interop.css';\nimport { Button } from 'mosaic-ui-react/actions';\nimport { McpCoreAppHost } from 'mosaic-ui-react/protocol/core';\nexport function TwInterop() { return <><Button className="bg-mosaic-accent text-mosaic-text-on-accent rounded-mosaic-md">TW4</Button><McpCoreAppHost initialNode={{ type: 'Alert', props: { tone: 'success', title: 'Core' } }} /></>; }\n`,
   );
   writeFileSync(
     join(npmProj, 'tailwind-interop.html'),
@@ -388,7 +388,7 @@ createRoot(document.getElementById('root')!).render(<ConsumerApp />);
     console.log('Starter kit (examples/vite-ai-workspace) strict TypeScript check PASSED.');
     writeFileSync(
       join(npmProj, 'starter-main.tsx'),
-      `import '@mosaic/ui/styles.css';\nimport '@mosaic/ui/actions.css';\nimport { createRoot } from 'react-dom/client';\nimport { App } from './starter-app';\ncreateRoot(document.getElementById('root')!).render(<App />);\n`,
+      `import 'mosaic-ui-react/styles.css';\nimport 'mosaic-ui-react/actions.css';\nimport { createRoot } from 'react-dom/client';\nimport { App } from './starter-app';\ncreateRoot(document.getElementById('root')!).render(<App />);\n`,
     );
     writeFileSync(
       join(npmProj, 'starter.html'),
@@ -442,22 +442,22 @@ createRoot(document.getElementById('root')!).render(<ConsumerApp />);
       '--input-type=module',
       '-e',
       `const entries = [
-        '@mosaic/ui',
-        '@mosaic/ui/button',
-        '@mosaic/ui/data-table',
-        '@mosaic/ui/agent',
-        '@mosaic/ui/actions',
-        '@mosaic/ui/inputs',
-        '@mosaic/ui/navigation',
-        '@mosaic/ui/overlays',
-        '@mosaic/ui/feedback',
-        '@mosaic/ui/data',
-        '@mosaic/ui/layout',
-        '@mosaic/ui/primitives',
-        '@mosaic/ui/protocol',
-        '@mosaic/ui/protocol/core',
-        '@mosaic/ui/protocol/engine',
-        '@mosaic/ui/protocol/host',
+        'mosaic-ui-react',
+        'mosaic-ui-react/button',
+        'mosaic-ui-react/data-table',
+        'mosaic-ui-react/agent',
+        'mosaic-ui-react/actions',
+        'mosaic-ui-react/inputs',
+        'mosaic-ui-react/navigation',
+        'mosaic-ui-react/overlays',
+        'mosaic-ui-react/feedback',
+        'mosaic-ui-react/data',
+        'mosaic-ui-react/layout',
+        'mosaic-ui-react/primitives',
+        'mosaic-ui-react/protocol',
+        'mosaic-ui-react/protocol/core',
+        'mosaic-ui-react/protocol/engine',
+        'mosaic-ui-react/protocol/host',
       ];
       for (const spec of entries) {
         const mod = await import(spec);

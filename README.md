@@ -11,7 +11,7 @@
 **Let LLMs stream real interactive UI from JSON — and let coding agents verify UI in real Chromium before shipping.**
 
 <p>
-  <a href="https://github.com/PhucPM89/mosaic-ui/releases/tag/v9.0.0"><img src="https://img.shields.io/github/v/release/PhucPM89/mosaic-ui?style=flat-square&label=release&color=E11D48" alt="Release v9.0.0" /></a>
+  <a href="https://www.npmjs.com/package/mosaic-ui-react"><img src="https://img.shields.io/npm/v/mosaic-ui-react?style=flat-square&label=npm&color=E11D48" alt="npm version" /></a>
   <a href="https://github.com/PhucPM89/mosaic-ui/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/PhucPM89/mosaic-ui/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status" /></a>
   <a href="#give-your-coding-agent-eyes-mcp-server"><img src="https://img.shields.io/badge/MCP-9_tools-6366F1?style=flat-square" alt="MCP 9 Tools" /></a>
   <a href="#verified-benchmarks--gates"><img src="https://img.shields.io/badge/React-18_%26_19-0EA5E9?style=flat-square" alt="React 18 and 19" /></a>
@@ -37,7 +37,7 @@
 </p>
 
 <p>
-  <code>npx -p @mosaic/ui mosaic-ui add button</code> &nbsp;·&nbsp; <code>npx -p @mosaic/ui mosaic-ui-mcp</code>
+  <code>npx mosaic-ui-react add button</code> &nbsp;·&nbsp; <code>npx -y -p mosaic-ui-react mosaic-ui-mcp</code>
 </p>
 
 <br />
@@ -64,7 +64,7 @@ Building modern AI web apps runs into **three painful walls**:
 |---|---|---|
 | **LLM-Generated UI** | Walls of Markdown text, or unsafe HTML/`eval()` | Stream pure JSON -> **35 interactive React components** with live partial-JSON repair and zero `eval()` |
 | **Coding Agent Blindness** | Agent guesses props & never checks the rendered screen | Built-in **MCP Server** compiles & audits generated UI in **real Headless Chromium** (`axe-core`, contrast, RTL, 375px mobile) before replying |
-| **NPM vs. Copy-Own** | Rigid black-box package *or* un-upgradeable copy-paste | Use **16 tree-shaken NPM subpaths** *or* copy source via `npx -p @mosaic/ui mosaic-ui add` with **Git-style 3-way `update --merge`** |
+| **NPM vs. Copy-Own** | Rigid black-box package *or* un-upgradeable copy-paste | Use **16 tree-shaken NPM subpaths** *or* copy source via `npx mosaic-ui-react add` with **Git-style 3-way `update --merge`** |
 | **Tailwind v4 Conflicts** | `!important` CSS specificity battles | Native CSS `@layer` — Tailwind v4 utilities always win cleanly |
 | **AI App Components** | Build chat streams, tool approvals & IME inputs from scratch | Ships production `StreamingMessage`, `ToolCallCard`, `PromptComposer` (IME-safe), virtualized `DataTable` & `BarList` |
 
@@ -84,9 +84,9 @@ Render the live stream directly in React (updates KPI cards, charts, and approva
 
 ```tsx
 import { useEffect, useMemo } from 'react';
-import { createProtocolSession, connectProtocolStream } from '@mosaic/ui/protocol/engine';
-import { useProtocolSession } from '@mosaic/ui/protocol/host';
-import { MosaicRenderer } from '@mosaic/ui/protocol';
+import { createProtocolSession, connectProtocolStream } from 'mosaic-ui-react/protocol/engine';
+import { useProtocolSession } from 'mosaic-ui-react/protocol/host';
+import { MosaicRenderer } from 'mosaic-ui-react/protocol';
 
 export function LiveAgentPanel() {
   const session = useMemo(() => createProtocolSession(), []);
@@ -115,7 +115,7 @@ Add one entry to `.vscode/mcp.json`, Cursor, Claude Code, or Antigravity:
   "mcpServers": {
     "mosaic-ui": {
       "command": "npx",
-      "args": ["-y", "-p", "@mosaic/ui", "mosaic-ui-mcp"]
+      "args": ["-y", "-p", "mosaic-ui-react", "mosaic-ui-mcp"]
     }
   }
 }
@@ -127,19 +127,19 @@ Now your agent can inspect real component specs (`get_component_spec`), compile 
 
 ```sh
 # Option A: Copy source directly into your repo (with safe 3-way merge upgrades)
-npx -p @mosaic/ui mosaic-ui init
-npx -p @mosaic/ui mosaic-ui add button field select dialog agent-ui
-npx -p @mosaic/ui mosaic-ui update --merge
+npx mosaic-ui-react init
+npx mosaic-ui-react add button field select dialog agent-ui
+npx mosaic-ui-react update --merge
 ```
 
 ```tsx
 // Option B: Import tree-shaken NPM subpaths (zero CSS-in-JS runtime)
-import '@mosaic/ui/styles.css'; // or modular @mosaic/ui/actions.css, @mosaic/ui/agent.css
-import { Button } from '@mosaic/ui/actions';
-import { Field, Select, TextField } from '@mosaic/ui/inputs';
-import { Dialog, TooltipProvider, ConfirmProvider } from '@mosaic/ui/overlays';
-import { DataTable, StatCard } from '@mosaic/ui/data';
-import { StreamingMessage, ToolCallCard, PromptComposer } from '@mosaic/ui/agent';
+import 'mosaic-ui-react/styles.css'; // or modular mosaic-ui-react/actions.css, mosaic-ui-react/agent.css
+import { Button } from 'mosaic-ui-react/actions';
+import { Field, Select, TextField } from 'mosaic-ui-react/inputs';
+import { Dialog, TooltipProvider, ConfirmProvider } from 'mosaic-ui-react/overlays';
+import { DataTable, StatCard } from 'mosaic-ui-react/data';
+import { StreamingMessage, ToolCallCard, PromptComposer } from 'mosaic-ui-react/agent';
 ```
 
 ---
@@ -153,10 +153,10 @@ import { StreamingMessage, ToolCallCard, PromptComposer } from '@mosaic/ui/agent
   Any Streaming Transport (HTTP SSE · NDJSON · postMessage · <iframe sandbox="allow-scripts">)
         │  2. Speaks native JSON, MCP Apps SEP-1865, AG-UI, or A2UI
         ▼
-  @mosaic/ui/protocol/engine   [15.65 KB gzip · 0 KB React · Node / Edge / Browser]
+  mosaic-ui-react/protocol/engine   [15.65 KB gzip · 0 KB React · Node / Edge / Browser]
         │  3. Repairs incomplete JSON mid-stream, validates AST, applies atomic state patches
         ▼
-  @mosaic/ui/protocol   [35 validated React components · zero eval()]
+  mosaic-ui-react/protocol   [35 validated React components · zero eval()]
         │  4. Renders interactive forms, tables, charts & conditional actions ($bind / visibleWhen)
         ▼
   MCP Verifier (`verify_ui_live`)   [Headless Chromium · axe-core · Contrast · RTL · 375px Mobile]
@@ -187,17 +187,17 @@ Pay only for the layer you actually run:
 
 | Entrypoint | Gzip Size | React Required | Built For |
 |---|---:|:---:|---|
-| `@mosaic/ui/protocol/engine` | **`15.65 KB`** | No (`0 KB`) | Backends, Edge workers & CLIs — partial JSON repair, AST validation, atomic RFC-6902 state deltas, `createProtocolSession`, `connectProtocolStream`, `compileLlmProtocolSchema`, A2UI/AG-UI/SEP-1865 adapters |
-| `@mosaic/ui/protocol/core` | **`25.45 KB`** | Yes | Lightweight React renderer (`MosaicCoreRenderer`) synced to `createProtocolStore` via `useSyncExternalStore` |
-| `@mosaic/ui/protocol/host` | **`25.29 KB`** | Yes | Sandboxed iframe host (`McpCoreAppHost`, `useProtocolSession`) — full MCP Apps SEP-1865 (`ui/initialize`, `tool-input`, `resource-teardown`, CSS variable bridge, bidirectional `tools/call`, `ResizeObserver`) |
-| `@mosaic/ui/protocol` | **`58.06 KB`** | Yes | Complete **35-node** renderer (`DataTable`, `BarList`, `ToolCallCard`, `StreamingMessage`, `ProtocolForm`, etc.) + `McpAppHost` |
+| `mosaic-ui-react/protocol/engine` | **`15.65 KB`** | No (`0 KB`) | Backends, Edge workers & CLIs — partial JSON repair, AST validation, atomic RFC-6902 state deltas, `createProtocolSession`, `connectProtocolStream`, `compileLlmProtocolSchema`, A2UI/AG-UI/SEP-1865 adapters |
+| `mosaic-ui-react/protocol/core` | **`25.45 KB`** | Yes | Lightweight React renderer (`MosaicCoreRenderer`) synced to `createProtocolStore` via `useSyncExternalStore` |
+| `mosaic-ui-react/protocol/host` | **`25.29 KB`** | Yes | Sandboxed iframe host (`McpCoreAppHost`, `useProtocolSession`) — full MCP Apps SEP-1865 (`ui/initialize`, `tool-input`, `resource-teardown`, CSS variable bridge, bidirectional `tools/call`, `ResizeObserver`) |
+| `mosaic-ui-react/protocol` | **`58.06 KB`** | Yes | Complete **35-node** renderer (`DataTable`, `BarList`, `ToolCallCard`, `StreamingMessage`, `ProtocolForm`, etc.) + `McpAppHost` |
 
 ### Compact LLM Schema Compiler (`compileLlmProtocolSchema`)
 
 Stop hitting provider schema-depth and token limits:
 
 ```ts
-import { compileLlmProtocolSchema } from '@mosaic/ui/protocol/engine';
+import { compileLlmProtocolSchema } from 'mosaic-ui-react/protocol/engine';
 
 // OpenAI Structured Outputs Strict Mode ({ root } envelope, strict enum, structured entries)
 const openaiSchema = compileLlmProtocolSchema({ mode: 'openai-strict', maxDepth: 4 });
@@ -208,7 +208,7 @@ const geminiSchema = compileLlmProtocolSchema({ mode: 'gemini' });
 
 ### Give Your Coding Agent Eyes (MCP Server)
 
-`npx -p @mosaic/ui mosaic-ui-mcp` exposes **9 tools** and **6 resources** ([.vscode/mcp.json](.vscode/mcp.json)):
+`npx -y -p mosaic-ui-react mosaic-ui-mcp` exposes **9 tools** and **6 resources** ([.vscode/mcp.json](.vscode/mcp.json)):
 
 - **Discovery**: `list_components`, `get_component_spec`, `search_tokens`
 - **Audit & Schema**: `audit_ui_code` (TypeScript AST), `validate_theme_contrast`, `validate_ui_protocol`, `get_llm_schema`, `compose_screen`
@@ -242,7 +242,7 @@ Every release is empirically verified before tagging ([docs/BENCHMARKS.md](docs/
 <summary><strong>How is Mosaic UI different from shadcn/ui?</strong></summary>
 
 Two big ways:
-1. **Upgrades don't break your edits:** Copy-owned components are tracked in `mosaic.lock.json`, so `npx -p @mosaic/ui mosaic-ui update --merge` runs a Git-style 3-way merge (or you can install via 16 tree-shaken NPM subpaths instead).
+1. **Upgrades don't break your edits:** Copy-owned components are tracked in `mosaic.lock.json`, so `npx mosaic-ui-react update --merge` runs a Git-style 3-way merge (or you can install via 16 tree-shaken NPM subpaths instead).
 2. **Built for AI Agents end-to-end:** Ships a zero-`eval()` Generative UI JSON protocol (35 nodes + OpenAI/Gemini schema compiler + SSE/AG-UI/SEP-1865/A2UI) and a real Chromium MCP verifier (`verify_ui_live`).
 
 </details>
@@ -250,14 +250,14 @@ Two big ways:
 <details>
 <summary><strong>Does it conflict with Tailwind CSS v4?</strong></summary>
 
-No. All CSS lives inside `@layer mosaic.base, mosaic.tokens, mosaic.components`, so Tailwind v4 `@layer utilities` always wins with zero `!important` hacks. You can also compile W3C tokens directly to Tailwind v4 `@theme` with `npx -p @mosaic/ui mosaic-ui tokens build`.
+No. All CSS lives inside `@layer mosaic.base, mosaic.tokens, mosaic.components`, so Tailwind v4 `@layer utilities` always wins with zero `!important` hacks. You can also compile W3C tokens directly to Tailwind v4 `@theme` with `npx mosaic-ui-react tokens build`.
 
 </details>
 
 <details>
 <summary><strong>Can I run the Generative UI protocol on a Node/Edge backend without React?</strong></summary>
 
-Yes. Import from `@mosaic/ui/protocol/engine` (`15.65 KB` gzip, `0 KB` React) for schema compilation, partial JSON repair, AST validation, RFC-6902 state deltas, and stream sessions.
+Yes. Import from `mosaic-ui-react/protocol/engine` (`15.65 KB` gzip, `0 KB` React) for schema compilation, partial JSON repair, AST validation, RFC-6902 state deltas, and stream sessions.
 
 </details>
 

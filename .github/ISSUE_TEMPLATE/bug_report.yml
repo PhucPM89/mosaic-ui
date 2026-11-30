@@ -8,8 +8,8 @@ body:
     attributes:
       label: Affected Area
       options:
-        - UI Component (@mosaic/ui)
-        - Generative UI Protocol (@mosaic/ui/protocol)
+        - UI Component (mosaic-ui-react)
+        - Generative UI Protocol (mosaic-ui-react/protocol)
         - MCP Server / verify_ui_live (mosaic-ui-mcp)
         - Copy-Own CLI (mosaic-ui)
         - VS Code Live Preview Extension
@@ -20,7 +20,7 @@ body:
     id: version
     attributes:
       label: Version & Environment
-      placeholder: "@mosaic/ui 9.0.0 · React 19.1.0 · Node 24 · Chrome 134"
+      placeholder: "mosaic-ui-react 9.0.0 · React 19.1.0 · Node 24 · Chrome 134"
     validations:
       required: true
   - type: textarea

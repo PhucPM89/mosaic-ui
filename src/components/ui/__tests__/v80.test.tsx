@@ -17,7 +17,7 @@ import { McpCoreAppHost } from '../../../subpaths/protocol-core';
 import * as AlertExports from '../Alert';
 import * as ActionControlsExports from '../ActionControls';
 
-describe('@mosaic/ui v8.0.0 fixes, atomic splits, reactive state, MCP/AG-UI adapters & CLI 3-way merge', () => {
+describe('mosaic-ui-react v8.0.0 fixes, atomic splits, reactive state, MCP/AG-UI adapters & CLI 3-way merge', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
@@ -266,15 +266,15 @@ describe('@mosaic/ui v8.0.0 fixes, atomic splits, reactive state, MCP/AG-UI adap
     expect(screen.getByText('Rendered From Tool Result')).toBeTruthy();
   });
 
-  it('handles @mosaic/ui/* NPM imports in VS Code Extension preview compiler', async () => {
+  it('handles mosaic-ui-react/* NPM imports in VS Code Extension preview compiler', async () => {
     const rootDir = resolve(__dirname, '../../../..');
     const { buildLivePreviewPayload } = await import('../../../../tools/vscode-mosaic/src/compiler');
 
     const consumerAppPath = resolve(rootDir, 'examples/vite-ai-workspace/src/App.tsx');
     const payload = buildLivePreviewPayload(rootDir, consumerAppPath);
     expect(payload.compileError).toBeNull();
-    expect(payload.modules['@mosaic/ui/actions']).toBeDefined();
-    expect(payload.modules['@mosaic/ui/protocol/core']).toBeDefined();
+    expect(payload.modules['mosaic-ui-react/actions']).toBeDefined();
+    expect(payload.modules['mosaic-ui-react/protocol/core']).toBeDefined();
   });
 
   it('tracks tokens.css in mosaic-ui diff and preserves local edits via 3-way CLI merge', () => {
@@ -319,7 +319,7 @@ describe('@mosaic/ui v8.0.0 fixes, atomic splits, reactive state, MCP/AG-UI adap
     // @ts-expect-error untyped ESM MCP server module
     const mcp = await import('../../../../bin/mosaic-mcp.mjs');
     const blueprint = mcp.composeScreen({ intent: 'core widget telemetry' });
-    expect(blueprint.importStatements.some((s: string) => s.includes('@mosaic/ui/protocol/core'))).toBe(true);
+    expect(blueprint.importStatements.some((s: string) => s.includes('mosaic-ui-react/protocol/core'))).toBe(true);
     const loadingBlueprint = mcp.composeScreen({ intent: 'status loading banner' });
     expect(loadingBlueprint.cliCopyOwnCommand).toContain('Progress');
     expect(loadingBlueprint.cliCopyOwnCommand).not.toContain('Disclosure');

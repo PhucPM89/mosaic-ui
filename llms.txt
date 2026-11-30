@@ -1,11 +1,11 @@
-# @mosaic/ui (v9.0.0)
+# mosaic-ui-react (v9.0.0)
 
-> Agent-native, token-driven React 18/19 UI primitives and bilingual workbench with zero runtime CSS-in-JS.
-> Dual-distribution: NPM (@mosaic/ui) + Copy-own CLI (npx mosaic-ui add <component>) + Zero-Server IDE Preview + MCP Server (bin/mosaic-mcp.mjs).
+> React 18/19 UI library & 3-tier Generative UI protocol for AI agents — stream safe interactive JSON UI from any LLM + verify WCAG AA in real Chromium via MCP.
+> Dual-distribution: NPM (mosaic-ui-react) + Copy-own CLI (npx mosaic-ui add <component>) + Zero-Server IDE Preview + MCP Server (bin/mosaic-mcp.mjs).
 
 ## Quick Setup
 
-- CSS: `import "@mosaic/ui/styles.css";` (uses `@layer mosaic.base, mosaic.tokens, mosaic.components`)
+- CSS: `import "mosaic-ui-react/styles.css";` (uses `@layer mosaic.base, mosaic.tokens, mosaic.components`)
 - Providers: Wrap root with `<TooltipProvider><ToastProvider><ConfirmProvider>{children}</ConfirmProvider></ToastProvider></TooltipProvider>`
 - Exports (135 runtime, 136 types): Button, ButtonGroup, CopyButton, IconButton, FileTriggerButton, HoldToConfirmButton, ToggleButton, ToggleGroup, SplitButton, SegmentedControl, Tabs, NumberField, Textarea, TextField, ColorPicker, EditableText, SearchInput, TagInput, Select, Combobox, Calendar, DatePicker, TimePicker, FileDropzone, PinInput, Checkbox, RadioGroup, Switch, Slider, Stepper, Dialog, ConfirmProvider, useConfirm, DropdownMenu, ContextMenu, Alert, Banner, ToastProvider, useToast, DataTable, sanitizeCsvCell, HoverCard, Popover, Tooltip, TooltipProvider, Accordion, Progress, ProgressRing, Skeleton, Spinner, Breadcrumbs, Pagination, Avatar, AvatarGroup, Tag, CommandPalette, TreeView, ResizableSplit, BarList, CodeBlock, DescriptionList, Timeline, StatCard, Divider, EmptyState, Grid, ScrollArea, Stack, Blockquote, Heading, Kbd, Text, DiffViewer, FilterBuilder, PromptComposer, StreamingMessage, ToolCallCard, Field, Fieldset, FormErrorSummary, Portal, Slot, MOSAIC_MESSAGES_EN, MOSAIC_MESSAGES_VI, MosaicI18nProvider, useMosaicLocale, useControllableState, useFormReset, isComposingEvent, useOverlayEscape, useDialog, useListbox, useSlider, useClipboard, useDisclosure, useHotkeys, useMediaQuery, MCP_APPS_PROTOCOL_VERSION, McpAppHost, MosaicCoreRenderer, MosaicRenderer, PROTOCOL_COMPONENTS, PROTOCOL_COMPONENT_SPECS, adaptA2uiMessage, agentProtocolPlugin, applyProtocolPatch, applyStateJsonPatch, compileLlmProtocolSchema, connectProtocolStream, coreProtocolPlugin, createMcpAppHost, createMosaicRenderer, createProtocolSession, createProtocolStore, dataProtocolPlugin, deepJsonEqual, evaluateProtocolCondition, formProtocolPlugin, formatMcpAppsActionNotification, formatMcpAppsInitializeRequest, formatMcpAppsInitializedNotification, formatMcpAppsSizeChangedNotification, formatMcpAppsToolCallRequest, getProtocolStatePath, isSafeProtocolHref, isSafeRegexPattern, mapHostCssVariablesToMosaicStyle, normalizeBridgeMessage, parseProtocolStreamChunk, parseStreamingUiJson, sanitizeResolvedProps, setProtocolStatePath, useMcpHost, useProtocolSession, validateUiProtocol
 - Subpaths: ., ./button, ./data-table, ./agent, ./actions, ./inputs, ./navigation, ./overlays, ./feedback, ./data, ./layout, ./primitives, ./protocol, ./protocol/core, ./protocol/engine, ./protocol/host, ./protocol.schema.json, ./styles.css, ./tokens.css, ./actions.css, ./inputs.css, ./navigation.css, ./overlays.css, ./feedback.css, ./data.css, ./agent.css, ./layout.css, ./protocol.css, ./styles/*.css, ./tokens.json
@@ -176,7 +176,7 @@
 
 ### protocol (src/components/ui/protocol/MosaicRenderer.tsx, McpAppHost.tsx, core.tsx)
 - Summary: Sandboxed Generative UI JSON protocol (MosaicRenderer, MosaicCoreRenderer, createMosaicRenderer plugins, streaming repair, and McpAppHost postMessage bridge).
-- Use when: Use MosaicCoreRenderer (@mosaic/ui/protocol/core) for ultra-light cards/alerts or MosaicRenderer (@mosaic/ui/protocol) when agent responses emit forms, DataTable, Tabs, DiffViewer, or ToolCallCard trees.
+- Use when: Use MosaicCoreRenderer (mosaic-ui-react/protocol/core) for ultra-light cards/alerts or MosaicRenderer (mosaic-ui-react/protocol) when agent responses emit forms, DataTable, Tabs, DiffViewer, or ToolCallCard trees.
 - Avoid when: Do not use JSON protocol for fixed static app chrome where standard typed React TSX gives stronger compile-time ergonomics.
 - A11y: Rejects dangerous URLs, event-handler injection, and ReDoS regex patterns while rendering live FormErrorSummary and Skeleton fallbacks.
 

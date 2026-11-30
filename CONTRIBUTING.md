@@ -1,6 +1,6 @@
-# Contributing to `@mosaic/ui`
+# Contributing to `mosaic-ui-react`
 
-Thank you for helping improve `@mosaic/ui`. Please read `AGENTS.md` before modifying primitives or CSS.
+Thank you for helping improve `mosaic-ui-react`. Please read `AGENTS.md` before modifying primitives or CSS.
 
 ## Local Workflow
 

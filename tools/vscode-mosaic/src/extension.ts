@@ -323,7 +323,7 @@ export function buildWebviewHtml(
         const entryExports = Object.prototype.hasOwnProperty.call(factories, payload.entryModule)
           ? runModule(payload.entryModule)
           : {};
-        const npmRootMod = safeTry('@mosaic/ui');
+        const npmRootMod = safeTry('mosaic-ui-react');
         const overlayMod = safeTry('src/components/ui/Overlay.tsx') || npmRootMod;
         const feedbackMod = safeTry('src/components/ui/Feedback.tsx') || npmRootMod;
         const confirmMod = safeTry('src/components/ui/ConfirmDialog.tsx') || npmRootMod;
@@ -782,7 +782,7 @@ export function buildWebviewHtml(
             React.createElement(
               'div',
               { className: 'mp-meta' },
-              React.createElement('strong', null, '@mosaic/ui Live'),
+              React.createElement('strong', null, 'mosaic-ui-react Live'),
               React.createElement(
                 'span',
                 { className: 'mp-live-pill' },

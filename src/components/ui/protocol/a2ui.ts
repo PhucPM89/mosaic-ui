@@ -167,7 +167,7 @@ function buildMosaicTreeFromA2uiComponents(
 
 /**
  * Translates A2UI declarative wire messages (`updateComponents`, `updateDataModel`, `deleteSurface`)
- * into `@mosaic/ui/protocol` render and reactive state commands.
+ * into `mosaic-ui-react/protocol` render and reactive state commands.
  */
 export function adaptA2uiMessage(msg: unknown): A2uiAdaptedCommand | null {
   if (!msg || typeof msg !== 'object' || Array.isArray(msg)) return null;

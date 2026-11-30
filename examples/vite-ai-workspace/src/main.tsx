@@ -1,4 +1,4 @@
-import '@mosaic/ui/styles.css';
+import 'mosaic-ui-react/styles.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';

@@ -58,7 +58,7 @@ import { buildLivePreviewPayload } from '../../../../tools/vscode-mosaic/src/com
 const FullMcpHost = createMcpAppHost(MosaicRenderer);
 const ROOT_DIR = resolve(__dirname, '../../../..');
 
-describe('@mosaic/ui Stabilization, Spec-Conformance & Workbench Cleanliness Suite', () => {
+describe('mosaic-ui-react Stabilization, Spec-Conformance & Workbench Cleanliness Suite', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
@@ -235,7 +235,7 @@ describe('@mosaic/ui Stabilization, Spec-Conformance & Workbench Cleanliness Sui
       expect(initCall).toBeTruthy();
       const initId = initCall![0].id;
       expect(initCall![0].params.protocolVersion).toBe('2025-11-21');
-      expect(initCall![0].params.appInfo.name).toBe('@mosaic/ui/protocol');
+      expect(initCall![0].params.appInfo.name).toBe('mosaic-ui-react/protocol');
 
       // 2. Host replies with McpUiInitializeResult -> View applies hostContext & emits `ui/notifications/initialized`
       await act(async () => {
@@ -976,11 +976,11 @@ export function Widget() { return <div className="custom-alias-card">{meta.title
       ALLOWED_SNIPPET_SPECIFIER: RegExp;
     };
     const aliasMap = verifyLiveMod.buildMosaicAliasMap();
-    expect(Object.keys(aliasMap).length).toBe(16);
-    expect(aliasMap['@mosaic/ui/protocol/engine']).toBeTruthy();
-    expect(aliasMap['@mosaic/ui/protocol/host']).toBeTruthy();
-    expect(verifyLiveMod.ALLOWED_SNIPPET_SPECIFIER.test('@mosaic/ui/protocol/engine')).toBe(true);
-    expect(verifyLiveMod.ALLOWED_SNIPPET_SPECIFIER.test('@mosaic/ui/protocol/host')).toBe(true);
+    expect(Object.keys(aliasMap).filter((k) => k.startsWith('mosaic-ui-react')).length).toBe(16);
+    expect(aliasMap['mosaic-ui-react/protocol/engine']).toBeTruthy();
+    expect(aliasMap['mosaic-ui-react/protocol/host']).toBeTruthy();
+    expect(verifyLiveMod.ALLOWED_SNIPPET_SPECIFIER.test('mosaic-ui-react/protocol/engine')).toBe(true);
+    expect(verifyLiveMod.ALLOWED_SNIPPET_SPECIFIER.test('mosaic-ui-react/protocol/host')).toBe(true);
   });
 
   it('round-trips OpenAI Strict Mode nullable envelopes & Gemini OpenAPI schemas through validateUiProtocol + MosaicRenderer', async () => {
@@ -1614,7 +1614,7 @@ export function Widget() { return <div className="custom-alias-card">{meta.title
     // 1. `<Button asChild><a href="/docs">Docs</a></Button>` MUST NOT trigger `no-nested-buttons`
     const asChildRes = mcpMod.auditUiCode({
       filename: 'Nav.tsx',
-      code: "'use client';\nimport { Button } from '@mosaic/ui/actions';\nexport function Nav() { return <Button asChild><a href=\"/docs\">Docs</a></Button>; }",
+      code: "'use client';\nimport { Button } from 'mosaic-ui-react/actions';\nexport function Nav() { return <Button asChild><a href=\"/docs\">Docs</a></Button>; }",
     });
     expect(asChildRes.ok).toBe(true);
     expect(asChildRes.issues).toEqual([]);
@@ -1622,7 +1622,7 @@ export function Widget() { return <div className="custom-alias-card">{meta.title
     // 2. Custom React/Mosaic hooks (`useToast`, `useProtocolSession`) require `'use client'`
     const hookRes = mcpMod.auditUiCode({
       filename: 'ClientCard.tsx',
-      code: "import { useToast } from '@mosaic/ui/feedback';\nexport function ClientCard() { const t = useToast(); return <div onClick={() => t.pushToast({ tone: 'info', title: 'Hi' })} />; }",
+      code: "import { useToast } from 'mosaic-ui-react/feedback';\nexport function ClientCard() { const t = useToast(); return <div onClick={() => t.pushToast({ tone: 'info', title: 'Hi' })} />; }",
     });
     expect(hookRes.issues.some((i) => i.rule === 'rsc-use-client')).toBe(true);
 
@@ -1642,8 +1642,8 @@ export function Widget() { return <div className="custom-alias-card">{meta.title
     });
     expect(JSON.stringify(noActionSchema.schema)).not.toContain('ActionSpec');
     const bp = mcpMod.composeScreen({ intent: 'Build a lightweight protocol core widget' });
-    expect(bp.importStatements.join('\n')).toContain('@mosaic/ui/protocol/engine');
-    expect(bp.importStatements.join('\n')).toContain('@mosaic/ui/protocol/host');
+    expect(bp.importStatements.join('\n')).toContain('mosaic-ui-react/protocol/engine');
+    expect(bp.importStatements.join('\n')).toContain('mosaic-ui-react/protocol/host');
 
     // 5. `verify_ui_live` over real MCP stdio sanitizes hostile `surface`/`dir`/`locale` arguments & auto-imports `BarList`
     const mcpStdout = execFileSync(process.execPath, [resolve(ROOT_DIR, 'bin/mosaic-mcp.mjs')], {

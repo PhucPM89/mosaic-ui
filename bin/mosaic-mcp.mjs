@@ -294,7 +294,7 @@ export function auditUiCode({ code, filename = 'Component.tsx' } = {}) {
             pushOnce(
               'use-mosaic-confirm',
               'error',
-              'Use useConfirm() or useToast() from @mosaic/ui instead of blocking browser confirm()/alert().',
+              'Use useConfirm() or useToast() from mosaic-ui-react instead of blocking browser confirm()/alert().',
             );
           }
           if (/^use[A-Z][A-Za-z0-9]*$/.test(callee.text)) {
@@ -308,7 +308,7 @@ export function auditUiCode({ code, filename = 'Component.tsx' } = {}) {
           pushOnce(
             'use-mosaic-confirm',
             'error',
-            'Use useConfirm() or useToast() from @mosaic/ui instead of blocking browser confirm()/alert().',
+            'Use useConfirm() or useToast() from mosaic-ui-react instead of blocking browser confirm()/alert().',
           );
         }
       }
@@ -389,7 +389,7 @@ export function auditUiCode({ code, filename = 'Component.tsx' } = {}) {
       issues.push({
         rule: 'use-mosaic-confirm',
         severity: 'error',
-        message: 'Use useConfirm() or useToast() from @mosaic/ui instead of blocking browser confirm()/alert().',
+        message: 'Use useConfirm() or useToast() from mosaic-ui-react instead of blocking browser confirm()/alert().',
       });
     }
     if (/<IconButton\b(?![^>]*aria-label)/s.test(code)) {
@@ -542,55 +542,55 @@ export function composeScreen({ intent = '', locale = 'en' } = {}) {
     for (const m of cliMods) cliModules.add(m);
   };
 
-  add('@mosaic/ui/layout', ['Stack', 'Grid', 'Heading', 'Text'], ['Layout', 'Typography']);
-  add('@mosaic/ui/actions', ['Button'], ['Button']);
+  add('mosaic-ui-react/layout', ['Stack', 'Grid', 'Heading', 'Text'], ['Layout', 'Typography']);
+  add('mosaic-ui-react/actions', ['Button'], ['Button']);
 
   if (/(ai|agent|chat|llm|prompt|stream|tool|diff|code)/.test(q)) {
-    add('@mosaic/ui/agent', ['StreamingMessage', 'ToolCallCard', 'PromptComposer', 'DiffViewer'], ['AgentUI', 'Productivity']);
+    add('mosaic-ui-react/agent', ['StreamingMessage', 'ToolCallCard', 'PromptComposer', 'DiffViewer'], ['AgentUI', 'Productivity']);
     sections.push('Agent conversation thread with StreamingMessage, ToolCallCard approval gates, DiffViewer review, and IME-safe PromptComposer.');
   }
   if (/(core widget|micro|lightweight|protocol core)/.test(q)) {
-    add('@mosaic/ui/protocol/engine', ['createProtocolSession', 'connectProtocolStream', 'compileLlmProtocolSchema'], ['protocol']);
-    add('@mosaic/ui/protocol/core', ['MosaicCoreRenderer', 'applyProtocolPatch'], ['protocol']);
-    add('@mosaic/ui/protocol/host', ['McpCoreAppHost', 'useProtocolSession'], ['protocol']);
-    sections.push('3-tier lightweight Generative UI runtime (@mosaic/ui/protocol/engine + /core + /host) with SSE/NDJSON sessions & SEP-1865.');
+    add('mosaic-ui-react/protocol/engine', ['createProtocolSession', 'connectProtocolStream', 'compileLlmProtocolSchema'], ['protocol']);
+    add('mosaic-ui-react/protocol/core', ['MosaicCoreRenderer', 'applyProtocolPatch'], ['protocol']);
+    add('mosaic-ui-react/protocol/host', ['McpCoreAppHost', 'useProtocolSession'], ['protocol']);
+    sections.push('3-tier lightweight Generative UI runtime (mosaic-ui-react/protocol/engine + /core + /host) with SSE/NDJSON sessions & SEP-1865.');
   } else if (/(protocol|generative|schema|json-ui|mcp app)/.test(q)) {
-    add('@mosaic/ui/protocol/engine', ['compileLlmProtocolSchema', 'createProtocolSession', 'connectProtocolStream'], ['protocol']);
-    add('@mosaic/ui/protocol', ['MosaicRenderer', 'McpAppHost', 'useProtocolSession', 'validateUiProtocol', 'applyProtocolPatch'], ['protocol']);
+    add('mosaic-ui-react/protocol/engine', ['compileLlmProtocolSchema', 'createProtocolSession', 'connectProtocolStream'], ['protocol']);
+    add('mosaic-ui-react/protocol', ['MosaicRenderer', 'McpAppHost', 'useProtocolSession', 'validateUiProtocol', 'applyProtocolPatch'], ['protocol']);
     sections.push('Sandboxed 35-node Generative UI renderer (MosaicRenderer + BarList + streaming SSE/NDJSON session) and SEP-1865/AG-UI/A2UI McpAppHost.');
   }
   if (/(table|grid|crud|list|billing|invoice|user|log|audit|csv|analytics|dashboard|kpi|metric)/.test(q)) {
-    add('@mosaic/ui/data', ['DataTable', 'StatCard', 'BarList'], ['DataTable', 'StatCard', 'DataVisualization']);
+    add('mosaic-ui-react/data', ['DataTable', 'StatCard', 'BarList'], ['DataTable', 'StatCard', 'DataVisualization']);
     sections.push('KPI header using StatCard + virtualized DataTable with search, column toggle, and formula-safe CSV export.');
   }
   if (/(form|setting|profile|onboarding|login|signup|validation|checkout|filter)/.test(q)) {
-    add('@mosaic/ui/inputs', ['Field', 'Fieldset', 'FormErrorSummary', 'TextField', 'Select', 'Switch', 'DatePicker'], ['Form', 'TextField', 'Select', 'SelectionControls', 'DatePicker']);
+    add('mosaic-ui-react/inputs', ['Field', 'Fieldset', 'FormErrorSummary', 'TextField', 'Select', 'Switch', 'DatePicker'], ['Form', 'TextField', 'Select', 'SelectionControls', 'DatePicker']);
     sections.push('Accessible native <form> grouped in Fieldset with Field wrappers, FormErrorSummary focus-jump, and form.reset() support.');
   }
   if (/(modal|dialog|drawer|confirm|delete|menu|tooltip|popover|command|palette)/.test(q)) {
-    add('@mosaic/ui/overlays', ['Dialog', 'ConfirmProvider', 'useConfirm', 'Tooltip', 'TooltipProvider', 'CommandPalette'], ['Dialog', 'ConfirmDialog', 'Overlay', 'CommandPalette']);
+    add('mosaic-ui-react/overlays', ['Dialog', 'ConfirmProvider', 'useConfirm', 'Tooltip', 'TooltipProvider', 'CommandPalette'], ['Dialog', 'ConfirmDialog', 'Overlay', 'CommandPalette']);
     providers.add('TooltipProvider');
     providers.add('ConfirmProvider');
     sections.push('Portal-backed Dialog/Drawer and non-blocking useConfirm() destructive confirmation flows.');
   }
   if (/(tab|step|wizard|nav|breadcrumb|pagination)/.test(q)) {
-    add('@mosaic/ui/navigation', ['Tabs', 'Breadcrumbs', 'Stepper', 'Pagination'], ['Tabs', 'Pagination', 'Stepper']);
+    add('mosaic-ui-react/navigation', ['Tabs', 'Breadcrumbs', 'Stepper', 'Pagination'], ['Tabs', 'Pagination', 'Stepper']);
     sections.push('Keyboard-navigable Breadcrumbs, Tabs/Stepper navigation with full RTL support.');
   }
   if (/(toast|alert|notify|banner|progress|status|loading)/.test(q)) {
-    add('@mosaic/ui/feedback', ['Alert', 'ToastProvider', 'useToast', 'Progress', 'Skeleton'], ['Alert', 'Feedback', 'Progress']);
+    add('mosaic-ui-react/feedback', ['Alert', 'ToastProvider', 'useToast', 'Progress', 'Skeleton'], ['Alert', 'Feedback', 'Progress']);
     providers.add('ToastProvider');
     sections.push('Accessible Alert/ToastProvider status feedback and loading Skeletons.');
   }
 
   if (sections.length === 0) {
-    add('@mosaic/ui/data', ['StatCard'], ['StatCard']);
-    add('@mosaic/ui/feedback', ['Alert'], ['Alert']);
+    add('mosaic-ui-react/data', ['StatCard'], ['StatCard']);
+    add('mosaic-ui-react/feedback', ['Alert'], ['Alert']);
     sections.push('General responsive workspace composed with Stack, Grid, Heading, StatCard, Alert, and Button.');
   }
 
   const importStatements = [
-    "import '@mosaic/ui/styles.css';",
+    "import 'mosaic-ui-react/styles.css';",
     ...[...imports.entries()].map(
       ([subpath, set]) => `import { ${[...set].sort().join(', ')} } from '${subpath}';`,
     ),
@@ -606,7 +606,7 @@ export function composeScreen({ intent = '', locale = 'en' } = {}) {
     constraints: [
       'Wrap root with required providers and <MosaicI18nProvider locale="' + locale + '">',
       'Never use window.confirm()/alert(); use useConfirm() or useToast()',
-      'Use semantic tokens from @mosaic/ui/tokens.json and data-surface="dark" (or data-theme="dark")',
+      'Use semantic tokens from mosaic-ui-react/tokens.json and data-surface="dark" (or data-theme="dark")',
     ],
   };
 }
@@ -614,7 +614,7 @@ export function composeScreen({ intent = '', locale = 'en' } = {}) {
 const TOOLS = [
   {
     name: 'list_components',
-    description: 'List @mosaic/ui components, hooks, imports, CSS slices, and summaries.',
+    description: 'List mosaic-ui-react components, hooks, imports, CSS slices, and summaries.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -626,7 +626,7 @@ const TOOLS = [
   },
   {
     name: 'get_component_spec',
-    description: 'Get full TypeScript AST prop schema, defaults, inherits, usage rules, and JSX example for a @mosaic/ui component.',
+    description: 'Get full TypeScript AST prop schema, defaults, inherits, usage rules, and JSX example for a mosaic-ui-react component.',
     inputSchema: {
       type: 'object',
       required: ['name'],
@@ -648,7 +648,7 @@ const TOOLS = [
   },
   {
     name: 'audit_ui_code',
-    description: 'Audit TSX/CSS code against @mosaic/ui rules (tokens, z-index, logical RTL CSS, transition:all, RSC use client, IconButton aria-label, confirm).',
+    description: 'Audit TSX/CSS code against mosaic-ui-react rules (tokens, z-index, logical RTL CSS, transition:all, RSC use client, IconButton aria-label, confirm).',
     inputSchema: {
       type: 'object',
       required: ['code'],
@@ -685,7 +685,7 @@ const TOOLS = [
   },
   {
     name: 'verify_ui_live',
-    description: 'Closed-loop live browser verification: compiles TSX/JSX snippet with esbuild, mounts in Headless Chromium with @mosaic/ui styles, and runs real axe-core WCAG 2.1 AA, color-contrast, RTL, and mobile viewport overflow checks.',
+    description: 'Closed-loop live browser verification: compiles TSX/JSX snippet with esbuild, mounts in Headless Chromium with mosaic-ui-react styles, and runs real axe-core WCAG 2.1 AA, color-contrast, RTL, and mobile viewport overflow checks.',
     inputSchema: {
       type: 'object',
       required: ['code'],
@@ -729,7 +729,7 @@ const TOOLS = [
   },
   {
     name: 'validate_ui_protocol',
-    description: 'Validate and sanitize an LLM/Agent JSON UI tree or streaming partial JSON against the allowlisted @mosaic/ui/protocol catalog (depth/node/payload budgets, URL safety, prototype & handler stripping).',
+    description: 'Validate and sanitize an LLM/Agent JSON UI tree or streaming partial JSON against the allowlisted mosaic-ui-react/protocol catalog (depth/node/payload budgets, URL safety, prototype & handler stripping).',
     inputSchema: {
       type: 'object',
       required: ['payload'],

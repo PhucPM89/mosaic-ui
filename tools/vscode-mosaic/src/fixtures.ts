@@ -23,7 +23,7 @@ export interface SmartFixtureSpec {
 }
 
 /**
- * Pure JSON-serializable sample fixtures for complex / required props across @mosaic/ui
+ * Pure JSON-serializable sample fixtures for complex / required props across mosaic-ui-react
  * and generic consumer component conventions (`options`, `items`, `rows`, `columns`, `nodes`, etc.).
  */
 export const COMPONENT_FIXTURE_PRESETS: Record<string, SmartFixtureSpec> = {
@@ -288,7 +288,7 @@ export const COMPONENT_FIXTURE_PRESETS: Record<string, SmartFixtureSpec> = {
       ],
     },
   },
-  CodeBlock: { defaultProps: { filename: 'App.tsx', code: "import { Button } from '@mosaic/ui';\n\nexport const Demo = () => <Button>Ship</Button>;" } },
+  CodeBlock: { defaultProps: { filename: 'App.tsx', code: "import { Button } from 'mosaic-ui-react';\n\nexport const Demo = () => <Button>Ship</Button>;" } },
   DescriptionList: {
     defaultProps: {
       items: [
@@ -365,7 +365,7 @@ export const COMPONENT_FIXTURE_PRESETS: Record<string, SmartFixtureSpec> = {
 
 /**
  * Hydrates a safe, non-crashing React props object for ANY component (both built-in
- * @mosaic/ui primitives AND arbitrary consumer components using common React prop names).
+ * mosaic-ui-react primitives AND arbitrary consumer components using common React prop names).
  */
 export function buildSafeRuntimeProps(
   componentName: string,

@@ -77,7 +77,7 @@ describe('v4.0 Agent-Verified UI Compiler — MCP verify_ui_live & W3C DTCG Toke
           surface: 'dark',
           dir: 'rtl',
           viewportWidth: 375,
-          code: `import { Button, Field, TextField, Alert } from '@mosaic/ui';
+          code: `import { Button, Field, TextField, Alert } from 'mosaic-ui-react';
 export default function ValidScreen() {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -141,7 +141,7 @@ export default function ValidScreen() {
     const netReport = JSON.parse(netResp.result.content[0].text);
     expect(netReport.blockedNetworkRequests).toContain('https://attacker.invalid/exfil.png');
 
-    // 4. @mosaic/ui/protocol/core + modular CSS slices resolve cleanly inside verify_ui_live
+    // 4. mosaic-ui-react/protocol/core + modular CSS slices resolve cleanly inside verify_ui_live
     const coreResp = await handleRpcRequestAsync({
       jsonrpc: '2.0',
       id: 404,
@@ -150,9 +150,9 @@ export default function ValidScreen() {
         name: 'verify_ui_live',
         arguments: {
           surface: 'dark',
-          code: `import '@mosaic/ui/tokens.css';
-import '@mosaic/ui/protocol.css';
-import { McpCoreAppHost } from '@mosaic/ui/protocol/core';
+          code: `import 'mosaic-ui-react/tokens.css';
+import 'mosaic-ui-react/protocol.css';
+import { McpCoreAppHost } from 'mosaic-ui-react/protocol/core';
 export default function CoreWidget() {
   return (
     <McpCoreAppHost
@@ -196,7 +196,7 @@ export default function CoreWidget() {
             { hiddenSelector: '[role="dialog"]' },
           ],
           code: `import { useState } from 'react';
-import { Button, Dialog } from '@mosaic/ui';
+import { Button, Dialog } from 'mosaic-ui-react';
 export default function FocusRestoreCheck() {
   const [open, setOpen] = useState(false);
   return (

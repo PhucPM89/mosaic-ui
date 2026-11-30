@@ -1,5 +1,5 @@
 {
-  "$description": "W3C Design Tokens Community Group (DTCG) format export for @mosaic/ui",
+  "$description": "W3C Design Tokens Community Group (DTCG) format export for mosaic-ui-react",
   "color": {
     "$type": "color",
     "bg-page": {

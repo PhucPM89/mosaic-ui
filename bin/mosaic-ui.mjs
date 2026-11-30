@@ -214,7 +214,7 @@ Usage:
   mosaic-ui init [--dest DIR] [--tokens-dir DIR]    Initialize mosaic.json, tokens.css, base CSS & verify peer deps
   mosaic-ui list                                    List all copy-ownable primitive modules
   mosaic-ui add <name...> [--dest DIR] [--force]    Copy component source, core/primitives hooks, CSS slices & tokens.css
-  mosaic-ui diff [name...] [--dest DIR] [--check]   Compare local copy-owned files & tokens.css against upstream @mosaic/ui
+  mosaic-ui diff [name...] [--dest DIR] [--check]   Compare local copy-owned files & tokens.css against upstream mosaic-ui-react
   mosaic-ui update [name...] [--dest DIR] [--merge] Update local modules (or 3-way merge upstream with --merge)
   mosaic-ui doctor [--dest DIR]                     Diagnose setup issues (peer deps, CSS imports, root providers, confirm/alert)
   mosaic-ui tokens build <file.json> [--out-css F] [--out-tailwind F]
@@ -528,7 +528,7 @@ if (!cmd || cmd === '--help' || cmd === '-h') {
 const available = listModules();
 
 if (cmd === 'list') {
-  console.log(`Available @mosaic/ui copy-own modules (${available.length}):`);
+  console.log(`Available mosaic-ui-react copy-own modules (${available.length}):`);
   for (const mod of available) {
     console.log(`  - ${mod}`);
   }
@@ -581,7 +581,7 @@ if (cmd === 'init') {
   };
   writeFileSync(resolve(projectRoot, 'mosaic.json'), `${JSON.stringify(config, null, 2)}\n`, 'utf8');
 
-  console.log(`Initialized @mosaic/ui v${pkgMeta.version} (${framework}):`);
+  console.log(`Initialized mosaic-ui-react v${pkgMeta.version} (${framework}):`);
   console.log(`  - wrote mosaic.json & mosaic.lock.json`);
   console.log(`  - wrote ${config.tokensDir}/tokens.css`);
   console.log(`  - wrote ${config.uiDir}/styles/base.css & ${config.uiDir}/ui.css`);
@@ -714,11 +714,11 @@ if (cmd === 'update') {
       })
       .filter((name) => Boolean(name && available.includes(name)));
     if (targets.length === 0) {
-      console.log('No copy-owned @mosaic/ui components found to update.');
+      console.log('No copy-owned mosaic-ui-react components found to update.');
       process.exit(0);
     }
   }
-  console.log(`Updating ${targets.length} module(s) to @mosaic/ui v${pkgMeta.version}: ${targets.join(', ')}`);
+  console.log(`Updating ${targets.length} module(s) to mosaic-ui-react v${pkgMeta.version}: ${targets.join(', ')}`);
   copyModules({
     cwd: projectRoot,
     names: targets,
@@ -760,11 +760,11 @@ if (cmd === 'doctor') {
   }
 
   const hasTokensFile = existsSync(resolve(destTokensDir, 'tokens.css'));
-  const hasMosaicPkg = Boolean(allDeps['@mosaic/ui']);
+  const hasMosaicPkg = Boolean(allDeps['mosaic-ui-react']);
   if (!hasTokensFile && !hasMosaicPkg) {
     findings.push({
       level: 'FAIL',
-      msg: `Neither "@mosaic/ui" dependency nor local tokens.css (${relative(cwd, resolve(destTokensDir, 'tokens.css')).replace(/\\/g, '/')}) found. Run \`mosaic-ui init\`.`,
+      msg: `Neither "mosaic-ui-react" dependency nor local tokens.css (${relative(cwd, resolve(destTokensDir, 'tokens.css')).replace(/\\/g, '/')}) found. Run \`mosaic-ui init\`.`,
     });
   }
 
@@ -789,7 +789,7 @@ if (cmd === 'doctor') {
   const fails = findings.filter((f) => f.level === 'FAIL').length;
   const warns = findings.filter((f) => f.level === 'WARN').length;
 
-  console.log(`@mosaic/ui doctor v${pkgMeta.version}`);
+  console.log(`mosaic-ui-react doctor v${pkgMeta.version}`);
   if (findings.length === 0) {
     console.log('  PASS  All checks passed (peer deps, tokens/package, root providers, no blocking confirm/alert).');
   } else {

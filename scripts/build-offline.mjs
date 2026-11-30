@@ -41,7 +41,7 @@ const html = `<!doctype html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>@mosaic/ui — Zero-Server Interactive Workbench (Offline)</title>
+  <title>mosaic-ui-react — Zero-Server Interactive Workbench (Offline)</title>
   <style>${safeCss}</style>
 </head>
 <body>

@@ -14,7 +14,7 @@ export interface ProtocolStateStore {
 }
 
 /**
- * Pure zero-React reactive state store for `@mosaic/ui/protocol/engine`.
+ * Pure zero-React reactive state store for `mosaic-ui-react/protocol/engine`.
  * Keeps interactive user state cleanly decoupled from UI AST patches while supporting
  * full-replacement AG-UI `STATE_SNAPSHOT` and atomic RFC-6902 `STATE_DELTA`.
  */

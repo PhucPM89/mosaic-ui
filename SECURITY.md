@@ -9,9 +9,9 @@
 
 ## Built-in Security Guarantees
 
-`@mosaic/ui` enforces strict defense-in-depth for AI-generated and embedded UI:
+`mosaic-ui-react` enforces strict defense-in-depth for AI-generated and embedded UI:
 
-- **Zero `eval()` / Zero `dangerouslySetInnerHTML`**: The Generative UI protocol (`@mosaic/ui/protocol`) renders strictly typed React nodes and evaluates `$bind` / `visibleWhen` / `disabledWhen` expressions via a pure declarative AST evaluator with prototype-pollution guards (`__proto__`, `constructor`, `prototype` blocked).
+- **Zero `eval()` / Zero `dangerouslySetInnerHTML`**: The Generative UI protocol (`mosaic-ui-react/protocol`) renders strictly typed React nodes and evaluates `$bind` / `visibleWhen` / `disabledWhen` expressions via a pure declarative AST evaluator with prototype-pollution guards (`__proto__`, `constructor`, `prototype` blocked).
 - **Safe URL & CSS Variable Sanitization**: Protocol links validate allowed URL schemes (`https:`, `http:`, `mailto:`, relative paths), and SEP-1865 `styles.variables` values reject `url(...)`, `expression(...)`, `@import`, and control characters.
 - **Origin-Isolated Sandboxed Host**: `McpAppHost` validates `event.origin` and `event.source`, enforces opaque-origin `<iframe sandbox="allow-scripts">` isolation (`npm run verify:iframe`), and rejects pending JSON-RPC requests after `ui/resource-teardown`.
 - **CSP-Hardened VS Code Live Preview**: Uses `crypto.randomBytes` CSPRNG nonces, `blob:` script execution without `'unsafe-eval'`, and `</style>` tag escaping.
@@ -23,7 +23,7 @@ Please **do not** open a public GitHub issue for security vulnerabilities.
 
 Instead, report vulnerabilities privately via **[GitHub Security Advisories](https://github.com/PhucPM89/mosaic-ui/security/advisories/new)** with:
 
-1. A clear description of the vulnerability and affected entrypoint (`@mosaic/ui/protocol`, `bin/mosaic-mcp.mjs`, `tools/vscode-mosaic`, etc.).
+1. A clear description of the vulnerability and affected entrypoint (`mosaic-ui-react/protocol`, `bin/mosaic-mcp.mjs`, `tools/vscode-mosaic`, etc.).
 2. Minimal reproduction steps or proof-of-concept payload.
 3. Expected vs. actual behavior and potential security impact.
 

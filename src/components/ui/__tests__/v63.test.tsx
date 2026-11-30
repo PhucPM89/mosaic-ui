@@ -11,13 +11,13 @@ import {
 } from '..';
 import { buildLivePreviewPayload } from '../../../../tools/vscode-mosaic/src/compiler';
 
-describe('@mosaic/ui v6.3.0 Protocol Forms, SSR Parity & VS Code Protocol Mode', () => {
+describe('mosaic-ui-react v6.3.0 Protocol Forms, SSR Parity & VS Code Protocol Mode', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
   });
 
-  it('validates Form constraints in @mosaic/ui/protocol, renders FormErrorSummary on invalid submit, and emits values on valid submit', () => {
+  it('validates Form constraints in mosaic-ui-react/protocol, renders FormErrorSummary on invalid submit, and emits values on valid submit', () => {
     const onAction = vi.fn();
     const schema = {
       type: 'Form',

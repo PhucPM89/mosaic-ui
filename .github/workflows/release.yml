@@ -47,7 +47,7 @@ jobs:
           (cd tools/vscode-mosaic && npx --no-install vsce package --no-dependencies)
           npm pack
 
-      - name: Publish @mosaic/ui to NPM (when NPM_TOKEN is configured)
+      - name: Publish mosaic-ui-react to NPM (when NPM_TOKEN is configured)
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

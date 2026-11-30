@@ -1,4 +1,4 @@
-# `@mosaic/ui` Live Agent SSE Showcase
+# `mosaic-ui-react` Live Agent SSE Showcase
 
 Minimal, zero-dependency end-to-end reference showing how to stream live **AG-UI SSE** (`STATE_SNAPSHOT`, atomic RFC-6902 `STATE_DELTA`) + **`mosaic:render`** (`StatCard`, `BarList`, `ToolCallCard`) directly into React using `createProtocolSession`, `connectProtocolStream`, `useProtocolSession`, and `<MosaicRenderer>`.
 
@@ -13,14 +13,14 @@ node examples/ai-agent-live-stream/server.mjs
 
 ```tsx
 'use client';
-import '@mosaic/ui/styles.css';
+import 'mosaic-ui-react/styles.css';
 import { useEffect, useMemo } from 'react';
 import {
   connectProtocolStream,
   createProtocolSession,
-} from '@mosaic/ui/protocol/engine';
-import { useProtocolSession } from '@mosaic/ui/protocol/host';
-import { MosaicRenderer } from '@mosaic/ui/protocol';
+} from 'mosaic-ui-react/protocol/engine';
+import { useProtocolSession } from 'mosaic-ui-react/protocol/host';
+import { MosaicRenderer } from 'mosaic-ui-react/protocol';
 
 export function LiveAgentPanel() {
   const session = useMemo(() => createProtocolSession(), []);

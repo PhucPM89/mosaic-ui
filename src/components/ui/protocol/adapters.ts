@@ -133,7 +133,7 @@ function sanitizeHostCssVariables(raw: unknown): Record<string, string> | undefi
 }
 
 /**
- * Maps sanitized SEP-1865 `hostContext.styles.variables` onto `@mosaic/ui` CSS custom properties
+ * Maps sanitized SEP-1865 `hostContext.styles.variables` onto `mosaic-ui-react` CSS custom properties
  * so embedded MCP Apps inherit host surface, typography, border, and accent tokens automatically.
  */
 export function mapHostCssVariablesToMosaicStyle(
@@ -194,7 +194,7 @@ export function formatMcpAppsInitializeRequest(
     method: 'ui/initialize',
     params: {
       protocolVersion: MCP_APPS_PROTOCOL_VERSION,
-      appInfo: { name: '@mosaic/ui/protocol', version: '9.0.0' },
+      appInfo: { name: 'mosaic-ui-react/protocol', version: '9.0.0' },
       appCapabilities: { ui: { patch: true, reactiveState: true } },
     },
   };
@@ -391,7 +391,7 @@ export function normalizeBridgeMessage(
           id: rec.id ?? null,
           result: {
             protocolVersion: MCP_APPS_PROTOCOL_VERSION,
-            appInfo: { name: '@mosaic/ui/protocol', version: '9.0.0' },
+            appInfo: { name: 'mosaic-ui-react/protocol', version: '9.0.0' },
             capabilities: { ui: { patch: true, reactiveState: true } },
           },
         },

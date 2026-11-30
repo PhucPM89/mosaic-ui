@@ -25,7 +25,7 @@ import {
 } from '..';
 import { McpCoreAppHost } from '../../../subpaths/protocol-core';
 
-describe('@mosaic/ui v7.0 Modular Protocol, SSR Overlay Parity, ReDoS & A11y Hardening', () => {
+describe('mosaic-ui-react v7.0 Modular Protocol, SSR Overlay Parity, ReDoS & A11y Hardening', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
@@ -129,7 +129,7 @@ describe('@mosaic/ui v7.0 Modular Protocol, SSR Overlay Parity, ReDoS & A11y Har
     expect(screen.getByText('Safe host')).toBeTruthy();
   });
 
-  it('renders @mosaic/ui/protocol/core lightly and reports missing optional plugins clearly', () => {
+  it('renders mosaic-ui-react/protocol/core lightly and reports missing optional plugins clearly', () => {
     render(
       <McpCoreAppHost
         initialNode={{

@@ -63,7 +63,7 @@ describe('v5.1.0 — Security sandbox, AST auditor, DTCG aliases & live portal v
       filename: 'Safe.tsx',
       code: `'use client';
 import { useState } from 'react';
-import { IconButton } from '@mosaic/ui';
+import { IconButton } from 'mosaic-ui-react';
 // window.confirm("ignored comment")
 export function Safe() {
   const [label] = useState('alert("ignored string")');
@@ -77,7 +77,7 @@ export function Safe() {
     const dirty = auditUiCode({
       filename: 'Bad.tsx',
       code: `import { useState } from 'react';
-import { IconButton } from '@mosaic/ui';
+import { IconButton } from 'mosaic-ui-react';
 export function Bad() {
   const [n] = useState(0);
   if (n > 0) window.confirm('sure?');
@@ -108,7 +108,7 @@ export default function Exfil() { return <div>{pkg.name}</div>; }`,
     expect(blockedImport.compileError).toContain('Blocked untrusted import');
 
     const openPortalVerified = await verifyUiLive({
-      code: `import { Select } from '@mosaic/ui/inputs';
+      code: `import { Select } from 'mosaic-ui-react/inputs';
 export default function Demo() {
   return (
     <Select

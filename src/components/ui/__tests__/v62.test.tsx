@@ -7,7 +7,7 @@ import {
   validateUiProtocol,
 } from '..';
 
-describe('@mosaic/ui v6.2.0 Protocol & Host Suite', () => {
+describe('mosaic-ui-react v6.2.0 Protocol & Host Suite', () => {
   afterEach(() => {
     cleanup();
     delete (window as { acquireVsCodeApi?: unknown }).acquireVsCodeApi;

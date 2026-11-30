@@ -109,8 +109,8 @@ describe('v3.0 AI-Native UI Ecosystem — Headless Primitives, MCP Server v2 & G
       intent: 'AI agent chat workspace with tool approval and billing data table',
       locale: 'vi',
     });
-    expect(blueprint.importStatements.join('\n')).toContain('@mosaic/ui/agent');
-    expect(blueprint.importStatements.join('\n')).toContain('@mosaic/ui/data');
+    expect(blueprint.importStatements.join('\n')).toContain('mosaic-ui-react/agent');
+    expect(blueprint.importStatements.join('\n')).toContain('mosaic-ui-react/data');
     expect(blueprint.cliCopyOwnCommand).toContain('AgentUI');
 
     const cssAudit = auditUiCode({

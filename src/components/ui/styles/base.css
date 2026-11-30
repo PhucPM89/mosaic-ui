@@ -1,4 +1,4 @@
-/* @mosaic/ui — base.css */
+/* mosaic-ui-react — base.css */
 @layer mosaic.components {
   [class^='ui-'],
   [class*=' ui-'],

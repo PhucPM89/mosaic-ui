@@ -131,7 +131,7 @@ function ButtonPlayground() {
           <ToggleButton pressed={pinned} onPressedChange={setPinned} size={size}>
             {pinned ? 'Pinned' : 'Pin'}
           </ToggleButton>
-          <CopyButton value="npm install @mosaic/ui" size={size === 'lg' ? 'md' : 'sm'} />
+          <CopyButton value="npm install mosaic-ui-react" size={size === 'lg' ? 'md' : 'sm'} />
           <SplitButton
             label="Deploy"
             size={size}
@@ -213,7 +213,7 @@ function ButtonPlayground() {
         <Switch label="Include icons" checked={withIcon} onChange={setWithIcon} />
       </>
     ),
-    code: `import { Button, IconButton, ButtonGroup } from '@mosaic/ui';
+    code: `import { Button, IconButton, ButtonGroup } from 'mosaic-ui-react';
 
 <Button variant="${variant}" size="${size}"${loading ? ' loading' : ''}${disabled ? ' disabled' : ''}>
   ${variant === 'destructive' ? 'Delete workspace' : 'Publish release'}
@@ -297,7 +297,7 @@ function SegmentedAndTabsPlayground() {
         <Switch label="Full-width segmented control" checked={fullWidth} onChange={setFullWidth} />
       </>
     ),
-    code: `import { SegmentedControl, Tabs } from '@mosaic/ui';
+    code: `import { SegmentedControl, Tabs } from 'mosaic-ui-react';
 
 <SegmentedControl
   ariaLabel="Reporting interval"
@@ -367,7 +367,7 @@ function DropdownMenuPlayground() {
         />
       </div>
     ),
-    code: `import { DropdownMenu, Button } from '@mosaic/ui';
+    code: `import { DropdownMenu, Button } from 'mosaic-ui-react';
 
 <DropdownMenu
   align="${align}"
@@ -437,7 +437,7 @@ function TextFieldPlayground() {
         <Switch label="Disabled" checked={disabled} onChange={setDisabled} />
       </>
     ),
-    code: `import { TextField, Textarea, NumberField } from '@mosaic/ui';
+    code: `import { TextField, Textarea, NumberField } from 'mosaic-ui-react';
 
 <TextField
   label="${mode === 'search' ? 'Filter components' : 'Branch name'}"
@@ -479,7 +479,7 @@ function SelectPlayground() {
         <Switch label="Disabled" checked={disabled} onChange={setDisabled} />
       </>
     ),
-    code: `import { Select } from '@mosaic/ui';
+    code: `import { Select } from 'mosaic-ui-react';
 
 <Select
   label="Primary deployment region"
@@ -573,7 +573,7 @@ function SelectionControlsPlayground() {
         </div>
       </>
     ),
-    code: `import { Switch, Checkbox, RadioGroup } from '@mosaic/ui';
+    code: `import { Switch, Checkbox, RadioGroup } from 'mosaic-ui-react';
 
 <Switch label="Save draft automatically" checked={${autoSave}} onChange={setAutoSave} />
 <RadioGroup name="digest" ariaLabel="Digest cadence" value="${cadence}" onChange={setCadence} options={options} />`,
@@ -618,7 +618,7 @@ function SliderPlayground() {
         <Switch label="Disabled" checked={disabled} onChange={setDisabled} />
       </>
     ),
-    code: `import { Slider } from '@mosaic/ui';
+    code: `import { Slider } from 'mosaic-ui-react';
 
 <Slider
   label="Worker pool allocation"
@@ -681,7 +681,7 @@ function DialogPlayground() {
         />
       </div>
     ),
-    code: `import { Dialog, Button } from '@mosaic/ui';
+    code: `import { Dialog, Button } from 'mosaic-ui-react';
 
 <Dialog
   open={open}
@@ -721,7 +721,7 @@ function CommandPalettePlayground() {
         Press Ctrl+K / Cmd+K anywhere in the workbench to open global navigation.
       </span>
     ),
-    code: `import { CommandPalette } from '@mosaic/ui';
+    code: `import { CommandPalette } from 'mosaic-ui-react';
 
 <CommandPalette
   open={open}
@@ -769,7 +769,7 @@ function OverlayPlayground() {
           }
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <div style={{ fontWeight: 700 }}>@mosaic/ui v0.3</div>
+            <div style={{ fontWeight: 700 }}>mosaic-ui-react v0.3</div>
             <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-muted)' }}>
               Zero-runtime CSS token primitives with Portal layering and IME safety.
             </div>
@@ -778,7 +778,7 @@ function OverlayPlayground() {
       </div>
     ),
     controls: <Switch label="Popover switch state" checked={notify} onChange={setNotify} />,
-    code: `import { Tooltip, Popover, Button } from '@mosaic/ui';
+    code: `import { Tooltip, Popover, Button } from 'mosaic-ui-react';
 
 <Tooltip content="Opens keyboard shortcut reference">
   <Button variant="secondary">Hover or focus</Button>
@@ -869,7 +869,7 @@ function FeedbackPlayground() {
         />
       </div>
     ),
-    code: `import { Alert, useToast } from '@mosaic/ui';
+    code: `import { Alert, useToast } from 'mosaic-ui-react';
 
 <Alert
   tone="${tone}"
@@ -974,7 +974,7 @@ function DataTablePlayground() {
         <Switch label="Empty state" checked={empty} onChange={setEmpty} />
       </>
     ),
-    code: `import { DataTable } from '@mosaic/ui';
+    code: `import { DataTable } from 'mosaic-ui-react';
 
 <DataTable
   rows={rows}
@@ -1021,7 +1021,7 @@ function PaginationPlayground() {
         />
       </div>
     ),
-    code: `import { Pagination, Breadcrumbs } from '@mosaic/ui';
+    code: `import { Pagination, Breadcrumbs } from 'mosaic-ui-react';
 
 <Breadcrumbs items={[{ label: 'Mosaic UI' }, { label: 'Page ${page}' }]} />
 <Pagination page={${page}} totalPages={${totalPages}} onPageChange={setPage} />`,
@@ -1069,7 +1069,7 @@ function AvatarAndTagPlayground() {
         Avatars automatically fall back to initials if an image URL fails to load.
       </span>
     ),
-    code: `import { Avatar, AvatarGroup, Tag } from '@mosaic/ui';
+    code: `import { Avatar, AvatarGroup, Tag } from 'mosaic-ui-react';
 
 <AvatarGroup>
   <Avatar name="Minh Pham" />
@@ -1154,7 +1154,7 @@ function DisclosurePlayground() {
         </div>
       </>
     ),
-    code: `import { Accordion, Progress, Spinner, Skeleton } from '@mosaic/ui';
+    code: `import { Accordion, Progress, Spinner, Skeleton } from 'mosaic-ui-react';
 
 <Progress label="Accessibility verification" value={${progress}} />
 <Accordion${multiple ? ' multiple' : ''} defaultOpenIds={['keyboard']} items={items} />`,
@@ -1197,7 +1197,7 @@ function DatePickerPlayground() {
         />
       </div>
     ),
-    code: `import { DatePicker } from '@mosaic/ui';
+    code: `import { DatePicker } from 'mosaic-ui-react';
 
 <DatePicker
   label="${mode === 'single' ? 'Release date' : 'Rollout window'}"
@@ -1237,7 +1237,7 @@ function ComboboxPlayground() {
         Type a new tag name and press Enter to create it inline, or press Backspace to remove the last tag.
       </span>
     ),
-    code: `import { Combobox } from '@mosaic/ui';
+    code: `import { Combobox } from 'mosaic-ui-react';
 
 <Combobox
   label="Component tags"
@@ -1277,7 +1277,7 @@ function FileDropzonePlayground() {
         Validates file size limits and displays tabular-nums file sizes with progress bars.
       </span>
     ),
-    code: `import { FileDropzone } from '@mosaic/ui';
+    code: `import { FileDropzone } from 'mosaic-ui-react';
 
 <FileDropzone
   label="Release assets"
@@ -1307,7 +1307,7 @@ function PinInputPlayground() {
       </div>
     ),
     controls: <Switch label="Mask characters" checked={masked} onChange={setMasked} />,
-    code: `import { PinInput } from '@mosaic/ui';
+    code: `import { PinInput } from 'mosaic-ui-react';
 
 <PinInput label="Verification code" value={pin} onChange={setPin}${masked ? ' masked' : ''} />`,
   };
@@ -1343,7 +1343,7 @@ function StepperPlayground() {
         Click completed steps or use the controls to advance through the flow.
       </span>
     ),
-    code: `import { Stepper } from '@mosaic/ui';
+    code: `import { Stepper } from 'mosaic-ui-react';
 
 <Stepper activeIndex={${step}} onStepClick={setStep} steps={steps} />`,
   };
@@ -1392,7 +1392,7 @@ function TreeSplitPlayground() {
         Drag the vertical divider or focus it and use ArrowLeft / ArrowRight.
       </span>
     ),
-    code: `import { ResizableSplit, TreeView } from '@mosaic/ui';
+    code: `import { ResizableSplit, TreeView } from 'mosaic-ui-react';
 
 <ResizableSplit
   left={<TreeView nodes={nodes} selectedId={selected} onSelect={setSelected} />}
@@ -1496,7 +1496,7 @@ function DataVizPlayground() {
         />
         <Timeline
           entries={[
-            { id: 'a', title: 'Published @mosaic/ui@0.3.0', timestamp: 'Just now', tone: 'success', description: 'Added DatePicker, Combobox, Dropzone, and SplitPane.' },
+            { id: 'a', title: 'Published mosaic-ui-react@0.3.0', timestamp: 'Just now', tone: 'success', description: 'Added DatePicker, Combobox, Dropzone, and SplitPane.' },
             { id: 'b', title: 'Verified WCAG AA contrast', timestamp: '14m ago', tone: 'accent' },
           ]}
         />
@@ -1507,7 +1507,7 @@ function DataVizPlayground() {
         StatCard renders crisp inline SVG area sparklines using active accent tokens.
       </span>
     ),
-    code: `import { StatCard, Timeline } from '@mosaic/ui';
+    code: `import { StatCard, Timeline } from 'mosaic-ui-react';
 
 <StatCard label="Weekly active builders" value="4,820" delta="+18.4%" trend="up" sparkline={[28, 35, 48]} />`,
   };
@@ -1535,7 +1535,7 @@ function ExtraInputsPlayground() {
         Includes SearchInput, EditableText (click to rename), TimePicker, ColorPicker, and TagInput.
       </span>
     ),
-    code: `import { SearchInput, EditableText, TimePicker, ColorPicker, TagInput } from '@mosaic/ui';
+    code: `import { SearchInput, EditableText, TimePicker, ColorPicker, TagInput } from 'mosaic-ui-react';
 
 <EditableText value={title} onSave={setTitle} />
 <TimePicker label="Scheduled deploy time" value="${time}" onChange={setTime} />
@@ -1572,7 +1572,7 @@ function LayoutTypographyPlayground() {
         Structural primitives eliminate one-off inline spacing styles.
       </span>
     ),
-    code: `import { Stack, Grid, Divider, EmptyState, Heading, Kbd, Blockquote } from '@mosaic/ui';
+    code: `import { Stack, Grid, Divider, EmptyState, Heading, Kbd, Blockquote } from 'mosaic-ui-react';
 
 <Stack gap={16}>
   <Heading level={2}>Workspace specification</Heading>
@@ -1643,7 +1643,7 @@ function ProductivityPlayground() {
         Includes FilterBuilder, ToolCallCard (Approve/Reject), StreamingMessage, Split DiffViewer, and PromptComposer.
       </span>
     ),
-    code: `import { FilterBuilder, ToolCallCard, StreamingMessage, DiffViewer, PromptComposer } from '@mosaic/ui';
+    code: `import { FilterBuilder, ToolCallCard, StreamingMessage, DiffViewer, PromptComposer } from 'mosaic-ui-react';
 
 <ToolCallCard toolName="run_a11y_audit" status="queued" requiresApproval onApprove={approve} />
 <StreamingMessage role="assistant" reasoning="..." content="..." />`,
