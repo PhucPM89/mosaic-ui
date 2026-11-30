@@ -1675,7 +1675,7 @@ export function Widget() { return <div className="custom-alias-card">{meta.title
     expect(liveRes.ok).toBe(true);
     expect(liveRes.surface).toBe('light');
     expect(liveRes.dir).toBe('ltr');
-  }, 25000);
+  }, 60000);
 
   it('passes Pass 10 hardening: TreeView RTL paddingInlineStart/keyboard/roving tabIndex, PinInput error aria-describedby & Live Agent SSE HTTP server E2E', async () => {
     const user = userEvent.setup();

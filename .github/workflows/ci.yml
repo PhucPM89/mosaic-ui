@@ -67,6 +67,6 @@ jobs:
       - run: npm ci
       - name: Install React ${{ matrix.react }}
         if: matrix.react != '19.1.0'
-        run: npm install --no-save --legacy-peer-deps react@${{ matrix.react }} react-dom@${{ matrix.react }}
+        run: npm install --no-save --legacy-peer-deps react@${{ matrix.react }} react-dom@${{ matrix.react }} @testing-library/dom
       - run: npm run build:lib
       - run: npm test
