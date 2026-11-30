@@ -6,6 +6,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(__dirname, '..');
 
 let sharedBrowser = null;
+let launchingBrowserPromise = null;
 let idleCloseTimer = null;
 const BROWSER_IDLE_TTL_MS = 15000;
 
@@ -59,6 +60,8 @@ export function buildMosaicAliasMap() {
     '@mosaic/ui/primitives': resolvePackageEntry('primitives.js', 'src/subpaths/primitives.ts'),
     '@mosaic/ui/protocol': resolvePackageEntry('protocol.js', 'src/subpaths/protocol.ts'),
     '@mosaic/ui/protocol/core': resolvePackageEntry('protocol-core.js', 'src/subpaths/protocol-core.ts'),
+    '@mosaic/ui/protocol/engine': resolvePackageEntry('protocol-engine.js', 'src/subpaths/protocol-engine.ts'),
+    '@mosaic/ui/protocol/host': resolvePackageEntry('protocol-host.js', 'src/subpaths/protocol-host.ts'),
   };
 }
 
@@ -80,11 +83,13 @@ function normalizeUserCode(rawCode) {
 
   return `import * as Mosaic from '@mosaic/ui';
 const {
-  Button, IconButton, CopyButton, TextField, Textarea, NumberField, Select, Combobox,
-  DatePicker, TimePicker, Slider, Checkbox, Switch, RadioGroup, Field, Fieldset,
-  FormErrorSummary, Dialog, Alert, Banner, Tabs, SegmentedControl, DataTable, StatCard,
-  StreamingMessage, ToolCallCard, PromptComposer, DiffViewer, Stack, Grid, Heading, Text,
-  Tooltip, Popover, Tag, Avatar, Progress, Spinner, Skeleton
+  Button, IconButton, CopyButton, SplitButton, ToggleButton, TextField, Textarea, NumberField,
+  Select, Combobox, DatePicker, TimePicker, Slider, Checkbox, Switch, RadioGroup, Field, Fieldset,
+  FormErrorSummary, Dialog, Alert, Banner, Tabs, SegmentedControl, Stepper, Pagination, Breadcrumbs,
+  Accordion, CommandPalette, DropdownMenu, DataTable, StatCard, BarList, CodeBlock, Timeline,
+  StreamingMessage, ToolCallCard, PromptComposer, DiffViewer, Stack, Grid, Divider, EmptyState,
+  Heading, Text, Tooltip, Popover, Tag, Avatar, Progress, Spinner, Skeleton,
+  MosaicRenderer, MosaicCoreRenderer, McpAppHost
 } = Mosaic as Record<string, any>;
 export default function SnippetPreview() {
   return (${withoutCssImports});
@@ -130,12 +135,25 @@ async function acquireSharedBrowser(chromium) {
   if (sharedBrowser && sharedBrowser.isConnected()) {
     return { browser: sharedBrowser, warm: true };
   }
-  const executablePath = resolveBrowserExecutable();
-  sharedBrowser = await chromium.launch({
-    headless: true,
-    ...(executablePath ? { executablePath } : {}),
-  });
-  return { browser: sharedBrowser, warm: false };
+  if (!launchingBrowserPromise) {
+    const executablePath = resolveBrowserExecutable();
+    launchingBrowserPromise = chromium
+      .launch({
+        headless: true,
+        ...(executablePath ? { executablePath } : {}),
+      })
+      .then((b) => {
+        sharedBrowser = b;
+        launchingBrowserPromise = null;
+        return b;
+      })
+      .catch((err) => {
+        launchingBrowserPromise = null;
+        throw err;
+      });
+  }
+  const browser = await launchingBrowserPromise;
+  return { browser, warm: false };
 }
 
 function scheduleIdleClose() {
@@ -170,22 +188,36 @@ export async function closeVerifyBrowser() {
  * - Reuses a warm Chromium instance with an unref'd idle TTL for fast repeat calls
  */
 export const ALLOWED_SNIPPET_SPECIFIER =
-  /^(?:react(?:\/jsx-(?:dev-)?runtime)?|react-dom(?:\/client)?|lucide-react|@mosaic\/ui(?:\/(?:button|data-table|agent|actions|inputs|navigation|overlays|feedback|data|layout|primitives|protocol(?:\/core)?|(?:styles|tokens|actions|inputs|navigation|overlays|feedback|data|agent|layout|protocol)(?:\.css)?|styles\/.*\.css))?)$/;
+  /^(?:react(?:\/jsx-(?:dev-)?runtime)?|react-dom(?:\/client)?|lucide-react|@mosaic\/ui(?:\/(?:button|data-table|agent|actions|inputs|navigation|overlays|feedback|data|layout|primitives|protocol(?:\/(?:core|engine|host))?|(?:styles|tokens|actions|inputs|navigation|overlays|feedback|data|agent|layout|protocol)(?:\.css)?|styles\/.*\.css))?)$/;
 
 export async function verifyUiLive({
   code,
-  surface = 'light',
-  dir = 'ltr',
-  locale = 'en',
-  viewportWidth = 1280,
-  viewportHeight = 800,
-  timeoutMs = 8000,
+  surface: rawSurface = 'light',
+  dir: rawDir = 'ltr',
+  locale: rawLocale = 'en',
+  viewportWidth: rawViewportWidth = 1280,
+  viewportHeight: rawViewportHeight = 800,
+  timeoutMs: rawTimeoutMs = 8000,
   interactions = [],
   assertions = [],
 } = {}) {
   if (typeof code !== 'string' || !code.trim()) {
     throw new Error('Parameter "code" (non-empty TSX/JSX string) is required.');
   }
+
+  // Strictly sanitize untrusted MCP tool arguments before interpolating into HTML/harness
+  const surface = rawSurface === 'dark' ? 'dark' : 'light';
+  const dir = rawDir === 'rtl' ? 'rtl' : 'ltr';
+  const locale = rawLocale === 'vi' ? 'vi' : 'en';
+  const viewportWidth = Number.isFinite(rawViewportWidth)
+    ? Math.min(3840, Math.max(320, Math.round(rawViewportWidth)))
+    : 1280;
+  const viewportHeight = Number.isFinite(rawViewportHeight)
+    ? Math.min(2160, Math.max(320, Math.round(rawViewportHeight)))
+    : 800;
+  const timeoutMs = Number.isFinite(rawTimeoutMs)
+    ? Math.min(30000, Math.max(500, Math.round(rawTimeoutMs)))
+    : 8000;
 
   const startedAt = Date.now();
   const { esbuild, chromium, axeSource } = await loadOptionalVerifierDeps();
@@ -449,11 +481,14 @@ try {
   };
 
   let timerId;
+  const verificationPromise = runVerification();
+  // Prevent late Playwright rejections after timeout + context.close() from crashing Node 24 MCP server
+  verificationPromise.catch(() => {});
   try {
     const timeoutPromise = new Promise((_, reject) => {
       timerId = setTimeout(() => reject(new Error(`verify_ui_live exceeded timeout (${timeoutMs}ms)`)), timeoutMs);
     });
-    return await Promise.race([runVerification(), timeoutPromise]);
+    return await Promise.race([verificationPromise, timeoutPromise]);
   } catch (err) {
     return {
       ok: false,

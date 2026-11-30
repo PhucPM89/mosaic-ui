@@ -30,6 +30,7 @@ export const PROTOCOL_COMPONENT_SPECS: readonly ProtocolComponentSpec[] = [
   { type: 'StatCard', plugin: 'core', acceptsText: false, acceptsChildren: false, props: { label: 'string', value: 'string', delta: 'string', trend: '"up"|"down"|"neutral"', sparkline: 'number[]' } },
   { type: 'CodeBlock', plugin: 'data', acceptsText: true, acceptsChildren: false, props: { code: 'string (or node.text)', filename: 'string' } },
   { type: 'Timeline', plugin: 'data', acceptsText: false, acceptsChildren: false, props: { entries: '{ id, title, time, detail?, tone? }[]' } },
+  { type: 'BarList', plugin: 'data', acceptsText: false, acceptsChildren: false, props: { items: '{ id, label, value: number, formattedValue? }[]' } },
   { type: 'DataTable', plugin: 'data', acceptsText: false, acceptsChildren: false, props: { rowKey: 'string', columns: '{ key, header, numeric?, sortable?, format?: "text"|"number"|"code"|"status" }[]', rows: 'Record<string, unknown>[]', searchable: 'boolean', compact: 'boolean', stickyFirstColumn: 'boolean', pageSize: 'number', virtualized: 'boolean' } },
   { type: 'Tabs', plugin: 'data', acceptsText: false, acceptsChildren: false, props: { ariaLabel: 'string', activeId: 'string', items: '{ id, label, disabled?, content?, child?: MosaicUiNode }[]' }, actionHint: 'Emits action="tab_change" with payload.activeId.' },
   { type: 'Accordion', plugin: 'data', acceptsText: false, acceptsChildren: false, props: { multiple: 'boolean', defaultOpenIds: 'string[]', items: '{ id, title, content?, child?: MosaicUiNode }[]' } },

@@ -26,7 +26,7 @@ export interface MosaicUiNode {
   visibleWhen?: ProtocolCondition;
   disabledWhen?: ProtocolCondition;
   props?: Record<string, unknown>;
-  text?: string;
+  text?: string | { $bind: string };
   children?: MosaicUiNode[];
   action?: MosaicActionSpec;
 }
@@ -71,6 +71,7 @@ export const PROTOCOL_COMPONENTS = [
   'StatCard',
   'CodeBlock',
   'Timeline',
+  'BarList',
   'StreamingMessage',
   'ToolCallCard',
   'DiffViewer',
@@ -110,8 +111,14 @@ export function isSafeRegexPattern(pattern: unknown): boolean {
   if (/\\[1-9]/.test(pattern) || /\(\?</.test(pattern)) {
     return false;
   }
-  // Reject adjacent/nested quantifiers such as `(a+)+`, `(a*)*`, `(\w+)+`, `(a|aa)+`
-  if (/\([^)]*[+*?]\)[+*?{]/.test(pattern) || /[+*]\s*[+*{]/.test(pattern)) {
+  // Reject nested quantifiers, alternation under quantifier `(a|aa)+`, and nested `{m,n}` quantifiers
+  if (
+    /\([^)]*[+*?]\)[+*?{]/.test(pattern) ||
+    /\([^)]*\|[^)]*\)[+*?{]/.test(pattern) ||
+    /\([^)]*\{[^}]*\}[^)]*\)[+*?{]/.test(pattern) ||
+    /[+*]\s*[+*{]/.test(pattern) ||
+    /\{[^}]*\}\s*[+*{]/.test(pattern)
+  ) {
     return false;
   }
   try {
@@ -127,9 +134,16 @@ export function isSafeRegexPattern(pattern: unknown): boolean {
  * by balancing unclosed strings, objects, and arrays without throwing SyntaxError.
  */
 export function parseStreamingUiJson(rawText: string): StreamingJsonResult {
-  const trimmed = rawText.trim();
+  let trimmed = rawText.trim();
   if (!trimmed) {
     return { node: null, complete: false, repaired: false };
+  }
+  // Strip optional LLM markdown code fence (```json ... ``` or unclosed ```json ...)
+  if (trimmed.startsWith('```')) {
+    trimmed = trimmed.replace(/^```[a-zA-Z0-9_-]*\r?\n?/, '').replace(/\r?\n?```\s*$/, '').trim();
+    if (!trimmed) {
+      return { node: null, complete: false, repaired: false };
+    }
   }
 
   try {
@@ -181,11 +195,15 @@ export function parseStreamingUiJson(rawText: string): StreamingJsonResult {
     candidate += '"';
   }
 
-  // Strip dangling trailing comma or key: before closing brackets
+  // Recover dangling partial primitives (`tru`, `fa`, `nu`, `12.`, `-`), dangling keys, or trailing commas
   candidate = candidate
-    .replace(/,\s*$/, '')
+    .replace(/:\s*(?:t|tr|tru|f|fa|fal|fals|n|nu|nul)\s*$/, ': null')
+    .replace(/:\s*(-?\d+)\.\s*$/, ': $1')
+    .replace(/:\s*-\s*$/, ': 0')
     .replace(/,\s*"[^"]*"\s*:\s*$/, '')
-    .replace(/:\s*$/, ': null');
+    .replace(/,\s*"[^"]*"\s*$/, '')
+    .replace(/:\s*$/, ': null')
+    .replace(/,\s*$/, '');
 
   for (let i = stack.length - 1; i >= 0; i--) {
     candidate = candidate.replace(/,\s*$/, '') + stack[i];
@@ -221,9 +239,13 @@ function stripPoisonDeep(raw: unknown, depth = 0): unknown {
   return raw;
 }
 
-function validatePropRule(rule: ProtocolPropRule, value: unknown): string | null {
+function validatePropRule(
+  rule: ProtocolPropRule,
+  value: unknown,
+  allowBindRef = true,
+): string | null {
   if (value === undefined) return null;
-  if (isProtocolBindRef(value)) {
+  if (allowBindRef && isProtocolBindRef(value)) {
     const segs = value.$bind.split('/');
     if (segs.some((s) => POISON_KEYS.has(s))) {
       return 'blocked prototype key in $bind reference';
@@ -281,6 +303,11 @@ function sanitizeProps(
   typeName: string,
   path: string,
   issues: ProtocolIssue[],
+  allowBindRef = true,
+  budgets: { maxArrayLength: number; maxStringLength: number } = {
+    maxArrayLength: 1000,
+    maxStringLength: 65536,
+  },
 ): Record<string, unknown> | undefined {
   if (!rawProps || typeof rawProps !== 'object' || Array.isArray(rawProps)) {
     return undefined;
@@ -289,6 +316,7 @@ function sanitizeProps(
     PROTOCOL_PROP_CONSTRAINTS[typeName as keyof typeof PROTOCOL_PROP_CONSTRAINTS] ?? {};
   const clean: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(rawProps)) {
+    if (v === undefined || v === null) continue;
     if (POISON_KEYS.has(k) || BLOCKED_PROP_KEYS.has(k) || /^on[A-Z]/.test(k)) {
       issues.push({
         path: `${path}.props.${k}`,
@@ -304,6 +332,24 @@ function sanitizeProps(
         rule: 'non-serializable-prop',
         severity: 'error',
         message: `Function prop "${k}" is not permitted in JSON protocol.`,
+      });
+      continue;
+    }
+    if (typeof v === 'string' && v.length > budgets.maxStringLength) {
+      issues.push({
+        path: `${path}.props.${k}`,
+        rule: 'payload-budget-exceeded',
+        severity: 'error',
+        message: `String prop "${k}" length (${v.length}) exceeds maxStringLength (${budgets.maxStringLength}).`,
+      });
+      continue;
+    }
+    if (Array.isArray(v) && v.length > budgets.maxArrayLength) {
+      issues.push({
+        path: `${path}.props.${k}`,
+        rule: 'payload-budget-exceeded',
+        severity: 'error',
+        message: `Array prop "${k}" length (${v.length}) exceeds maxArrayLength (${budgets.maxArrayLength}).`,
       });
       continue;
     }
@@ -327,7 +373,7 @@ function sanitizeProps(
     }
     const propRule = rules[k];
     if (propRule) {
-      const propError = validatePropRule(propRule, v);
+      const propError = validatePropRule(propRule, v, allowBindRef);
       if (propError) {
         issues.push({
           path: `${path}.props.${k}`,
@@ -359,6 +405,20 @@ function sanitizeProps(
 }
 
 /**
+ * Re-validates and sanitizes runtime-resolved `$bind` prop values against all security
+ * and schema rules (`href`/`url`/`citations`/`pattern`/enums/types/poison keys) so dynamic
+ * state cannot bypass static protocol validation.
+ */
+export function sanitizeResolvedProps(
+  resolvedProps: Record<string, unknown> | undefined,
+  typeName: string,
+): Record<string, unknown> | undefined {
+  if (!resolvedProps) return undefined;
+  const runtimeIssues: ProtocolIssue[] = [];
+  return sanitizeProps(resolvedProps, typeName, '$bound', runtimeIssues, false);
+}
+
+/**
  * Validates and sanitizes an untrusted LLM/Agent JSON UI tree against the allowlisted
  * Mosaic protocol catalog, blocking prototype pollution, XSS URLs, inline JS handlers,
  * and excessive depth/node budgets.
@@ -368,13 +428,32 @@ export function validateUiProtocol(
   {
     maxDepth = 12,
     maxNodes = 250,
+    maxArrayLength = 1000,
+    maxStringLength = 65536,
+    maxPayloadBytes = 524288,
     streaming = false,
-  }: { maxDepth?: number; maxNodes?: number; streaming?: boolean } = {},
+  }: {
+    maxDepth?: number;
+    maxNodes?: number;
+    maxArrayLength?: number;
+    maxStringLength?: number;
+    maxPayloadBytes?: number;
+    streaming?: boolean;
+  } = {},
 ): ProtocolValidationResult {
   const issues: ProtocolIssue[] = [];
   let rootObj: MosaicUiNode | null = null;
 
   if (typeof input === 'string') {
+    if (input.length > maxPayloadBytes) {
+      issues.push({
+        path: '$',
+        rule: 'payload-budget-exceeded',
+        severity: 'error',
+        message: `Raw JSON payload size (${input.length}) exceeds maxPayloadBytes (${maxPayloadBytes}).`,
+      });
+      return { valid: false, sanitizedNode: null, issues, nodeCount: 0 };
+    }
     const parsed = parseStreamingUiJson(input);
     if (!parsed.node) {
       issues.push({
@@ -396,6 +475,19 @@ export function validateUiProtocol(
       message: 'UI protocol payload must be an object.',
     });
     return { valid: false, sanitizedNode: null, issues, nodeCount: 0 };
+  }
+
+  // Unwrap OpenAI Strict Mode `{ root: MosaicUiNode }` object envelope transparently
+  if (
+    rootObj &&
+    typeof rootObj === 'object' &&
+    !('type' in rootObj) &&
+    'root' in (rootObj as unknown as Record<string, unknown>)
+  ) {
+    const wrappedRoot = (rootObj as unknown as Record<string, unknown>).root;
+    if (wrappedRoot && typeof wrappedRoot === 'object' && !Array.isArray(wrappedRoot)) {
+      rootObj = wrappedRoot as MosaicUiNode;
+    }
   }
 
   let nodeCount = 0;
@@ -459,24 +551,76 @@ export function validateUiProtocol(
       typeName,
       path,
       issues,
+      true,
+      { maxArrayLength, maxStringLength },
     );
 
+    let sanitizedText: string | { $bind: string } | undefined;
+    if (typeof rec.text === 'string') {
+      if (rec.text.length > maxStringLength) {
+        issues.push({
+          path: `${path}.text`,
+          rule: 'payload-budget-exceeded',
+          severity: 'error',
+          message: `Node text length (${rec.text.length}) exceeds maxStringLength (${maxStringLength}).`,
+        });
+      } else {
+        sanitizedText = rec.text;
+      }
+    } else if (isProtocolBindRef(rec.text)) {
+      const segs = rec.text.$bind.split('/');
+      if (segs.some((s) => POISON_KEYS.has(s))) {
+        issues.push({
+          path: `${path}.text`,
+          rule: 'blocked-prop',
+          severity: 'error',
+          message: 'Blocked prototype key in text $bind reference.',
+        });
+      } else {
+        sanitizedText = { $bind: rec.text.$bind };
+      }
+    }
+
     const actionRaw = rec.action as Record<string, unknown> | undefined;
-    const action =
-      actionRaw && typeof actionRaw === 'object' && typeof actionRaw.name === 'string'
-        ? {
-            name: actionRaw.name,
-            ...(actionRaw.payload && typeof actionRaw.payload === 'object' && !Array.isArray(actionRaw.payload)
-              ? { payload: stripPoisonDeep(actionRaw.payload) as Record<string, unknown> }
-              : {}),
-            ...(actionRaw.setState && typeof actionRaw.setState === 'object' && !Array.isArray(actionRaw.setState)
-              ? { setState: stripPoisonDeep(actionRaw.setState) as Record<string, unknown> }
-              : {}),
+    let action: MosaicActionSpec | undefined;
+    if (actionRaw && typeof actionRaw === 'object' && typeof actionRaw.name === 'string') {
+      let normalizedPayload: Record<string, unknown> | undefined;
+      if (actionRaw.payload && typeof actionRaw.payload === 'object' && !Array.isArray(actionRaw.payload)) {
+        normalizedPayload = stripPoisonDeep(actionRaw.payload) as Record<string, unknown>;
+      } else if (Array.isArray(actionRaw.payloadEntries)) {
+        const entriesObj: Record<string, unknown> = {};
+        for (const item of actionRaw.payloadEntries) {
+          if (item && typeof item === 'object' && typeof (item as { key?: unknown }).key === 'string') {
+            const k = (item as { key: string }).key;
+            if (!POISON_KEYS.has(k)) entriesObj[k] = stripPoisonDeep((item as { value?: unknown }).value);
           }
-        : undefined;
+        }
+        if (Object.keys(entriesObj).length > 0) normalizedPayload = entriesObj;
+      }
+
+      let normalizedSetState: Record<string, unknown> | undefined;
+      if (actionRaw.setState && typeof actionRaw.setState === 'object' && !Array.isArray(actionRaw.setState)) {
+        normalizedSetState = stripPoisonDeep(actionRaw.setState) as Record<string, unknown>;
+      } else if (Array.isArray(actionRaw.setStateEntries)) {
+        const setObj: Record<string, unknown> = {};
+        for (const item of actionRaw.setStateEntries) {
+          if (item && typeof item === 'object' && typeof (item as { path?: unknown }).path === 'string') {
+            const pKey = (item as { path: string }).path;
+            if (!POISON_KEYS.has(pKey)) setObj[pKey] = stripPoisonDeep((item as { value?: unknown }).value);
+          }
+        }
+        if (Object.keys(setObj).length > 0) normalizedSetState = setObj;
+      }
+
+      action = {
+        name: actionRaw.name,
+        ...(normalizedPayload ? { payload: normalizedPayload } : {}),
+        ...(normalizedSetState ? { setState: normalizedSetState } : {}),
+      };
+    }
 
     let visibleWhen: ProtocolCondition | undefined;
-    if (rec.visibleWhen !== undefined) {
+    if (rec.visibleWhen !== undefined && rec.visibleWhen !== null) {
       if (isValidProtocolCondition(rec.visibleWhen)) {
         visibleWhen = rec.visibleWhen;
       } else {
@@ -490,7 +634,7 @@ export function validateUiProtocol(
     }
 
     let disabledWhen: ProtocolCondition | undefined;
-    if (rec.disabledWhen !== undefined) {
+    if (rec.disabledWhen !== undefined && rec.disabledWhen !== null) {
       if (isValidProtocolCondition(rec.disabledWhen)) {
         disabledWhen = rec.disabledWhen;
       } else {
@@ -526,7 +670,7 @@ export function validateUiProtocol(
       ...(visibleWhen ? { visibleWhen } : {}),
       ...(disabledWhen ? { disabledWhen } : {}),
       ...(sanitizedProps ? { props: sanitizedProps } : {}),
-      ...(typeof rec.text === 'string' ? { text: rec.text } : {}),
+      ...(sanitizedText !== undefined ? { text: sanitizedText } : {}),
       ...(action ? { action } : {}),
       ...(sanitizedChildren ? { children: sanitizedChildren } : {}),
     };

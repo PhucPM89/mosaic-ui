@@ -12,12 +12,14 @@ export interface StepperProps {
   steps: readonly StepItem[];
   activeIndex: number;
   onStepClick?: (index: number) => void;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
-export function Stepper({ steps = [], activeIndex, onStepClick }: StepperProps) {
+export function Stepper({ steps = [], activeIndex, onStepClick, className = '', style }: StepperProps) {
   const { messages } = useMosaicLocale();
   return (
-    <ol className="ui-stepper" aria-label={messages.progressSteps}>
+    <ol className={`ui-stepper ${className}`.trim()} style={style} aria-label={messages.progressSteps}>
       {steps.map((step, idx) => {
         const completed = idx < activeIndex;
         const active = idx === activeIndex;

@@ -1,5 +1,5 @@
 'use client';
-import { Fragment, useState, type ReactNode } from 'react';
+import { Fragment, forwardRef, memo, useMemo, useState, type ReactNode } from 'react';
 import { Check, ChevronDown, Clock, Terminal, XCircle } from 'lucide-react';
 import { Button, CopyButton } from './Button';
 import { CodeBlock } from './DataVisualization';
@@ -19,6 +19,8 @@ export interface StreamingMessageProps {
   citations?: readonly CitationItem[];
   /** Parse fenced code blocks, lists, headings, inline code, bold, and safe links without dangerouslySetInnerHTML. */
   markdown?: boolean;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 function isSafeHref(url: string): boolean {
@@ -28,7 +30,8 @@ function isSafeHref(url: string): boolean {
 
 function renderInlineMarkdown(text: string): ReactNode[] {
   const nodes: ReactNode[] = [];
-  const tokenRe = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|\[([^\]]+)\]\(([^)]+)\))/g;
+  const tokenRe =
+    /(`[^`]+`|~~[^~]+~~|\*\*[^*]+\*\*|(?<![*\w])\*([^*\s][^*]*?[^*\s]|[^*\s])\*(?![*\w])|\[([^\]]+)\]\(([^)]+)\))/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
   let key = 0;
@@ -40,19 +43,21 @@ function renderInlineMarkdown(text: string): ReactNode[] {
     const token = match[0];
     if (token.startsWith('`') && token.endsWith('`')) {
       nodes.push(<code key={key++}>{token.slice(1, -1)}</code>);
+    } else if (token.startsWith('~~') && token.endsWith('~~')) {
+      nodes.push(<del key={key++}>{token.slice(2, -2)}</del>);
     } else if (token.startsWith('**') && token.endsWith('**')) {
       nodes.push(<strong key={key++}>{token.slice(2, -2)}</strong>);
-    } else if (token.startsWith('*') && token.endsWith('*')) {
-      nodes.push(<em key={key++}>{token.slice(1, -1)}</em>);
-    } else if (match[2] && match[3]) {
-      if (isSafeHref(match[3])) {
+    } else if (match[2] !== undefined) {
+      nodes.push(<em key={key++}>{match[2]}</em>);
+    } else if (match[3] && match[4]) {
+      if (isSafeHref(match[4])) {
         nodes.push(
-          <a key={key++} href={match[3]} target="_blank" rel="noreferrer noopener">
-            {match[2]}
+          <a key={key++} href={match[4]} target="_blank" rel="noreferrer noopener">
+            {match[3]}
           </a>
         );
       } else {
-        nodes.push(<Fragment key={key++}>{match[2]}</Fragment>);
+        nodes.push(<Fragment key={key++}>{match[3]}</Fragment>);
       }
     }
     lastIndex = match.index + token.length;
@@ -85,6 +90,24 @@ function renderTextBlocks(segment: string, keyPrefix: string): ReactNode[] {
     if (/^##\s+/.test(line)) {
       blocks.push(<h3 key={`${keyPrefix}-h3-${bIdx++}`}>{renderInlineMarkdown(line.replace(/^##\s+/, ''))}</h3>);
       i++;
+      continue;
+    }
+    if (/^#\s+/.test(line)) {
+      blocks.push(<h2 key={`${keyPrefix}-h2-${bIdx++}`}>{renderInlineMarkdown(line.replace(/^#\s+/, ''))}</h2>);
+      i++;
+      continue;
+    }
+    if (/^>\s?/.test(line)) {
+      const quoteLines: string[] = [];
+      while (i < lines.length && /^>\s?/.test(lines[i])) {
+        quoteLines.push(lines[i].replace(/^>\s?/, ''));
+        i++;
+      }
+      blocks.push(
+        <blockquote key={`${keyPrefix}-bq-${bIdx++}`} className="ui-blockquote">
+          {renderInlineMarkdown(quoteLines.join('\n'))}
+        </blockquote>
+      );
       continue;
     }
 
@@ -169,7 +192,7 @@ function renderTextBlocks(segment: string, keyPrefix: string): ReactNode[] {
     while (
       i < lines.length &&
       lines[i].trim() !== '' &&
-      !/^(#{2,3}\s+|[-*]\s+|\d+\.\s+)/.test(lines[i]) &&
+      !/^(#{1,3}\s+|>\s?|[-*]\s+|\d+\.\s+)/.test(lines[i]) &&
       !isTableStart(i)
     ) {
       paraLines.push(lines[i]);
@@ -181,43 +204,82 @@ function renderTextBlocks(segment: string, keyPrefix: string): ReactNode[] {
   return blocks;
 }
 
-function renderSafeMarkdown(content: string): ReactNode[] {
-  const parts: ReactNode[] = [];
+interface MarkdownSegment {
+  kind: 'code' | 'text';
+  lang?: string;
+  body: string;
+}
+
+function splitMarkdownSegments(content: string): MarkdownSegment[] {
+  const segments: MarkdownSegment[] = [];
   const fenceRe = /```([a-zA-Z0-9_.-]*)\r?\n([\s\S]*?)```/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
-  let idx = 0;
+
+  const pushTextChunks = (raw: string) => {
+    // Split text on double-newline block boundaries so completed paragraphs/lists/tables stay memoized
+    const chunks = raw.split(/\r?\n\s*\r?\n/);
+    for (const chunk of chunks) {
+      if (chunk.trim()) segments.push({ kind: 'text', body: chunk });
+    }
+  };
 
   while ((match = fenceRe.exec(content)) !== null) {
     if (match.index > lastIndex) {
-      parts.push(...renderTextBlocks(content.slice(lastIndex, match.index), `t${idx++}`));
+      pushTextChunks(content.slice(lastIndex, match.index));
     }
-    const lang = match[1] || 'code';
-    const code = match[2].replace(/\n$/, '');
-    parts.push(<CodeBlock key={`code-${idx++}`} filename={lang} code={code} />);
+    segments.push({
+      kind: 'code',
+      lang: match[1] || 'code',
+      body: match[2].replace(/\n$/, ''),
+    });
     lastIndex = match.index + match[0].length;
   }
 
   if (lastIndex < content.length) {
     const tail = content.slice(lastIndex);
-    // Support unclosed streaming code fence cleanly without layout flash
     const unclosedMatch = tail.match(/^([\s\S]*?)```([a-zA-Z0-9_.-]*)\r?\n([\s\S]*)$/);
     if (unclosedMatch) {
-      if (unclosedMatch[1]) {
-        parts.push(...renderTextBlocks(unclosedMatch[1], `t${idx++}`));
-      }
-      parts.push(
-        <CodeBlock
-          key={`code-stream-${idx++}`}
-          filename={unclosedMatch[2] || 'code'}
-          code={unclosedMatch[3]}
-        />
-      );
+      if (unclosedMatch[1]) pushTextChunks(unclosedMatch[1]);
+      segments.push({
+        kind: 'code',
+        lang: unclosedMatch[2] || 'code',
+        body: unclosedMatch[3],
+      });
     } else {
-      parts.push(...renderTextBlocks(tail, `t${idx++}`));
+      pushTextChunks(tail);
     }
   }
-  return parts;
+  return segments;
+}
+
+const MemoMarkdownSegment = memo(function MemoMarkdownSegment({
+  kind,
+  lang,
+  body,
+  segKey,
+}: MarkdownSegment & { segKey: string }) {
+  if (kind === 'code') {
+    return <CodeBlock filename={lang || 'code'} code={body} />;
+  }
+  return <>{renderTextBlocks(body, segKey)}</>;
+});
+
+function IncrementalMarkdown({ content }: { content: string }) {
+  const segments = useMemo(() => splitMarkdownSegments(content), [content]);
+  return (
+    <>
+      {segments.map((seg, idx) => (
+        <MemoMarkdownSegment
+          key={`${seg.kind}-${idx}`}
+          kind={seg.kind}
+          lang={seg.lang}
+          body={seg.body}
+          segKey={`seg-${idx}`}
+        />
+      ))}
+    </>
+  );
 }
 
 /**
@@ -225,22 +287,21 @@ function renderSafeMarkdown(content: string): ReactNode[] {
  * EN: Renders assistant responses with optional thought trace, code blocks, and grounded citation links.
  * VI: Khối hội thoại AI hỗ trợ Markdown an toàn, code block có nút copy, phần suy luận thu gọn và trích dẫn nguồn.
  */
-export function StreamingMessage({
-  role,
-  content,
-  streaming = false,
-  reasoning,
-  citations,
-  markdown = true,
-}: StreamingMessageProps) {
-  const [traceOpen, setTraceOpen] = useState(false);
-  const { messages } = useMosaicLocale();
+export const StreamingMessage = forwardRef<HTMLElement, StreamingMessageProps>(
+  function StreamingMessage(
+    { role, content, streaming = false, reasoning, citations, markdown = true, className = '', style },
+    ref,
+  ) {
+    const [traceOpen, setTraceOpen] = useState(false);
+    const { messages } = useMosaicLocale();
 
-  return (
-    <article
-      className={`ui-agent-msg ${role === 'user' ? 'ui-agent-msg--user' : ''}`.trim()}
-      aria-label={`${role} message`}
-    >
+    return (
+      <article
+        ref={ref}
+        className={`ui-agent-msg ${role === 'user' ? 'ui-agent-msg--user' : ''} ${className}`.trim()}
+        style={style}
+        aria-label={`${role} message`}
+      >
       <div className="ui-agent-msg__head">
         <span className="ui-agent-msg__role">
           {role === 'assistant' ? messages.assistant : messages.user}
@@ -271,7 +332,7 @@ export function StreamingMessage({
       )}
 
       <div className={markdown ? 'ui-agent-md' : 'ui-agent-msg__content'} aria-live={streaming ? 'polite' : undefined}>
-        {markdown ? renderSafeMarkdown(content) : content}
+        {markdown ? <IncrementalMarkdown content={content} /> : content}
         {streaming && <span className="ui-agent-cursor" aria-hidden="true" />}
       </div>
 
@@ -291,8 +352,9 @@ export function StreamingMessage({
         </div>
       )}
     </article>
-  );
-}
+    );
+  },
+);
 
 export type ToolCallStatus =
   | 'queued'
@@ -311,6 +373,8 @@ export interface ToolCallCardProps {
   requiresApproval?: boolean;
   onApprove?: () => void;
   onReject?: () => void;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 /**
@@ -327,6 +391,8 @@ export function ToolCallCard({
   requiresApproval = false,
   onApprove,
   onReject,
+  className = '',
+  style,
 }: ToolCallCardProps) {
   const [expanded, setExpanded] = useState(true);
   const { messages } = useMosaicLocale();
@@ -336,7 +402,7 @@ export function ToolCallCard({
   const statusTone = isSucceeded ? 'success' : isFailed ? 'error' : 'warning';
 
   return (
-    <div className="ui-tool-card">
+    <div className={`ui-tool-card ${className}`.trim()} style={style}>
       <div className="ui-tool-card__head">
         <span className="ui-tool-card__title">
           {status === 'running' ? (

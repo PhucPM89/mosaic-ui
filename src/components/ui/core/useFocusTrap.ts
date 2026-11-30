@@ -1,6 +1,8 @@
 'use client';
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useId, type RefObject } from 'react';
 import { useOverlayEscape } from './overlayStack';
+
+const focusTrapStack: string[] = [];
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -27,6 +29,7 @@ export function useFocusTrap(
   active: boolean,
   onEscape?: () => void
 ) {
+  const trapId = useId();
   useOverlayEscape(active, onEscape);
 
   useEffect(() => {
@@ -34,6 +37,7 @@ export function useFocusTrap(
     const container = containerRef.current;
     if (!container) return;
 
+    focusTrapStack.push(trapId);
     const previousFocus = document.activeElement as HTMLElement | null;
 
     const getFocusable = () =>
@@ -41,13 +45,17 @@ export function useFocusTrap(
         (el) => isElementVisible(el) || el === document.activeElement
       );
 
-    requestAnimationFrame(() => {
+    let cancelled = false;
+    const rafId = requestAnimationFrame(() => {
+      if (cancelled || focusTrapStack[focusTrapStack.length - 1] !== trapId) return;
       const first = getFocusable()[0] ?? container;
       first.focus();
     });
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Tab') return;
+      // LIFO top-layer guard: background modals must never steal Tab focus from a nested modal
+      if (focusTrapStack[focusTrapStack.length - 1] !== trapId) return;
 
       const items = getFocusable();
       if (items.length === 0) {
@@ -73,7 +81,11 @@ export function useFocusTrap(
 
     document.addEventListener('keydown', handleKeyDown);
     return () => {
+      cancelled = true;
+      cancelAnimationFrame(rafId);
       document.removeEventListener('keydown', handleKeyDown);
+      const idx = focusTrapStack.lastIndexOf(trapId);
+      if (idx !== -1) focusTrapStack.splice(idx, 1);
       if (previousFocus && typeof previousFocus.focus === 'function') {
         previousFocus.focus();
         if (typeof document !== 'undefined' && document.activeElement !== previousFocus) {
@@ -81,7 +93,7 @@ export function useFocusTrap(
         }
       }
     };
-  }, [active, containerRef]);
+  }, [active, containerRef, trapId]);
 }
 
 let scrollLockCount = 0;
@@ -113,14 +125,64 @@ export function useScrollLock(active: boolean) {
   }, [active]);
 }
 
-const inertRefCounts = new WeakMap<Element, number>();
+const activeInertContainers: HTMLElement[] = [];
+const managedInertElements = new Set<Element>();
 const savedAriaHidden = new WeakMap<Element, string | null>();
 const savedInert = new WeakMap<Element, boolean>();
 
+function syncBackgroundInert() {
+  if (typeof document === 'undefined') return;
+  const topContainer = activeInertContainers[activeInertContainers.length - 1] ?? null;
+
+  if (!topContainer) {
+    for (const child of Array.from(managedInertElements)) {
+      const origHidden = savedAriaHidden.get(child);
+      if (origHidden === null || origHidden === undefined) {
+        child.removeAttribute('aria-hidden');
+      } else {
+        child.setAttribute('aria-hidden', origHidden);
+      }
+      if (!savedInert.get(child)) {
+        child.removeAttribute('inert');
+      }
+      managedInertElements.delete(child);
+    }
+    return;
+  }
+
+  for (const child of Array.from(document.body.children)) {
+    if (child.tagName === 'SCRIPT' || child.tagName === 'STYLE' || child.tagName === 'LINK') {
+      continue;
+    }
+    if (child.contains(topContainer)) {
+      if (managedInertElements.has(child)) {
+        const origHidden = savedAriaHidden.get(child);
+        if (origHidden === null || origHidden === undefined) {
+          child.removeAttribute('aria-hidden');
+        } else {
+          child.setAttribute('aria-hidden', origHidden);
+        }
+        if (!savedInert.get(child)) {
+          child.removeAttribute('inert');
+        }
+        managedInertElements.delete(child);
+      }
+      continue;
+    }
+    if (!managedInertElements.has(child)) {
+      savedAriaHidden.set(child, child.getAttribute('aria-hidden'));
+      savedInert.set(child, child.hasAttribute('inert'));
+      managedInertElements.add(child);
+    }
+    child.setAttribute('aria-hidden', 'true');
+    child.setAttribute('inert', '');
+  }
+}
+
 /**
- * Ref-counted background isolation for modal dialogs.
- * Marks sibling subtrees of the active modal portal as `inert` + `aria-hidden="true"`
- * so screen reader virtual cursors cannot escape an open dialog, while supporting nested modals.
+ * LIFO stack-coordinated background isolation for modal dialogs.
+ * Always keeps only the topmost modal portal interactive while marking all lower modals
+ * and background siblings `inert` + `aria-hidden="true"` — even when two modals mount simultaneously.
  */
 export function useBackgroundInert(
   containerRef: RefObject<HTMLElement | null>,
@@ -131,43 +193,13 @@ export function useBackgroundInert(
     const container = containerRef.current;
     if (!container) return;
 
-    const locked: Element[] = [];
-    for (const child of Array.from(document.body.children)) {
-      if (
-        child.contains(container) ||
-        child.tagName === 'SCRIPT' ||
-        child.tagName === 'STYLE' ||
-        child.tagName === 'LINK'
-      ) {
-        continue;
-      }
-      const prevCount = inertRefCounts.get(child) ?? 0;
-      if (prevCount === 0) {
-        savedAriaHidden.set(child, child.getAttribute('aria-hidden'));
-        savedInert.set(child, child.hasAttribute('inert'));
-        child.setAttribute('aria-hidden', 'true');
-        child.setAttribute('inert', '');
-      }
-      inertRefCounts.set(child, prevCount + 1);
-      locked.push(child);
-    }
+    activeInertContainers.push(container);
+    syncBackgroundInert();
 
     return () => {
-      for (const child of locked) {
-        const nextCount = Math.max(0, (inertRefCounts.get(child) ?? 1) - 1);
-        inertRefCounts.set(child, nextCount);
-        if (nextCount === 0) {
-          const origHidden = savedAriaHidden.get(child);
-          if (origHidden === null || origHidden === undefined) {
-            child.removeAttribute('aria-hidden');
-          } else {
-            child.setAttribute('aria-hidden', origHidden);
-          }
-          if (!savedInert.get(child)) {
-            child.removeAttribute('inert');
-          }
-        }
-      }
+      const idx = activeInertContainers.lastIndexOf(container);
+      if (idx !== -1) activeInertContainers.splice(idx, 1);
+      syncBackgroundInert();
     };
   }, [active, containerRef]);
 }

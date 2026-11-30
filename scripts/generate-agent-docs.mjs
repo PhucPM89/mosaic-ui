@@ -1030,28 +1030,31 @@ vm.runInNewContext(transpiledConstraints, {
 const protoConstraints = constraintsMod.exports.PROTOCOL_PROP_CONSTRAINTS ?? {};
 
 function toJsonSchemaProp(rule) {
+  let staticSchema = {};
   if (rule.type === 'string') {
-    return {
+    staticSchema = {
       type: 'string',
       ...(rule.enum ? { enum: [...rule.enum] } : {}),
     };
-  }
-  if (rule.type === 'number') {
-    return {
+  } else if (rule.type === 'number') {
+    staticSchema = {
       type: 'number',
       ...(rule.minimum !== undefined ? { minimum: rule.minimum } : {}),
       ...(rule.maximum !== undefined ? { maximum: rule.maximum } : {}),
     };
-  }
-  if (rule.type === 'boolean') return { type: 'boolean' };
-  if (rule.type === 'string | number') return { type: ['string', 'number'] };
-  if (rule.type === 'array') {
-    return {
+  } else if (rule.type === 'boolean') {
+    staticSchema = { type: 'boolean' };
+  } else if (rule.type === 'string | number') {
+    staticSchema = { type: ['string', 'number'] };
+  } else if (rule.type === 'array') {
+    staticSchema = {
       type: 'array',
       ...(rule.itemType ? { items: { type: rule.itemType } } : {}),
     };
   }
-  return {};
+  return {
+    oneOf: [staticSchema, { $ref: '#/$defs/BindRef' }],
+  };
 }
 
 const protocolComponentBranches = protoSpecs.map((spec) => {
@@ -1082,6 +1085,49 @@ const protocolJsonSchema = {
   $id: 'https://mosaic-ui.dev/schemas/protocol.v1.json',
   title: 'MosaicUiNode',
   description: 'Machine-readable Generative UI JSON schema for @mosaic/ui/protocol and @mosaic/ui/protocol/core.',
+  $defs: {
+    BindRef: {
+      type: 'object',
+      required: ['$bind'],
+      additionalProperties: false,
+      properties: {
+        $bind: {
+          type: 'string',
+          minLength: 1,
+          description: 'JSON-Pointer state path binding (e.g. "/status" or "/user/name").',
+        },
+      },
+    },
+    ConditionExpr: {
+      oneOf: [
+        {
+          type: 'object',
+          required: ['op', 'path'],
+          additionalProperties: false,
+          properties: {
+            op: {
+              type: 'string',
+              enum: ['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'in', 'truthy', 'not'],
+            },
+            path: { type: 'string', minLength: 1 },
+            value: {},
+          },
+        },
+        {
+          type: 'object',
+          required: ['op', 'rules'],
+          additionalProperties: false,
+          properties: {
+            op: { type: 'string', enum: ['and', 'or'] },
+            rules: {
+              type: 'array',
+              items: { $ref: '#/$defs/ConditionExpr' },
+            },
+          },
+        },
+      ],
+    },
+  },
   type: 'object',
   required: ['type'],
   additionalProperties: false,
@@ -1094,13 +1140,17 @@ const protocolJsonSchema = {
     id: { type: 'string' },
     bind: { type: 'string', description: 'Two-way state path binding (e.g. "/acceptedTerms") for interactive controls.' },
     state: { type: 'object', additionalProperties: true, description: 'Initial tree-scoped reactive JSON state dictionary.' },
-    visibleWhen: { type: 'object', description: 'Zero-eval AST condition expression controlling node visibility.' },
-    disabledWhen: { type: 'object', description: 'Zero-eval AST condition expression controlling disabled state.' },
-    text: { type: 'string', description: 'Primary text payload for text-bearing nodes (Heading, Text, Button, Alert, Tag, etc.).' },
+    visibleWhen: { $ref: '#/$defs/ConditionExpr', description: 'Zero-eval AST condition expression controlling node visibility.' },
+    disabledWhen: { $ref: '#/$defs/ConditionExpr', description: 'Zero-eval AST condition expression controlling disabled state.' },
+    text: {
+      oneOf: [{ type: 'string' }, { $ref: '#/$defs/BindRef' }],
+      description: 'Primary text payload (or $bind reference) for text-bearing nodes (Heading, Text, Button, Alert, Tag, etc.).',
+    },
     props: { type: 'object', additionalProperties: true },
     action: {
       type: 'object',
       required: ['name'],
+      additionalProperties: false,
       properties: {
         name: { type: 'string' },
         payload: { type: 'object', additionalProperties: true },

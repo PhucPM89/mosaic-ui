@@ -4,6 +4,9 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
+  esbuild: {
+    legalComments: 'none',
+  },
   build: {
     outDir: 'dist-lib',
     emptyOutDir: true,
@@ -24,6 +27,8 @@ export default defineConfig({
         primitives: resolve(__dirname, 'src/subpaths/primitives.ts'),
         protocol: resolve(__dirname, 'src/subpaths/protocol.ts'),
         'protocol-core': resolve(__dirname, 'src/subpaths/protocol-core.ts'),
+        'protocol-engine': resolve(__dirname, 'src/subpaths/protocol-engine.ts'),
+        'protocol-host': resolve(__dirname, 'src/subpaths/protocol-host.ts'),
       },
       formats: ['es'],
     },

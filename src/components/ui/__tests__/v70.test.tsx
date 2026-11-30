@@ -148,8 +148,8 @@ describe('@mosaic/ui v7.0 Modular Protocol, SSR Overlay Parity, ReDoS & A11y Har
     expect(screen.getByRole('heading', { name: 'Core Title' })).toBeTruthy();
   });
 
-  it('serves streaming validation and 34-component mosaic://protocol-schema over MCP stdio', () => {
-    expect(PROTOCOL_COMPONENT_SPECS).toHaveLength(34);
+  it('serves streaming validation and 35-component mosaic://protocol-schema over MCP stdio', () => {
+    expect(PROTOCOL_COMPONENT_SPECS).toHaveLength(35);
     const mcpPath = resolve(process.cwd(), 'bin/mosaic-mcp.mjs');
     const stdout = execFileSync(process.execPath, [mcpPath], {
       encoding: 'utf8',
@@ -186,6 +186,6 @@ describe('@mosaic/ui v7.0 Modular Protocol, SSR Overlay Parity, ReDoS & A11y Har
     const schemaDoc = JSON.parse(schemaRes.result.contents[0].text) as {
       'x-components': Array<{ type: string }>;
     };
-    expect(schemaDoc['x-components']).toHaveLength(34);
+    expect(schemaDoc['x-components']).toHaveLength(35);
   });
 });

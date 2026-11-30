@@ -4,13 +4,17 @@ import { agentProtocolPlugin, dataProtocolPlugin, formProtocolPlugin } from './p
 
 export type { MosaicRendererProps };
 
-/**
- * Full-featured Generative UI Protocol Renderer assembling core, data, form, and agent plugins.
- * For ultra-light bundles (< 16 KB gzip), import `MosaicCoreRenderer` from `@mosaic/ui/protocol/core`.
- */
-export const MosaicRenderer = createMosaicRenderer({
+const MosaicRendererImpl = createMosaicRenderer({
   ...coreProtocolPlugin,
   ...dataProtocolPlugin,
   ...formProtocolPlugin,
   ...agentProtocolPlugin,
 });
+
+/**
+ * Full-featured Generative UI Protocol Renderer assembling core, data, form, and agent plugins.
+ * For ultra-light bundles (< 16 KB gzip), import `MosaicCoreRenderer` from `@mosaic/ui/protocol/core`.
+ */
+export function MosaicRenderer(props: MosaicRendererProps) {
+  return <MosaicRendererImpl {...props} />;
+}

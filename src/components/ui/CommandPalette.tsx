@@ -1,8 +1,9 @@
 'use client';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
 import { Portal } from './core/Portal';
-import { useFocusTrap, useScrollLock } from './core/useFocusTrap';
+import { isComposingEvent } from './core/overlayStack';
+import { useBackgroundInert, useFocusTrap, useScrollLock } from './core/useFocusTrap';
 import { usePresence } from './core/usePresence';
 import { useMosaicLocale } from './core/i18n';
 import { useListbox } from './primitives/useListbox';
@@ -20,6 +21,8 @@ export interface CommandPaletteProps {
   onClose: () => void;
   commands: readonly CommandEntry[];
   placeholder?: string;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 export function CommandPalette({
@@ -27,15 +30,19 @@ export function CommandPalette({
   onClose,
   commands = [],
   placeholder = 'Jump to a component or action...',
+  className = '',
+  style,
 }: CommandPaletteProps) {
   const { messages } = useMosaicLocale();
   const [query, setQuery] = useState('');
+  const inputId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const { mounted, state } = usePresence(open, 160);
 
   useFocusTrap(dialogRef, mounted && open, onClose);
+  useBackgroundInert(dialogRef, mounted && open);
   useScrollLock(mounted);
 
   const filtered = useMemo(
@@ -60,11 +67,11 @@ export function CommandPalette({
   });
 
   useEffect(() => {
-    if (open) {
-      setQuery('');
-      setActiveIndex(0);
-      requestAnimationFrame(() => inputRef.current?.focus());
-    }
+    if (!open) return;
+    setQuery('');
+    setActiveIndex(0);
+    const rafId = requestAnimationFrame(() => inputRef.current?.focus());
+    return () => cancelAnimationFrame(rafId);
   }, [open, setActiveIndex]);
 
   useEffect(() => {
@@ -93,16 +100,29 @@ export function CommandPalette({
           aria-label={messages.commandPalette}
           tabIndex={-1}
           data-state={state}
-          className="ui-cmd-dialog"
-          onKeyDown={handleKeyDown}
+          className={`ui-cmd-dialog ${className}`.trim()}
+          style={style}
+          onKeyDown={(e) => {
+            if (isComposingEvent(e)) return;
+            handleKeyDown(e);
+          }}
         >
           <div className="ui-cmd-input-row">
             <Search size={17} style={{ color: 'var(--text-muted)' }} aria-hidden="true" />
             <input
               ref={inputRef}
-              id="mosaic-command-input"
+              id={inputId}
               name="mosaic-command-input"
               type="text"
+              role="combobox"
+              aria-expanded={open}
+              aria-controls={listboxId}
+              aria-autocomplete="list"
+              aria-activedescendant={
+                filtered.length > 0 && activeIndex >= 0 && activeIndex < filtered.length
+                  ? `${listboxId}-opt-${activeIndex}`
+                  : undefined
+              }
               className="ui-cmd-input"
               value={query}
               placeholder={placeholder}

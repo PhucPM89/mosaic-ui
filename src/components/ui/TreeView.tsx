@@ -3,6 +3,7 @@ import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'r
 import { ChevronRight, File, Folder, FolderOpen } from 'lucide-react';
 import { useControllableState } from './core/useControllableState';
 import { useMosaicLocale } from './core/i18n';
+import { isRtlElement } from './core/rtl';
 
 export interface TreeNode {
   id: string;
@@ -19,6 +20,8 @@ export interface TreeViewProps {
   onSelect?: (id: string) => void;
   defaultExpandedIds?: readonly string[];
   searchQuery?: string;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 interface FlatItem {
@@ -75,6 +78,8 @@ export function TreeView({
   onSelect,
   defaultExpandedIds = [],
   searchQuery = '',
+  className = '',
+  style,
 }: TreeViewProps) {
   const [currentSelected, setCurrentSelected] = useControllableState<string | null>({
     value: selectedId,
@@ -85,6 +90,7 @@ export function TreeView({
   });
   const { messages } = useMosaicLocale();
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(defaultExpandedIds));
+  const [focusedId, setFocusedId] = useState<string | null>(defaultSelectedId);
   const rowRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
   const visible = useMemo(() => {
@@ -105,44 +111,58 @@ export function TreeView({
     });
   };
 
+  const focusRow = (id: string) => {
+    setFocusedId(id);
+    rowRefs.current[id]?.focus();
+  };
+
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const item = visible[index];
     if (!item) return;
+    const rtl = isRtlElement(event.currentTarget);
+    const expandKey = rtl ? 'ArrowLeft' : 'ArrowRight';
+    const collapseKey = rtl ? 'ArrowRight' : 'ArrowLeft';
 
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       const next = visible[Math.min(visible.length - 1, index + 1)];
-      if (next) rowRefs.current[next.node.id]?.focus();
+      if (next) focusRow(next.node.id);
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
       const prev = visible[Math.max(0, index - 1)];
-      if (prev) rowRefs.current[prev.node.id]?.focus();
-    } else if (event.key === 'ArrowRight') {
+      if (prev) focusRow(prev.node.id);
+    } else if (event.key === expandKey) {
       event.preventDefault();
       if (item.hasChildren && !expanded.has(item.node.id)) {
         toggleExpand(item.node.id);
       } else if (item.hasChildren && visible[index + 1]) {
-        rowRefs.current[visible[index + 1].node.id]?.focus();
+        focusRow(visible[index + 1].node.id);
       }
-    } else if (event.key === 'ArrowLeft') {
+    } else if (event.key === collapseKey) {
       event.preventDefault();
       if (item.hasChildren && expanded.has(item.node.id)) {
         toggleExpand(item.node.id);
       } else if (item.parentId) {
-        rowRefs.current[item.parentId]?.focus();
+        focusRow(item.parentId);
       }
     } else if (event.key === 'Home') {
       event.preventDefault();
-      if (visible[0]) rowRefs.current[visible[0].node.id]?.focus();
+      if (visible[0]) focusRow(visible[0].node.id);
     } else if (event.key === 'End') {
       event.preventDefault();
       const last = visible[visible.length - 1];
-      if (last) rowRefs.current[last.node.id]?.focus();
+      if (last) focusRow(last.node.id);
     }
   };
 
+  const activeTabId =
+    (focusedId && visible.some((v) => v.node.id === focusedId) ? focusedId : null) ??
+    (currentSelected && visible.some((v) => v.node.id === currentSelected) ? currentSelected : null) ??
+    visible[0]?.node.id ??
+    null;
+
   return (
-    <div role="tree" aria-label={messages.hierarchy} className="ui-tree">
+    <div role="tree" aria-label={messages.hierarchy} className={`ui-tree ${className}`.trim()} style={style}>
       {visible.map((item, idx) => {
         const isExpanded =
           item.hasChildren &&
@@ -156,12 +176,15 @@ export function TreeView({
             }}
             type="button"
             role="treeitem"
+            tabIndex={item.node.id === activeTabId ? 0 : -1}
             aria-level={item.depth + 1}
             aria-expanded={item.hasChildren ? isExpanded : undefined}
             aria-selected={isSelected}
             className={`ui-tree__row ${isSelected ? 'ui-tree__row--selected' : ''}`.trim()}
-            style={{ paddingLeft: 10 + item.depth * 18 }}
+            style={{ paddingInlineStart: 10 + item.depth * 18 }}
+            onFocus={() => setFocusedId(item.node.id)}
             onClick={() => {
+              setFocusedId(item.node.id);
               setCurrentSelected(item.node.id);
               if (item.hasChildren) toggleExpand(item.node.id);
             }}

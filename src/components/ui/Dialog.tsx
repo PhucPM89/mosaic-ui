@@ -1,14 +1,13 @@
 'use client';
 import {
-  cloneElement,
   createContext,
   isValidElement,
   useCallback,
   useContext,
   useState,
+  type CSSProperties,
   type HTMLAttributes,
   type MouseEvent,
-  type ReactElement,
   type ReactNode,
 } from 'react';
 import { X } from 'lucide-react';
@@ -28,6 +27,8 @@ export interface DialogProps {
   children: ReactNode;
   footer?: ReactNode;
   variant?: 'modal' | 'drawer' | 'sheet';
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 interface DialogCompoundContextValue {
@@ -96,19 +97,17 @@ export interface DialogTriggerProps {
 function DialogTrigger({ asChild = false, children }: DialogTriggerProps) {
   const { open, setOpen } = useDialogCompoundContext('Dialog.Trigger');
   if (asChild && isValidElement(children)) {
-    const child = children as ReactElement<{
-      onClick?: (e: MouseEvent) => void;
-      'aria-haspopup'?: 'dialog';
-      'aria-expanded'?: boolean;
-    }>;
-    return cloneElement(child, {
-      'aria-haspopup': 'dialog',
-      'aria-expanded': open,
-      onClick: (e: MouseEvent) => {
-        child.props.onClick?.(e);
-        setOpen(true);
-      },
-    });
+    return (
+      <Slot
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={(e: MouseEvent<HTMLElement>) => {
+          if (!e.defaultPrevented) setOpen(true);
+        }}
+      >
+        {children}
+      </Slot>
+    );
   }
   return (
     <button
@@ -125,10 +124,11 @@ function DialogTrigger({ asChild = false, children }: DialogTriggerProps) {
 export interface DialogContentProps {
   variant?: 'modal' | 'drawer' | 'sheet';
   className?: string;
+  style?: CSSProperties;
   children: ReactNode;
 }
 
-function DialogContent({ variant = 'modal', className = '', children }: DialogContentProps) {
+function DialogContent({ variant = 'modal', className = '', style, children }: DialogContentProps) {
   const { dialog } = useDialogCompoundContext('Dialog.Content');
   if (!dialog.mounted) return null;
 
@@ -144,7 +144,11 @@ function DialogContent({ variant = 'modal', className = '', children }: DialogCo
   return (
     <Portal>
       <div {...dialog.getBackdropProps()} className={backdropClass}>
-        <div {...dialog.getDialogProps()} className={`${surfaceClass} ${className}`.trim()}>
+        <div
+          {...dialog.getDialogProps()}
+          className={`${surfaceClass} ${className}`.trim()}
+          style={style}
+        >
           {variant === 'sheet' && <div className="ui-sheet__handle" aria-hidden="true" />}
           {children}
         </div>
@@ -248,6 +252,8 @@ function DialogBase({
   children,
   footer,
   variant = 'modal',
+  className = '',
+  style,
 }: DialogProps) {
   const { messages } = useMosaicLocale();
   const {
@@ -277,7 +283,7 @@ function DialogBase({
   return (
     <Portal>
       <div {...getBackdropProps()} className={backdropClass}>
-        <div {...getDialogProps()} className={surfaceClass}>
+        <div {...getDialogProps()} className={`${surfaceClass} ${className}`.trim()} style={style}>
           {variant === 'sheet' && <div className="ui-sheet__handle" aria-hidden="true" />}
           <div>
             <div className="ui-dialog__header">

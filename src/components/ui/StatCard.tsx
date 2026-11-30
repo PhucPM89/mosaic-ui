@@ -1,5 +1,5 @@
 'use client';
-import { useId, useMemo, useState } from 'react';
+import { forwardRef, useId, useMemo, useState, type CSSProperties } from 'react';
 import { TrendingDown, TrendingUp } from 'lucide-react';
 import { isRtlElement } from './core/rtl';
 
@@ -9,15 +9,14 @@ export interface StatCardProps {
   delta?: string;
   trend?: 'up' | 'down' | 'neutral';
   sparkline?: readonly number[];
+  className?: string;
+  style?: CSSProperties;
 }
 
-export function StatCard({
-  label,
-  value,
-  delta,
-  trend = 'neutral',
-  sparkline,
-}: StatCardProps) {
+export const StatCard = forwardRef<HTMLDivElement, StatCardProps>(function StatCard(
+  { label, value, delta, trend = 'neutral', sparkline, className = '', style },
+  ref,
+) {
   const gradId = useId();
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
@@ -43,7 +42,7 @@ export function StatCard({
   const activePoint = chart && hoverIdx !== null ? chart.points[hoverIdx] : null;
 
   return (
-    <div className="ui-stat-card">
+    <div ref={ref} className={`ui-stat-card ${className}`.trim()} style={style}>
       <div className="ui-stat-card__top">
         <span className="ui-stat-card__label">{label}</span>
         {activePoint ? (
@@ -104,4 +103,4 @@ export function StatCard({
       </div>
     </div>
   );
-}
+});

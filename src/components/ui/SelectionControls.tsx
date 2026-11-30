@@ -18,6 +18,8 @@ export interface CheckboxProps {
   indeterminate?: boolean;
   disabled?: boolean;
   onChange?: (checked: boolean) => void;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox(
@@ -33,6 +35,8 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
     indeterminate = false,
     disabled = false,
     onChange,
+    className = '',
+    style,
   },
   ref
 ) {
@@ -61,7 +65,8 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
   return (
     <label
       htmlFor={id}
-      className={`ui-check-row ${effectiveDisabled ? 'ui-check-row--disabled' : ''}`.trim()}
+      className={`ui-check-row ${effectiveDisabled ? 'ui-check-row--disabled' : ''} ${className}`.trim()}
+      style={style}
     >
       <input
         ref={mergeRefs(inputRef, ref)}
@@ -101,6 +106,8 @@ export interface SwitchProps {
   defaultChecked?: boolean;
   disabled?: boolean;
   onChange?: (checked: boolean) => void;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
@@ -114,6 +121,8 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
     defaultChecked = false,
     disabled = false,
     onChange,
+    className = '',
+    style,
   },
   ref
 ) {
@@ -134,7 +143,8 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
   return (
     <label
       htmlFor={id}
-      className={`ui-check-row ${effectiveDisabled ? 'ui-check-row--disabled' : ''}`.trim()}
+      className={`ui-check-row ${effectiveDisabled ? 'ui-check-row--disabled' : ''} ${className}`.trim()}
+      style={style}
     >
       <input
         ref={mergeRefs(inputRef, ref)}
@@ -175,6 +185,8 @@ export interface RadioGroupProps<T extends string> {
   value?: T;
   defaultValue?: T;
   onChange?: (value: T) => void;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 function RadioGroupInner<T extends string>(
@@ -185,6 +197,8 @@ function RadioGroupInner<T extends string>(
     value,
     defaultValue,
     onChange,
+    className = '',
+    style,
   }: RadioGroupProps<T>,
   ref: Ref<HTMLDivElement>
 ) {
@@ -200,7 +214,7 @@ function RadioGroupInner<T extends string>(
   useFormReset(groupRef, () => setSelected(initialRef.current));
 
   return (
-    <div ref={mergeRefs(groupRef, ref)} role="radiogroup" aria-label={ariaLabel} className="ui-radio-group">
+    <div ref={mergeRefs(groupRef, ref)} role="radiogroup" aria-label={ariaLabel} className={`ui-radio-group ${className}`.trim()} style={style}>
       {options.map((opt) => {
         const checked = opt.value === selected;
         return (

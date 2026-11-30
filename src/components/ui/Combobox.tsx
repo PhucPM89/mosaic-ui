@@ -39,6 +39,8 @@ export interface ComboboxProps {
   virtualized?: boolean;
   /** Row height in px when virtualized. Defaults to 38. */
   itemHeight?: number;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Combobox(
@@ -54,6 +56,8 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     disabled = false,
     virtualized,
     itemHeight = 38,
+    className = '',
+    style,
   },
   ref
 ) {
@@ -88,8 +92,9 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     [options, query]
   );
 
-  const exactMatch = options.some(
-    (o) => o.label.toLowerCase() === query.trim().toLowerCase()
+  const exactMatch = useMemo(
+    () => options.some((o) => o.label.toLowerCase() === query.trim().toLowerCase()),
+    [options, query],
   );
   const canCreate = Boolean(onCreateOption && query.trim().length > 0 && !exactMatch);
 
@@ -133,7 +138,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     itemHeight,
   });
 
-  useOverlayEscape(open && !disabled, () => setOpen(false));
+  useOverlayEscape(open && !effectiveDisabled, () => setOpen(false));
 
   useEffect(() => {
     resetScroll(menuRef.current);
@@ -216,7 +221,7 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
   };
 
   return (
-    <div className="ui-field">
+    <div className={`ui-field ${className}`.trim()} style={style}>
       {(label || (selected.length > 1 && !effectiveDisabled)) && (
         <div className="ui-field__header">
           {label ? (

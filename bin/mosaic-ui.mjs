@@ -139,6 +139,18 @@ function loadProjectConfig(cwd) {
   }
 }
 
+function deriveProjectRoot(cwd, destUiDir) {
+  const rel = relative(cwd, destUiDir).replace(/\\/g, '/');
+  const outsideCwd = !rel || rel.startsWith('..') || /^[A-Za-z]:/.test(rel) || rel.startsWith('/');
+  if (!outsideCwd) return cwd;
+  const normDest = destUiDir.replace(/\\/g, '/');
+  const srcMatch = normDest.match(/^(.*)\/src\/components\/ui$/i);
+  if (srcMatch && srcMatch[1]) return resolve(srcMatch[1]);
+  const compMatch = normDest.match(/^(.*)\/components\/ui$/i);
+  if (compMatch && compMatch[1]) return resolve(compMatch[1]);
+  return dirname(destUiDir);
+}
+
 function resolvePaths(cwd, args) {
   const cfg = loadProjectConfig(cwd);
   const defaultDestUiDir = resolve(cwd, cfg?.uiDir ?? 'src/components/ui');
@@ -161,14 +173,15 @@ function resolvePaths(cwd, args) {
     }
   }
 
-  const isDefaultSrcUi = destUiDir === resolve(cwd, 'src/components/ui');
+  const projectRoot = deriveProjectRoot(cwd, destUiDir);
+  const isDefaultSrcUi = destUiDir === resolve(projectRoot, 'src/components/ui');
   const destTokensDir = customTokensDir
     ? customTokensDir
     : explicitDest && !isDefaultSrcUi
       ? resolve(destUiDir, 'styles')
-      : resolve(cwd, 'src/styles');
+      : resolve(projectRoot, 'src/styles');
 
-  return { destUiDir, destTokensDir, positional, flags, cfg };
+  return { projectRoot, destUiDir, destTokensDir, positional, flags, cfg };
 }
 
 function walkFiles(dir, exts, out = []) {
@@ -296,14 +309,46 @@ function merge3Way(baseText, localText, upstreamText) {
   return { merged: out.join('\n'), status: conflicts > 0 ? 'conflict' : 'merged-3way', conflicts };
 }
 
-function writeWithSnapshot({ targetPath, snapshotPath, upstreamText, label, merge, stats }) {
+function sha256Text(text) {
+  return createHash('sha256').update(text, 'utf8').digest('hex');
+}
+
+function readMosaicLock(cwd) {
+  const lockPath = resolve(cwd, 'mosaic.lock.json');
+  if (!existsSync(lockPath)) return { schemaVersion: 1, files: {} };
+  try {
+    const parsed = JSON.parse(readFileSync(lockPath, 'utf8'));
+    if (parsed && typeof parsed === 'object' && parsed.files && typeof parsed.files === 'object') {
+      return { schemaVersion: 1, files: { ...parsed.files } };
+    }
+  } catch {
+    // Ignore malformed lockfile safely
+  }
+  return { schemaVersion: 1, files: {} };
+}
+
+function writeMosaicLock(cwd, lock) {
+  const lockPath = resolve(cwd, 'mosaic.lock.json');
+  const sortedFiles = Object.fromEntries(
+    Object.entries(lock.files).sort(([a], [b]) => a.localeCompare(b)),
+  );
+  writeFileSync(
+    lockPath,
+    `${JSON.stringify({ schemaVersion: 1, files: sortedFiles }, null, 2)}\n`,
+    'utf8',
+  );
+}
+
+function writeWithSnapshot({ targetPath, snapshotPath, upstreamText, label, merge, stats, lock }) {
   const dir = dirname(targetPath);
   mkdirSync(dir, { recursive: true });
   mkdirSync(dirname(snapshotPath), { recursive: true });
+  const upstreamHash = sha256Text(upstreamText);
 
   if (!existsSync(targetPath) || !merge) {
     writeFileSync(targetPath, upstreamText, 'utf8');
     writeFileSync(snapshotPath, upstreamText, 'utf8');
+    lock.files[label] = upstreamHash;
     console.log(`copied -> ${label}`);
     stats.written++;
     return;
@@ -311,10 +356,29 @@ function writeWithSnapshot({ targetPath, snapshotPath, upstreamText, label, merg
 
   const localText = readFileSync(targetPath, 'utf8');
   if (!existsSync(snapshotPath)) {
-    writeFileSync(targetPath, upstreamText, 'utf8');
-    writeFileSync(snapshotPath, upstreamText, 'utf8');
-    console.log(`copied -> ${label}`);
-    stats.written++;
+    const localHash = sha256Text(localText);
+    if (localHash === upstreamHash) {
+      writeFileSync(snapshotPath, upstreamText, 'utf8');
+      lock.files[label] = upstreamHash;
+      stats.unchanged++;
+      return;
+    }
+    // Safe fast-forward only when mosaic.lock.json proves local file was never edited
+    if (lock.files[label] && lock.files[label] === localHash) {
+      writeFileSync(targetPath, upstreamText, 'utf8');
+      writeFileSync(snapshotPath, upstreamText, 'utf8');
+      lock.files[label] = upstreamHash;
+      console.log(`updated -> ${label} (clean fast-forward via mosaic.lock.json)`);
+      stats.written++;
+      return;
+    }
+    // Never silently clobber local customizations when .mosaic/base snapshot is missing
+    const sidecarPath = `${targetPath}.upstream`;
+    writeFileSync(sidecarPath, upstreamText, 'utf8');
+    console.warn(
+      `PROTECTED -> ${label} (local modifications detected without .mosaic/base snapshot; wrote ${label}.upstream — review and merge manually)`,
+    );
+    stats.protected++;
     return;
   }
 
@@ -322,33 +386,47 @@ function writeWithSnapshot({ targetPath, snapshotPath, upstreamText, label, merg
   const res = merge3Way(baseText, localText, upstreamText);
   if (res.status === 'unchanged') {
     writeFileSync(snapshotPath, upstreamText, 'utf8');
+    lock.files[label] = upstreamHash;
     stats.unchanged++;
   } else if (res.status === 'kept-local') {
     writeFileSync(snapshotPath, upstreamText, 'utf8');
+    lock.files[label] = upstreamHash;
     console.log(`kept   -> ${label} (local override preserved)`);
     stats.kept++;
   } else if (res.status === 'merged-3way') {
     writeFileSync(targetPath, res.merged, 'utf8');
     writeFileSync(snapshotPath, upstreamText, 'utf8');
+    lock.files[label] = upstreamHash;
     console.log(`merged -> ${label} (clean 3-way merge)`);
     stats.merged++;
   } else if (res.status === 'conflict') {
     writeFileSync(targetPath, res.merged, 'utf8');
     writeFileSync(snapshotPath, upstreamText, 'utf8');
+    lock.files[label] = upstreamHash;
     console.warn(`CONFLICT -> ${label} (${res.conflicts} conflict block(s) written)`);
     stats.conflicts += res.conflicts;
   } else {
     writeFileSync(targetPath, res.merged, 'utf8');
     writeFileSync(snapshotPath, upstreamText, 'utf8');
+    lock.files[label] = upstreamHash;
     console.log(`copied -> ${label}`);
     stats.written++;
   }
 }
 
+function normalizeModuleName(raw) {
+  return String(raw).toLowerCase().replace(/[-_\s]/g, '');
+}
+
+function findAvailableModule(available, rawName) {
+  const target = normalizeModuleName(rawName);
+  return available.find((m) => normalizeModuleName(m) === target) ?? null;
+}
+
 function copyModules({ cwd, names, available, destUiDir, destTokensDir, merge = false }) {
   const allFiles = new Set();
   for (const rawName of names) {
-    const normalized = available.find((m) => m.toLowerCase() === rawName.toLowerCase());
+    const normalized = findAvailableModule(available, rawName);
     const entryFile = normalized ? resolveModuleEntryFile(normalized) : null;
     if (!normalized || !entryFile) {
       console.error(`Unknown module "${rawName}". Run \`mosaic-ui list\` to inspect available modules.`);
@@ -359,7 +437,8 @@ function copyModules({ cwd, names, available, destUiDir, destTokensDir, merge = 
 
   mkdirSync(destUiDir, { recursive: true });
   const baseDir = resolve(cwd, '.mosaic/base');
-  const stats = { written: 0, merged: 0, kept: 0, unchanged: 0, conflicts: 0 };
+  const lock = readMosaicLock(cwd);
+  const stats = { written: 0, merged: 0, kept: 0, unchanged: 0, conflicts: 0, protected: 0 };
 
   const copiedDomains = new Set(['base.css']);
   for (const srcFile of allFiles) {
@@ -380,6 +459,7 @@ function copyModules({ cwd, names, available, destUiDir, destTokensDir, merge = 
       label: relFromUi,
       merge,
       stats,
+      lock,
     });
   }
 
@@ -395,6 +475,7 @@ function copyModules({ cwd, names, available, destUiDir, destTokensDir, merge = 
         label: `styles/${domainCss}`,
         merge,
         stats,
+        lock,
       });
     }
   }
@@ -421,15 +502,18 @@ function copyModules({ cwd, names, available, destUiDir, destTokensDir, merge = 
       label: relative(cwd, tokensOut).replace(/\\/g, '/'),
       merge,
       stats,
+      lock,
     });
   }
+
+  writeMosaicLock(cwd, lock);
 
   const tokensImportRel = relative(cwd, resolve(destTokensDir, 'tokens.css')).replace(/\\/g, '/');
   const uiCssImportRel = relative(cwd, destUiCss).replace(/\\/g, '/');
   console.log(
-    `\nDone (${stats.written} written, ${stats.merged} 3-way merged, ${stats.kept} local kept, ${stats.conflicts} conflict(s)). Import ${tokensImportRel} and ${uiCssImportRel} in your app root.`,
+    `\nDone (${stats.written} written, ${stats.merged} 3-way merged, ${stats.kept} local kept, ${stats.protected} protected, ${stats.conflicts} conflict(s)). Import ${tokensImportRel} and ${uiCssImportRel} in your app root.`,
   );
-  if (stats.conflicts > 0) process.exitCode = 1;
+  if (stats.conflicts > 0 || stats.protected > 0) process.exitCode = 1;
 }
 
 const args = process.argv.slice(2);
@@ -452,8 +536,8 @@ if (cmd === 'list') {
 }
 
 if (cmd === 'init') {
-  const { destUiDir, destTokensDir } = resolvePaths(cwd, args);
-  const pkg = readConsumerPkg(cwd);
+  const { projectRoot, destUiDir, destTokensDir } = resolvePaths(cwd, args);
+  const pkg = readConsumerPkg(projectRoot);
   const allDeps = { ...(pkg?.dependencies ?? {}), ...(pkg?.devDependencies ?? {}) };
   const framework = allDeps.next
     ? 'Next.js'
@@ -470,9 +554,14 @@ if (cmd === 'init') {
   const baseCssText = readFileSync(resolve(sourceUiDir, 'styles/base.css'), 'utf8');
   copyFileSync(sourceTokens, tokensOut);
   copyFileSync(resolve(sourceUiDir, 'styles/base.css'), resolve(destUiDir, 'styles/base.css'));
-  mkdirSync(resolve(cwd, '.mosaic/base/ui/styles'), { recursive: true });
-  writeFileSync(resolve(cwd, '.mosaic/base/tokens.css'), tokensText, 'utf8');
-  writeFileSync(resolve(cwd, '.mosaic/base/ui/styles/base.css'), baseCssText, 'utf8');
+  mkdirSync(resolve(projectRoot, '.mosaic/base/ui/styles'), { recursive: true });
+  writeFileSync(resolve(projectRoot, '.mosaic/base/tokens.css'), tokensText, 'utf8');
+  writeFileSync(resolve(projectRoot, '.mosaic/base/ui/styles/base.css'), baseCssText, 'utf8');
+
+  const lock = readMosaicLock(projectRoot);
+  lock.files['styles/base.css'] = sha256Text(baseCssText);
+  lock.files[relative(projectRoot, tokensOut).replace(/\\/g, '/')] = sha256Text(tokensText);
+  writeMosaicLock(projectRoot, lock);
 
   const destUiCss = resolve(destUiDir, 'ui.css');
   if (!existsSync(destUiCss)) {
@@ -487,13 +576,13 @@ if (cmd === 'init') {
     $schema: 'https://github.com/PhucPM89/mosaic-ui',
     version: pkgMeta.version,
     framework,
-    uiDir: relative(cwd, destUiDir).replace(/\\/g, '/') || 'src/components/ui',
-    tokensDir: relative(cwd, destTokensDir).replace(/\\/g, '/') || 'src/styles',
+    uiDir: relative(projectRoot, destUiDir).replace(/\\/g, '/') || 'src/components/ui',
+    tokensDir: relative(projectRoot, destTokensDir).replace(/\\/g, '/') || 'src/styles',
   };
-  writeFileSync(resolve(cwd, 'mosaic.json'), `${JSON.stringify(config, null, 2)}\n`, 'utf8');
+  writeFileSync(resolve(projectRoot, 'mosaic.json'), `${JSON.stringify(config, null, 2)}\n`, 'utf8');
 
   console.log(`Initialized @mosaic/ui v${pkgMeta.version} (${framework}):`);
-  console.log(`  - wrote mosaic.json`);
+  console.log(`  - wrote mosaic.json & mosaic.lock.json`);
   console.log(`  - wrote ${config.tokensDir}/tokens.css`);
   console.log(`  - wrote ${config.uiDir}/styles/base.css & ${config.uiDir}/ui.css`);
 
@@ -506,12 +595,19 @@ if (cmd === 'init') {
 }
 
 if (cmd === 'add') {
-  const { destUiDir, destTokensDir, positional, flags } = resolvePaths(cwd, args);
+  const { projectRoot, destUiDir, destTokensDir, positional, flags } = resolvePaths(cwd, args);
   if (positional.length === 0) {
     console.error('Error: Specify at least one module name, or run `mosaic-ui list`.');
     process.exit(1);
   }
-  copyModules({ cwd, names: positional, available, destUiDir, destTokensDir, merge: flags.has('--merge') });
+  copyModules({
+    cwd: projectRoot,
+    names: positional,
+    available,
+    destUiDir,
+    destTokensDir,
+    merge: flags.has('--merge'),
+  });
   process.exit(process.exitCode ?? 0);
 }
 
@@ -526,7 +622,7 @@ if (cmd === 'diff') {
   if (positional.length > 0) {
     const depSet = new Set();
     for (const rawName of positional) {
-      const normalized = available.find((m) => m.toLowerCase() === rawName.toLowerCase());
+      const normalized = findAvailableModule(available, rawName);
       const entryFile = normalized ? resolveModuleEntryFile(normalized) : null;
       if (!normalized || !entryFile) {
         console.error(`Unknown module "${rawName}".`);
@@ -603,11 +699,11 @@ if (cmd === 'diff') {
 }
 
 if (cmd === 'update') {
-  const { destUiDir, destTokensDir, positional, flags } = resolvePaths(cwd, args);
+  const { projectRoot, destUiDir, destTokensDir, positional, flags } = resolvePaths(cwd, args);
   let targets = positional;
   if (targets.length === 0) {
     if (!existsSync(destUiDir)) {
-      console.error(`No copy-owned UI directory found at ${relative(cwd, destUiDir) || destUiDir}.`);
+      console.error(`No copy-owned UI directory found at ${relative(projectRoot, destUiDir) || destUiDir}.`);
       process.exit(1);
     }
     targets = readdirSync(destUiDir, { withFileTypes: true })
@@ -623,15 +719,35 @@ if (cmd === 'update') {
     }
   }
   console.log(`Updating ${targets.length} module(s) to @mosaic/ui v${pkgMeta.version}: ${targets.join(', ')}`);
-  copyModules({ cwd, names: targets, available, destUiDir, destTokensDir, merge: flags.has('--merge') });
+  copyModules({
+    cwd: projectRoot,
+    names: targets,
+    available,
+    destUiDir,
+    destTokensDir,
+    merge: flags.has('--merge'),
+  });
   process.exit(process.exitCode ?? 0);
 }
 
 if (cmd === 'doctor') {
-  const { destUiDir, destTokensDir } = resolvePaths(cwd, args);
+  const { projectRoot, destUiDir, destTokensDir } = resolvePaths(cwd, args);
   const findings = [];
-  const pkg = readConsumerPkg(cwd);
+  const pkg = readConsumerPkg(projectRoot);
   const allDeps = { ...(pkg?.dependencies ?? {}), ...(pkg?.devDependencies ?? {}) };
+
+  const upstreamSidecars = [
+    ...walkFiles(destUiDir, ['.upstream']),
+    ...walkFiles(destTokensDir, ['.upstream']),
+  ];
+  if (upstreamSidecars.length > 0) {
+    findings.push({
+      level: 'WARN',
+      msg: `Found ${upstreamSidecars.length} unmerged *.upstream sidecar file(s) from \`mosaic-ui update --merge\`: ${upstreamSidecars
+        .map((f) => relative(projectRoot, f).replace(/\\/g, '/'))
+        .join(', ')}`,
+    });
+  }
 
   if (!pkg) {
     findings.push({ level: 'WARN', msg: 'No package.json found in current directory.' });

@@ -1,5 +1,5 @@
 'use client';
-import type { ReactNode } from 'react';
+import { forwardRef, type CSSProperties, type ReactNode } from 'react';
 import { AlertCircle, CheckCircle2, Info, TriangleAlert, X } from 'lucide-react';
 import { useMosaicLocale } from './core/i18n';
 
@@ -11,6 +11,8 @@ export interface AlertProps {
   description?: string;
   onDismiss?: () => void;
   action?: ReactNode;
+  className?: string;
+  style?: CSSProperties;
 }
 
 const TONE_ICONS: Record<FeedbackTone, typeof Info> = {
@@ -20,18 +22,20 @@ const TONE_ICONS: Record<FeedbackTone, typeof Info> = {
   error: AlertCircle,
 };
 
-export function Alert({
-  tone = 'info',
-  title,
-  description,
-  onDismiss,
-  action,
-}: AlertProps) {
+export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
+  { tone = 'info', title, description, onDismiss, action, className = '', style },
+  ref,
+) {
   const { messages } = useMosaicLocale();
   const Icon = TONE_ICONS[tone];
 
   return (
-    <div role={tone === 'error' ? 'alert' : 'status'} className={`ui-alert ui-alert--${tone}`}>
+    <div
+      ref={ref}
+      role={tone === 'error' ? 'alert' : 'status'}
+      className={`ui-alert ui-alert--${tone} ${className}`.trim()}
+      style={style}
+    >
       <Icon size={18} className="ui-alert__icon" aria-hidden="true" />
       <div className="ui-alert__content">
         <div className="ui-alert__title">{title}</div>
@@ -51,25 +55,25 @@ export function Alert({
       )}
     </div>
   );
-}
+});
 
 export interface BannerProps {
   tone?: FeedbackTone;
   message: string;
   action?: ReactNode;
   onDismiss?: () => void;
+  className?: string;
+  style?: CSSProperties;
 }
 
-export function Banner({
-  tone = 'info',
-  message,
-  action,
-  onDismiss,
-}: BannerProps) {
+export const Banner = forwardRef<HTMLDivElement, BannerProps>(function Banner(
+  { tone = 'info', message, action, onDismiss, className = '', style },
+  ref,
+) {
   const { messages } = useMosaicLocale();
   const Icon = TONE_ICONS[tone];
   return (
-    <div role="status" className={`ui-banner ui-banner--${tone}`}>
+    <div ref={ref} role="status" className={`ui-banner ui-banner--${tone} ${className}`.trim()} style={style}>
       <div className="ui-banner__left">
         <Icon size={16} aria-hidden="true" />
         <span>{message}</span>
@@ -89,4 +93,4 @@ export function Banner({
       </div>
     </div>
   );
-}
+});

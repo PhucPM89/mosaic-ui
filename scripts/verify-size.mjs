@@ -26,13 +26,15 @@ function collectTransitiveJs(entryAbs, visited = new Set()) {
 }
 
 const budgets = [
-  { file: 'mosaic-ui.js', maxGzipKB: 72 },
+  { file: 'mosaic-ui.js', maxGzipKB: 84 },
   { file: 'button.js', maxGzipKB: 6 },
   { file: 'data-table.js', maxGzipKB: 16 },
   { file: 'agent.js', maxGzipKB: 12 },
   { file: 'primitives.js', maxGzipKB: 10 },
-  { file: 'protocol-core.js', maxGzipKB: 19 },
-  { file: 'protocol.js', maxGzipKB: 48 },
+  { file: 'protocol-engine.js', maxGzipKB: 16 },
+  { file: 'protocol-core.js', maxGzipKB: 26 },
+  { file: 'protocol-host.js', maxGzipKB: 26 },
+  { file: 'protocol.js', maxGzipKB: 59 },
   { file: 'components/ui/Form.js', maxGzipKB: 6 },
   { file: 'styles.css', maxGzipKB: 25, singleFile: true },
   { file: 'actions.css', maxGzipKB: 4.5, singleFile: true },

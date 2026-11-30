@@ -1,13 +1,16 @@
 'use client';
 import {
   Component,
+  memo,
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ErrorInfo,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { Button, CopyButton, type ButtonProps } from '../Button';
 import { Alert, Banner, type FeedbackTone } from '../Alert';
@@ -19,24 +22,96 @@ import { Blockquote, Heading, Kbd, Text } from '../Typography';
 import {
   applyProtocolSetState,
   evaluateProtocolCondition,
+  getProtocolStatePath,
+  isProtocolBindRef,
   resolveBoundProps,
 } from './expressions';
+import { deepJsonEqual } from './patch';
 import { ProtocolTreeStateContext } from './stateContext';
+import type { ProtocolStateStore } from './store';
 import {
   parseStreamingUiJson,
+  sanitizeResolvedProps,
   validateUiProtocol,
   type MosaicActionEvent,
   type MosaicUiNode,
 } from './schema';
 
+const EMPTY_PROTOCOL_STATE: Record<string, unknown> = {};
+const NOOP_SUBSCRIBE = () => () => {};
+
+function subtreeUsesTreeState(node: MosaicUiNode, cache: WeakMap<MosaicUiNode, boolean>): boolean {
+  const cached = cache.get(node);
+  if (cached !== undefined) return cached;
+  let reactive =
+    Boolean(node.bind) ||
+    Boolean(node.visibleWhen) ||
+    Boolean(node.disabledWhen) ||
+    node.type === 'Form' ||
+    isProtocolBindRef(node.text);
+  if (!reactive && node.props) {
+    if (typeof node.props.bind === 'string') reactive = true;
+    else {
+      for (const v of Object.values(node.props)) {
+        if (isProtocolBindRef(v)) {
+          reactive = true;
+          break;
+        }
+      }
+    }
+    if (!reactive && Array.isArray(node.props.items)) {
+      for (const item of node.props.items) {
+        if (item && typeof item === 'object' && 'child' in item && item.child) {
+          if (subtreeUsesTreeState(item.child as MosaicUiNode, cache)) {
+            reactive = true;
+            break;
+          }
+        }
+      }
+    }
+  }
+  if (!reactive && node.children) {
+    for (const child of node.children) {
+      if (subtreeUsesTreeState(child, cache)) {
+        reactive = true;
+        break;
+      }
+    }
+  }
+  cache.set(node, reactive);
+  return reactive;
+}
+
+const MemoStaticProtocolNode = memo(function MemoStaticProtocolNode({
+  node,
+  nodeKey,
+  adapter,
+  ctxRef,
+}: {
+  node: MosaicUiNode;
+  nodeKey: string;
+  adapter: ProtocolComponentAdapter;
+  ctxRef: RefObject<ProtocolRenderCtx | null>;
+}) {
+  return <>{ctxRef.current ? adapter(node, nodeKey, ctxRef.current) : null}</>;
+});
+
 export interface MosaicRendererProps {
   node?: MosaicUiNode | null;
   partialJson?: string;
   streaming?: boolean;
+  /** Optional externally managed reactive state dictionary (decoupled from UI AST patches). */
+  state?: Record<string, unknown>;
+  /** Optional `createProtocolStore()` instance wired via `useSyncExternalStore`. */
+  store?: ProtocolStateStore;
+  /** Called whenever user interactions (`bind`, `action.setState`) update the tree state. */
+  onStateChange?: (next: Record<string, unknown>) => void;
   onAction?: (event: MosaicActionEvent) => void;
   onError?: (detail: { code: string; message: string }) => void;
   maxDepth?: number;
   maxNodes?: number;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 export interface ProtocolRenderCtx {
@@ -189,7 +264,7 @@ export const coreProtocolPlugin: ProtocolPlugin = {
           btnType === 'button' ? () => ctx.emit(node, node.action?.name ?? 'click') : undefined
         }
       >
-        {node.text ?? String(p.label ?? 'Action')}
+        {typeof node.text === 'string' ? node.text : String(p.label ?? 'Action')}
       </Button>
     );
   },
@@ -281,13 +356,30 @@ export function createMosaicRenderer(registry: ProtocolPlugin) {
     node,
     partialJson,
     streaming = false,
+    state: controlledState,
+    store,
+    onStateChange,
     onAction,
     onError,
     maxDepth = 12,
     maxNodes = 250,
+    className,
+    style,
   }: MosaicRendererProps) {
     const onErrorRef = useRef(onError);
     onErrorRef.current = onError;
+    const onStateChangeRef = useRef(onStateChange);
+    onStateChangeRef.current = onStateChange;
+
+    const storeSubscribe = useCallback(
+      (listener: () => void) => (store ? store.subscribe(listener) : NOOP_SUBSCRIBE()),
+      [store],
+    );
+    const storeSnapshot = useCallback(
+      () => (store ? store.getState() : EMPTY_PROTOCOL_STATE),
+      [store],
+    );
+    const externalStoreState = useSyncExternalStore(storeSubscribe, storeSnapshot, storeSnapshot);
 
     const evaluation = useMemo(() => {
       if (partialJson !== undefined) {
@@ -308,23 +400,53 @@ export function createMosaicRenderer(registry: ProtocolPlugin) {
     }, [maxDepth, maxNodes, node, partialJson, streaming]);
 
     const initialRootState = evaluation.validation?.sanitizedNode?.state;
-    const [treeState, setTreeStateMap] = useState<Record<string, unknown>>(
+    const [uncontrolledState, setUncontrolledState] = useState<Record<string, unknown>>(
       () => initialRootState ?? {},
     );
-    const prevRootStateRef = useRef<Record<string, unknown> | undefined>(initialRootState);
+    const prevSeedStateRef = useRef<Record<string, unknown> | undefined>(initialRootState);
 
     useEffect(() => {
-      if (!Object.is(prevRootStateRef.current, initialRootState)) {
-        prevRootStateRef.current = initialRootState;
-        if (initialRootState) {
-          setTreeStateMap((prev) => ({ ...prev, ...initialRootState }));
-        }
+      if (controlledState !== undefined || store !== undefined) return;
+      // Structural comparison prevents unrelated UI patches from clobbering user interactions,
+      // while genuine new document seeds replace state cleanly without zombie keys.
+      if (!deepJsonEqual(prevSeedStateRef.current, initialRootState)) {
+        prevSeedStateRef.current = initialRootState;
+        setUncontrolledState(initialRootState ?? {});
       }
-    }, [initialRootState]);
+    }, [controlledState, initialRootState, store]);
 
-    const setStateValue = useCallback((path: string, nextVal: unknown) => {
-      setTreeStateMap((prev) => applyProtocolSetState(prev, { [path]: nextVal }));
-    }, []);
+    const treeState = store ? externalStoreState : (controlledState ?? uncontrolledState);
+    const liveStateRef = useRef<Record<string, unknown>>(treeState);
+    liveStateRef.current = treeState;
+
+    const commitStateTransform = useCallback(
+      (transform: (prev: Record<string, unknown>) => Record<string, unknown>) => {
+        if (store) {
+          const next = transform(store.getState());
+          store.replaceSnapshot(next);
+          liveStateRef.current = next;
+          onStateChangeRef.current?.(next);
+        } else if (controlledState !== undefined) {
+          const next = transform(liveStateRef.current);
+          liveStateRef.current = next;
+          onStateChangeRef.current?.(next);
+        } else {
+          setUncontrolledState((prev) => {
+            const next = transform(prev);
+            onStateChangeRef.current?.(next);
+            return next;
+          });
+        }
+      },
+      [controlledState, store],
+    );
+
+    const setStateValue = useCallback(
+      (path: string, nextVal: unknown) => {
+        commitStateTransform((prev) => applyProtocolSetState(prev, { [path]: nextVal }));
+      },
+      [commitStateTransform],
+    );
 
     const firstError = evaluation.validation?.issues.find((i) => i.severity === 'error');
     const parseFailure =
@@ -340,6 +462,9 @@ export function createMosaicRenderer(registry: ProtocolPlugin) {
         onErrorRef.current?.({ code: 'invalid_json', message: parseFailure });
       }
     }, [firstError, parseFailure, streaming]);
+
+    const stateUsageCacheRef = useRef(new WeakMap<MosaicUiNode, boolean>());
+    const ctxRef = useRef<ProtocolRenderCtx | null>(null);
 
     const ctx = useMemo<ProtocolRenderCtx>(() => {
       const renderNode = (target: MosaicUiNode, key: string): ReactNode => {
@@ -357,12 +482,38 @@ export function createMosaicRenderer(registry: ProtocolPlugin) {
             />
           );
         }
+        if (!subtreeUsesTreeState(target, stateUsageCacheRef.current)) {
+          return (
+            <MemoStaticProtocolNode
+              key={key}
+              node={target}
+              nodeKey={key}
+              adapter={adapter}
+              ctxRef={ctxRef}
+            />
+          );
+        }
         const forceDisabled = target.disabledWhen
           ? evaluateProtocolCondition(target.disabledWhen, treeState)
           : false;
+        const hasBoundProp =
+          target.props !== undefined &&
+          Object.values(target.props).some((val) => isProtocolBindRef(val));
         const resolvedProps = resolveBoundProps(target.props, treeState, forceDisabled);
+        const finalProps = hasBoundProp
+          ? sanitizeResolvedProps(resolvedProps, target.type)
+          : resolvedProps;
+        let resolvedText: string | undefined =
+          typeof target.text === 'string' ? target.text : undefined;
+        if (isProtocolBindRef(target.text)) {
+          const boundVal = getProtocolStatePath(treeState, target.text.$bind);
+          resolvedText =
+            boundVal === undefined || boundVal === null ? '' : String(boundVal).slice(0, 65536);
+        }
         const effectiveNode =
-          resolvedProps !== target.props ? { ...target, props: resolvedProps } : target;
+          finalProps !== target.props || resolvedText !== target.text
+            ? { ...target, props: finalProps, ...(resolvedText !== undefined ? { text: resolvedText } : {}) }
+            : target;
         return adapter(effectiveNode, key, ctxObj);
       };
       const ctxObj: ProtocolRenderCtx = {
@@ -371,7 +522,7 @@ export function createMosaicRenderer(registry: ProtocolPlugin) {
         emit: (target, actionName, extraPayload) => {
           if (target.action?.setState) {
             const setSpec = target.action.setState;
-            setTreeStateMap((prev) => applyProtocolSetState(prev, setSpec));
+            commitStateTransform((prev) => applyProtocolSetState(prev, setSpec));
           }
           onAction?.({
             action: actionName,
@@ -384,11 +535,13 @@ export function createMosaicRenderer(registry: ProtocolPlugin) {
           const children = target.children?.map((c, idx) =>
             renderNode(c, c.id ?? `${key}-${idx}`),
           );
-          return children && children.length > 0 ? children : target.text;
+          if (children && children.length > 0) return children;
+          return typeof target.text === 'string' ? target.text : undefined;
         },
       };
+      ctxRef.current = ctxObj;
       return ctxObj;
-    }, [onAction, treeState]);
+    }, [commitStateTransform, onAction, treeState]);
 
     if (!evaluation.validation || !evaluation.validation.sanitizedNode) {
       if (streaming) return <Skeleton height={72} />;
@@ -405,12 +558,19 @@ export function createMosaicRenderer(registry: ProtocolPlugin) {
       );
     }
 
+    const rendered = ctx.renderNode(
+      evaluation.validation.sanitizedNode,
+      evaluation.validation.sanitizedNode.id ?? 'mosaic-root',
+    );
     return (
       <ProtocolErrorBoundary onError={onError}>
         <ProtocolTreeStateContext.Provider value={{ state: treeState, setStateValue }}>
-          {ctx.renderNode(
-            evaluation.validation.sanitizedNode,
-            evaluation.validation.sanitizedNode.id ?? 'mosaic-root',
+          {className || style ? (
+            <div className={className} style={style}>
+              {rendered}
+            </div>
+          ) : (
+            rendered
           )}
         </ProtocolTreeStateContext.Provider>
       </ProtocolErrorBoundary>
@@ -418,8 +578,12 @@ export function createMosaicRenderer(registry: ProtocolPlugin) {
   };
 }
 
+const MosaicCoreRendererImpl = createMosaicRenderer(coreProtocolPlugin);
+
 /**
  * Lightweight Core Protocol Renderer (16 foundational primitives: Layout, Typography, Actions,
  * Feedback, StatCard) without heavy DataTable/Form/Agent chunks.
  */
-export const MosaicCoreRenderer = createMosaicRenderer(coreProtocolPlugin);
+export function MosaicCoreRenderer(props: MosaicRendererProps) {
+  return <MosaicCoreRendererImpl {...props} />;
+}

@@ -34,6 +34,10 @@ export interface ToastItem {
   title: string;
   description?: string;
   action?: ToastAction;
+  /** Custom auto-dismiss duration in ms (default 4500). */
+  durationMs?: number;
+  /** Disable auto-dismiss until user dismisses or programmatic `dismissToast()` is called. */
+  persist?: boolean;
 }
 
 interface ToastContextValue {
@@ -67,11 +71,11 @@ function ToastCard({
   const [paused, setPaused] = useState(false);
   const [dragX, setDragX] = useState(0);
   const dragStartRef = useRef<number | null>(null);
-  const remainingRef = useRef(TOAST_DURATION_MS);
+  const remainingRef = useRef(toast.durationMs ?? TOAST_DURATION_MS);
   const startedAtRef = useRef<number>(Date.now());
 
   useEffect(() => {
-    if (paused) return;
+    if (paused || toast.persist) return;
     startedAtRef.current = Date.now();
     const timer = window.setTimeout(() => {
       onDismiss(toast.id);
@@ -83,7 +87,7 @@ function ToastCard({
         remainingRef.current - (Date.now() - startedAtRef.current)
       );
     };
-  }, [onDismiss, paused, toast.id]);
+  }, [onDismiss, paused, toast.id, toast.persist]);
 
   const handlePointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest('button')) return;
@@ -119,6 +123,8 @@ function ToastCard({
   return (
     <div
       className="ui-toast"
+      role={toast.tone === 'error' ? 'alert' : 'status'}
+      aria-live={toast.tone === 'error' ? 'assertive' : 'polite'}
       style={
         dragX !== 0
           ? {
@@ -130,6 +136,12 @@ function ToastCard({
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => {
         if (dragStartRef.current === null) setPaused(false);
+      }}
+      onFocus={() => setPaused(true)}
+      onBlur={(e) => {
+        if (dragStartRef.current === null && !e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setPaused(false);
+        }
       }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -173,14 +185,16 @@ function ToastCard({
       >
         <X size={14} />
       </button>
-      <div
-        aria-hidden="true"
-        className="ui-toast__progress"
-        style={{
-          backgroundColor: `var(--${toast.tone === 'error' ? 'danger' : toast.tone})`,
-          animationPlayState: paused ? 'paused' : 'running',
-        }}
-      />
+      {!toast.persist && (
+        <div
+          aria-hidden="true"
+          className="ui-toast__progress"
+          style={{
+            backgroundColor: `var(--${toast.tone === 'error' ? 'danger' : toast.tone})`,
+            animationPlayState: paused ? 'paused' : 'running',
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -217,7 +231,7 @@ export function ToastProvider({ children, position = 'bottom-end' }: ToastProvid
         error: string | ((err: unknown) => string);
       }
     ) => {
-      const loadingId = pushToast({ tone: 'info', title: messages.loading });
+      const loadingId = pushToast({ tone: 'info', title: messages.loading, persist: true });
       try {
         const result = await promise;
         dismissToast(loadingId);

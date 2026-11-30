@@ -1,12 +1,9 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { ClipboardCheck, Copy, Search } from 'lucide-react';
+import { Suspense, lazy, useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { Copy, Search } from 'lucide-react';
 import {
   Button,
-  Checkbox,
   CommandPalette,
   ConfirmProvider,
-  DataTable,
-  Dialog,
   Field,
   Fieldset,
   FormErrorSummary,
@@ -14,6 +11,7 @@ import {
   MosaicRenderer,
   SegmentedControl,
   Select,
+  Skeleton,
   Switch,
   TextField,
   ToastProvider,
@@ -21,44 +19,31 @@ import {
   useHotkeys,
   useToast,
   type CommandEntry,
-  type TableColumn,
 } from './components/ui';
 import { COMPONENT_CATALOG } from './workbench/catalog';
 import { GalleryView } from './workbench/GalleryView';
 import { COMPONENT_GUIDES } from './workbench/guides';
 import { UI_COPY, type Locale } from './workbench/i18n';
-import { RecipesView } from './workbench/RecipesView';
-import { TaxonomyView } from './workbench/TaxonomyView';
-import { ThemeTokenStudio } from './workbench/ThemeStudio';
-import type {
-  ComponentEvaluation,
-  ComponentGroup,
-  EvaluationStore,
-  Verdict,
-} from './workbench/types';
+import type { ComponentGroup } from './workbench/types';
 
-const STORAGE_KEY = 'mosaic-ui-evaluations-v3';
+const RecipesView = lazy(() =>
+  import('./workbench/RecipesView').then((m) => ({ default: m.RecipesView })),
+);
+const TaxonomyView = lazy(() =>
+  import('./workbench/TaxonomyView').then((m) => ({ default: m.TaxonomyView })),
+);
+const ThemeTokenStudio = lazy(() =>
+  import('./workbench/ThemeStudio').then((m) => ({ default: m.ThemeTokenStudio })),
+);
+const ProtocolSandboxView = lazy(() =>
+  import('./workbench/ProtocolSandboxView').then((m) => ({ default: m.ProtocolSandboxView })),
+);
+
 const LOCALE_KEY = 'mosaic-ui-locale-v1';
 const GROUPS: readonly ComponentGroup[] = ['Actions', 'Inputs', 'Overlays', 'Feedback', 'Data'];
 
-type WorkspaceTab = 'components' | 'interfaces' | 'taxonomy' | 'studio';
+type WorkspaceTab = 'components' | 'interfaces' | 'taxonomy' | 'studio' | 'protocol';
 type SurfaceTheme = 'light' | 'dark';
-
-const DEFAULT_EVAL: ComponentEvaluation = {
-  verdict: 'pending',
-  checkedCriteria: [],
-  notes: '',
-};
-
-function loadEvaluations(): EvaluationStore {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return {};
-    return JSON.parse(raw) as EvaluationStore;
-  } catch {
-    return {};
-  }
-}
 
 function loadLocale(): Locale {
   try {
@@ -147,20 +132,10 @@ function WorkbenchShell() {
   const [customHex, setCustomHex] = useState('#1d4ed8');
   const [radiusPx, setRadiusPx] = useState(8);
   const [stageMode, setStageMode] = useState<'preview' | 'code'>('preview');
-  const [summaryOpen, setSummaryOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
-  const [evaluations, setEvaluations] = useState<EvaluationStore>(() => loadEvaluations());
   const { pushToast } = useToast();
 
   const t = UI_COPY[locale];
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(evaluations));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [evaluations]);
 
   useEffect(() => {
     try {
@@ -198,29 +173,6 @@ function WorkbenchShell() {
     [customHex, radiusPx, surface]
   );
 
-  const currentEval: ComponentEvaluation = evaluations[activeSpec.id] ?? DEFAULT_EVAL;
-
-  const updateEval = (patch: Partial<ComponentEvaluation>) => {
-    setEvaluations((prev) => ({
-      ...prev,
-      [activeSpec.id]: {
-        ...(prev[activeSpec.id] ?? DEFAULT_EVAL),
-        ...patch,
-      },
-    }));
-  };
-
-  const toggleCriterion = (criterion: string, checked: boolean) => {
-    const next = checked
-      ? [...new Set([...currentEval.checkedCriteria, criterion])]
-      : currentEval.checkedCriteria.filter((item) => item !== criterion);
-    updateEval({ checkedCriteria: next });
-  };
-
-  const reviewedCount = COMPONENT_CATALOG.filter(
-    (c) => (evaluations[c.id]?.verdict ?? 'pending') !== 'pending'
-  ).length;
-
   const copyCode = async (code: string) => {
     try {
       await navigator.clipboard.writeText(code);
@@ -234,46 +186,6 @@ function WorkbenchShell() {
         tone: 'warning',
         title: locale === 'vi' ? 'Không thể truy cập clipboard' : 'Clipboard unavailable',
         description: code.slice(0, 60),
-      });
-    }
-  };
-
-  const exportMarkdownReport = async () => {
-    const lines = [
-      '# Mosaic UI Component Evaluation Report',
-      '',
-      `Reviewed: ${reviewedCount} / ${COMPONENT_CATALOG.length}`,
-      '',
-      ...COMPONENT_CATALOG.map((spec) => {
-        const ev = evaluations[spec.id] ?? DEFAULT_EVAL;
-        const checked = ev.checkedCriteria.length;
-        const verdictLabel =
-          ev.verdict === 'approved'
-            ? 'Approved'
-            : ev.verdict === 'changes'
-            ? 'Needs changes'
-            : 'Pending';
-        return [
-          `## ${spec.name} (${verdictLabel})`,
-          `- Checks passed: ${checked}/${spec.criteria.length}`,
-          ev.notes ? `- Notes: ${ev.notes}` : '- Notes: None',
-          '',
-        ].join('\n');
-      }),
-    ];
-
-    try {
-      await navigator.clipboard.writeText(lines.join('\n'));
-      pushToast({
-        tone: 'success',
-        title: locale === 'vi' ? 'Đã sao chép báo cáo' : 'Evaluation report copied',
-        description: 'Markdown summary copied to clipboard.',
-      });
-    } catch {
-      pushToast({
-        tone: 'warning',
-        title: locale === 'vi' ? 'Không thể sao chép' : 'Could not access clipboard',
-        description: 'Review verdicts are saved in browser storage.',
       });
     }
   };
@@ -305,6 +217,12 @@ function WorkbenchShell() {
         onSelect: () => setWorkspaceTab('studio'),
       },
       {
+        id: 'mode-protocol',
+        label: t.navProtocol,
+        group: 'Workspace',
+        onSelect: () => setWorkspaceTab('protocol'),
+      },
+      {
         id: 'nav-all-gallery',
         label: locale === 'vi' ? 'Tất cả component (Tổng quan)' : 'All components (Overview)',
         group: 'Workspace',
@@ -326,72 +244,6 @@ function WorkbenchShell() {
     [t]
   );
 
-  interface SummaryRow {
-    id: string;
-    name: string;
-    group: string;
-    checks: string;
-    verdict: Verdict;
-  }
-
-  const summaryRows: SummaryRow[] = COMPONENT_CATALOG.map((spec) => {
-    const ev = evaluations[spec.id] ?? DEFAULT_EVAL;
-    return {
-      id: spec.id,
-      name: spec.name,
-      group: t.groups[spec.group],
-      checks: `${ev.checkedCriteria.length}/${spec.criteria.length}`,
-      verdict: ev.verdict,
-    };
-  });
-
-  const summaryColumns: TableColumn<SummaryRow>[] = [
-    {
-      key: 'name',
-      header: 'Component',
-      render: (r) => (
-        <button
-          type="button"
-          onClick={() => {
-            setWorkspaceTab('components');
-            setActiveId(r.id);
-            setSummaryOpen(false);
-          }}
-          style={{
-            border: 'none',
-            background: 'transparent',
-            padding: 0,
-            color: 'var(--accent-text)',
-            fontWeight: 600,
-            cursor: 'pointer',
-          }}
-        >
-          {r.name}
-        </button>
-      ),
-    },
-    { key: 'group', header: locale === 'vi' ? 'Nhóm' : 'Group', render: (r) => r.group },
-    { key: 'checks', header: locale === 'vi' ? 'Tiêu chí' : 'Checks', numeric: true, render: (r) => r.checks },
-    {
-      key: 'verdict',
-      header: locale === 'vi' ? 'Trạng thái' : 'Status',
-      render: (r) => {
-        const tone =
-          r.verdict === 'approved' ? 'success' : r.verdict === 'changes' ? 'warning' : 'error';
-        const label =
-          r.verdict === 'approved'
-            ? t.verdictApproved
-            : r.verdict === 'changes'
-            ? t.verdictChanges
-            : t.verdictPending;
-        if (r.verdict === 'pending') {
-          return <span style={{ color: 'var(--text-muted)' }}>{label}</span>;
-        }
-        return <span className={`ui-status-cell ui-status-cell--${tone}`}>{label}</span>;
-      },
-    },
-  ];
-
   return (
     <MosaicI18nProvider locale={locale}>
       <div className="wb-shell">
@@ -408,7 +260,7 @@ function WorkbenchShell() {
           >
             <span className="wb-brand__name">Mosaic UI</span>
             <span className="wb-brand__meta tabular-nums">
-              {t.brandMetaReviewed(reviewedCount, COMPONENT_CATALOG.length)}
+              {t.brandMetaCatalog(COMPONENT_CATALOG.length)}
             </span>
           </a>
 
@@ -423,6 +275,7 @@ function WorkbenchShell() {
                 { value: 'interfaces', label: t.navInterfaces },
                 { value: 'taxonomy', label: t.navTaxonomy },
                 { value: 'studio', label: t.navTokens },
+                { value: 'protocol', label: t.navProtocol },
               ]}
             />
 
@@ -447,16 +300,6 @@ function WorkbenchShell() {
               <span className="wb-cmd-trigger__label">{t.jumpLabel}</span>
               <span className="wb-kbd">Ctrl K</span>
             </button>
-
-            <Button
-              variant="secondary"
-              size="sm"
-              leftIcon={<ClipboardCheck size={15} />}
-              onClick={() => setSummaryOpen(true)}
-            >
-              <span className="wb-summary-btn__full">{t.reviewSummary}</span>
-              <span className="wb-summary-btn__short">{t.reviewShort}</span>
-            </Button>
           </div>
         </div>
       </header>
@@ -486,18 +329,22 @@ function WorkbenchShell() {
               border: '1px solid var(--border-hairline)',
             }}
           >
-            <RecipesView />
+            <Suspense fallback={<Skeleton height={180} />}>
+              <RecipesView />
+            </Suspense>
           </div>
         </div>
       ) : workspaceTab === 'taxonomy' ? (
         <div style={{ maxWidth: 1240, width: '100%', margin: '0 auto', padding: '28px 24px 56px' }}>
-          <TaxonomyView
-            locale={locale}
-            onSelectComponent={(id) => {
-              setActiveId(id);
-              setWorkspaceTab('components');
-            }}
-          />
+          <Suspense fallback={<Skeleton height={180} />}>
+            <TaxonomyView
+              locale={locale}
+              onSelectComponent={(id) => {
+                setActiveId(id);
+                setWorkspaceTab('components');
+              }}
+            />
+          </Suspense>
         </div>
       ) : workspaceTab === 'studio' ? (
         <div style={{ maxWidth: 1120, width: '100%', margin: '0 auto', padding: '28px 24px 56px' }}>
@@ -511,14 +358,27 @@ function WorkbenchShell() {
               </p>
             </div>
           </div>
-          <ThemeTokenStudio
-            surface={surface}
-            onSurfaceChange={setSurface}
-            radiusPx={radiusPx}
-            onRadiusPxChange={setRadiusPx}
-            customHex={customHex}
-            onCustomHexChange={setCustomHex}
-          />
+          <Suspense fallback={<Skeleton height={180} />}>
+            <ThemeTokenStudio
+              surface={surface}
+              onSurfaceChange={setSurface}
+              radiusPx={radiusPx}
+              onRadiusPxChange={setRadiusPx}
+              customHex={customHex}
+              onCustomHexChange={setCustomHex}
+            />
+          </Suspense>
+        </div>
+      ) : workspaceTab === 'protocol' ? (
+        <div style={{ maxWidth: 1240, width: '100%', margin: '0 auto', padding: '28px 24px 56px' }}>
+          <Suspense fallback={<Skeleton height={240} />}>
+            <ProtocolSandboxView
+              locale={locale}
+              surface={surface}
+              onSurfaceChange={setSurface}
+              customStyle={customTokenStyle}
+            />
+          </Suspense>
         </div>
       ) : (
         <div className="wb-layout">
@@ -540,7 +400,6 @@ function WorkbenchShell() {
                   <div className="wb-nav-group__title">{t.groups[group]}</div>
                   {items.map((item) => {
                     const active = item.id === activeId;
-                    const verdict = evaluations[item.id]?.verdict ?? 'pending';
                     return (
                       <button
                         key={item.id}
@@ -550,16 +409,6 @@ function WorkbenchShell() {
                         onClick={() => setActiveId(item.id)}
                       >
                         <span>{item.name}</span>
-                        <span
-                          aria-hidden="true"
-                          className={`wb-nav-dot ${
-                            verdict === 'approved'
-                              ? 'wb-nav-dot--approved'
-                              : verdict === 'changes'
-                              ? 'wb-nav-dot--changes'
-                              : ''
-                          }`.trim()}
-                        />
                       </button>
                     );
                   })}
@@ -654,54 +503,6 @@ function WorkbenchShell() {
                   </section>
                 )}
 
-                <section className="wb-section" aria-labelledby="eval-heading">
-                  <h2 id="eval-heading" className="wb-section__title">
-                    {t.evaluationTitle}
-                  </h2>
-                  <div className="wb-eval-grid">
-                    <div className="wb-checklist">
-                      {activeSpec.criteria.map((criterion) => (
-                        <Checkbox
-                          key={criterion}
-                          label={criterion}
-                          checked={currentEval.checkedCriteria.includes(criterion)}
-                          onChange={(checked) => toggleCriterion(criterion, checked)}
-                        />
-                      ))}
-                    </div>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                      <div className="wb-control-group">
-                        <span className="wb-control-label">{t.verdictLabel}</span>
-                        <SegmentedControl
-                          ariaLabel="Evaluation verdict"
-                          size="sm"
-                          fullWidth
-                          value={currentEval.verdict}
-                          onChange={(verdict) => updateEval({ verdict })}
-                          options={[
-                            { value: 'pending', label: t.verdictPending },
-                            { value: 'approved', label: t.verdictApproved },
-                            { value: 'changes', label: t.verdictChanges },
-                          ]}
-                        />
-                      </div>
-                      <div className="wb-control-group">
-                        <label htmlFor="eval-notes" className="wb-control-label">
-                          {t.notesLabel}
-                        </label>
-                        <textarea
-                          id="eval-notes"
-                          className="wb-notes-textarea"
-                          placeholder={t.notesPlaceholder}
-                          value={currentEval.notes}
-                          onChange={(e) => updateEval({ notes: e.target.value })}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </section>
-
                 <section className="wb-section" aria-labelledby="props-heading">
                   <h2 id="props-heading" className="wb-section__title">
                     {t.propsTitle}
@@ -748,28 +549,6 @@ function WorkbenchShell() {
         onClose={() => setCmdOpen(false)}
         commands={paletteCommands}
       />
-
-      <Dialog
-        open={summaryOpen}
-        variant="drawer"
-        title={t.summaryDrawerTitle}
-        onClose={() => setSummaryOpen(false)}
-        footer={
-          <Button variant="primary" onClick={exportMarkdownReport}>
-            {t.copyReport}
-          </Button>
-        }
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <p style={{ margin: 0 }}>{t.summaryDrawerIntro}</p>
-          <DataTable
-            rows={summaryRows}
-            columns={summaryColumns}
-            getRowKey={(r) => r.id}
-            compact
-          />
-        </div>
-      </Dialog>
       </div>
     </MosaicI18nProvider>
   );
@@ -790,7 +569,9 @@ function CaptureStage({ captureId }: { captureId: string }) {
         }}
       >
         <div style={{ maxWidth: 960, margin: '0 auto' }}>
-          <RecipesView initialRecipe={recipeId} captureOnly />
+          <Suspense fallback={<Skeleton height={180} />}>
+            <RecipesView initialRecipe={recipeId} captureOnly />
+          </Suspense>
         </div>
       </div>
     );

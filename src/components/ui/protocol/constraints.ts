@@ -90,6 +90,9 @@ export const PROTOCOL_PROP_CONSTRAINTS: Record<
   Timeline: {
     entries: { type: 'array', itemType: 'object' },
   },
+  BarList: {
+    items: { type: 'array', itemType: 'object' },
+  },
   DataTable: {
     rowKey: { type: 'string' },
     columns: { type: 'array', itemType: 'object' },

@@ -14,9 +14,17 @@ export interface TimelineEntry {
   icon?: ReactNode;
 }
 
-export function Timeline({ entries }: { entries: readonly TimelineEntry[] }) {
+export function Timeline({
+  entries,
+  className = '',
+  style,
+}: {
+  entries: readonly TimelineEntry[];
+  className?: string;
+  style?: import('react').CSSProperties;
+}) {
   return (
-    <ol className="ui-timeline">
+    <ol className={`ui-timeline ${className}`.trim()} style={style}>
       {entries.map((entry) => (
         <li key={entry.id} className="ui-timeline__item">
           <span
@@ -43,14 +51,18 @@ export function Timeline({ entries }: { entries: readonly TimelineEntry[] }) {
 export function CodeBlock({
   code,
   filename,
+  className = '',
+  style,
 }: {
   code: string;
   filename?: string;
+  className?: string;
+  style?: import('react').CSSProperties;
 }) {
   const { copy, copied } = useClipboard();
 
   return (
-    <div className="ui-codeblock">
+    <div className={`ui-codeblock ${className}`.trim()} style={style}>
       <div className="ui-codeblock__bar">
         <span className="ui-codeblock__title">{filename ?? 'TSX'}</span>
         <Button
@@ -74,9 +86,17 @@ export interface DescriptionItem {
   value: ReactNode;
 }
 
-export function DescriptionList({ items }: { items: readonly DescriptionItem[] }) {
+export function DescriptionList({
+  items,
+  className = '',
+  style,
+}: {
+  items: readonly DescriptionItem[];
+  className?: string;
+  style?: import('react').CSSProperties;
+}) {
   return (
-    <dl className="ui-desc-list">
+    <dl className={`ui-desc-list ${className}`.trim()} style={style}>
       {items.map((item) => (
         <div key={item.label} className="ui-desc-list__row">
           <dt className="ui-desc-list__term">{item.label}</dt>
@@ -94,11 +114,19 @@ export interface BarListItem {
   formattedValue?: string;
 }
 
-export function BarList({ items }: { items: readonly BarListItem[] }) {
+export function BarList({
+  items,
+  className = '',
+  style,
+}: {
+  items: readonly BarListItem[];
+  className?: string;
+  style?: import('react').CSSProperties;
+}) {
   const max = Math.max(1, ...items.map((i) => i.value));
 
   return (
-    <div className="ui-barlist">
+    <div className={`ui-barlist ${className}`.trim()} style={style}>
       {items.map((item) => (
         <div key={item.id} className="ui-barlist__row">
           <div className="ui-barlist__track">

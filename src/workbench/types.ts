@@ -2,8 +2,6 @@ import type { ReactNode } from 'react';
 
 export type ComponentGroup = 'Actions' | 'Inputs' | 'Overlays' | 'Feedback' | 'Data';
 
-export type Verdict = 'pending' | 'approved' | 'changes';
-
 export interface PropDoc {
   prop: string;
   type: string;
@@ -29,7 +27,7 @@ export interface ComponentSpec {
   name: string;
   group: ComponentGroup;
   summary: string;
-  criteria: readonly string[];
+  criteria?: readonly string[];
   propsDoc: readonly PropDoc[];
   renderPlayground: () => {
     stage: ReactNode;
@@ -37,11 +35,3 @@ export interface ComponentSpec {
     code: string;
   };
 }
-
-export interface ComponentEvaluation {
-  verdict: Verdict;
-  checkedCriteria: string[];
-  notes: string;
-}
-
-export type EvaluationStore = Record<string, ComponentEvaluation>;

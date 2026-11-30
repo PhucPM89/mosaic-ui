@@ -96,8 +96,8 @@ export function GalleryView({
           </h1>
           <p className="wb-summary">
             {locale === 'vi'
-              ? `Xem trực tiếp ${COMPONENT_CATALOG.length} nhóm thành phần ngay khi mở dự án. Bấm "Chi tiết" để xem hướng dẫn sử dụng, props và kiểm thử riêng.`
-              : `Inspect all ${COMPONENT_CATALOG.length} component modules live on launch. Open any tile for usage rules, props, and evaluation controls.`}
+              ? `Xem trực tiếp ${COMPONENT_CATALOG.length} nhóm thành phần ngay khi mở dự án. Bấm "Chi tiết" để xem hướng dẫn sử dụng, props và thử nghiệm tương tác.`
+              : `Inspect all ${COMPONENT_CATALOG.length} component modules live on launch. Open any tile for usage rules, props, and interactive playground.`}
           </p>
         </div>
 

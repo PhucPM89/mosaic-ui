@@ -25,6 +25,8 @@ export interface TabsProps<T extends string> {
   items: readonly TabItem<T>[];
   activeId: T;
   onChange: (id: T) => void;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 interface TabsCompoundContextValue {
@@ -211,6 +213,8 @@ function TabsBase<T extends string>({
   items = [],
   activeId,
   onChange,
+  className = '',
+  style,
 }: TabsProps<T>) {
   const baseId = useId();
   const listRef = useRef<HTMLDivElement>(null);
@@ -272,7 +276,7 @@ function TabsBase<T extends string>({
   };
 
   return (
-    <div>
+    <div className={className || undefined} style={style}>
       <div
         ref={listRef}
         role="tablist"

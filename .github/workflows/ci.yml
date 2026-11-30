@@ -16,6 +16,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Verify machine-readable agent docs stay in sync
+        run: npm run generate:agent-docs && git diff --exit-code mosaic.registry.json mosaic.protocol.schema.json llms.txt
       - run: npm run typecheck
       - run: npm run build:lib
       - run: npm test
@@ -39,7 +41,9 @@ jobs:
       - run: npm ci
       - name: Install Chromium for Playwright
         run: npx playwright-core install chromium --with-deps
+      - run: npm run build:lib
       - run: npm run verify:browser
+      - run: npm run verify:iframe
       - run: node scripts/verify-visual.mjs --require-baseline
       - name: Upload Linux visual baselines artifact
         if: always()
@@ -63,6 +67,6 @@ jobs:
       - run: npm ci
       - name: Install React ${{ matrix.react }}
         if: matrix.react != '19.1.0'
-        run: npm install --no-save react@${{ matrix.react }} react-dom@${{ matrix.react }}
+        run: npm install --no-save --legacy-peer-deps react@${{ matrix.react }} react-dom@${{ matrix.react }}
       - run: npm run build:lib
       - run: npm test

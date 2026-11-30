@@ -22,7 +22,7 @@ function WorkspaceShell() {
     {
       role: 'assistant' as const,
       reasoning: 'Verified token contrast ratios via validate_theme_contrast (all >= 4.5:1).',
-      content: '## Deployment Plan Ready\n- **Bundle**: `3.19 KB` gzip for `@mosaic/ui/inputs` Form\n- **WCAG AA**: 66/66 surfaces passed',
+      content: '## Deployment Plan Ready\n- **Bundle**: `3.46 KB` gzip for `@mosaic/ui/inputs` Form\n- **WCAG AA**: 70/70 browser surfaces passed',
     },
   ]);
 
@@ -62,9 +62,9 @@ function WorkspaceShell() {
           </div>
 
           <Grid minItemWidth={200} gap={12}>
-            <StatCard label="Form Subpath" value="3.19 KB" delta="gzip" trend="up" sparkline={[14, 12, 9, 5, 3.2]} />
-            <StatCard label="WCAG Surfaces" value="66 / 66" delta="0 violations" trend="up" />
-            <StatCard label="AST Primitives" value="103" delta="MCP v4+" trend="neutral" />
+            <StatCard label="Form Subpath" value="3.46 KB" delta="gzip" trend="up" sparkline={[14, 12, 9, 5, 3.5]} />
+            <StatCard label="WCAG Surfaces" value="70 / 70" delta="0 violations" trend="up" />
+            <StatCard label="AST Primitives" value="135" delta="35 protocol" trend="neutral" />
           </Grid>
 
           <Stack gap={12}>
@@ -98,7 +98,7 @@ function WorkspaceShell() {
             dir={dir}
             initialNode={{
               type: 'Stack',
-              state: { acknowledged: false, badge: 'v8.0 Reactive' },
+              state: { acknowledged: false, badge: 'v9.0 Reactive' },
               props: { gap: 10 },
               children: [
                 {

@@ -15,6 +15,7 @@ import { useIsomorphicLayoutEffect } from './core/hooks';
 import { useFormReset } from './core/useFormReset';
 import { mergeRefs } from './core/mergeRefs';
 import { useFieldContext } from './core/fieldContext';
+import { useMosaicLocale } from './core/i18n';
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'prefix' | 'value' | 'defaultValue'> {
   label?: string;
@@ -48,11 +49,14 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
     type = 'text',
     id,
     onKeyDown,
+    className = '',
+    style,
     ...props
   },
   ref
 ) {
   const fieldCtx = useFieldContext();
+  const { messages } = useMosaicLocale();
   const generatedId = useId();
   const inputId = id ?? fieldCtx?.controlId ?? generatedId;
   const hintId = `${inputId}-hint`;
@@ -88,7 +92,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
   };
 
   return (
-    <div className="ui-field">
+    <div className={`ui-field ${className}`.trim()} style={style}>
       {(label || typeof maxLength === 'number') && (
         <div className="ui-field__header">
           {label ? (
@@ -132,17 +136,21 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(function T
         {clearable && hasValue && !effectiveDisabled && (
           <button
             type="button"
-            aria-label={`Clear ${label ?? 'field'}`}
+            aria-label={messages.clearLabel(label ?? 'field')}
             className="ui-field__clear"
             onClick={handleClear}
           >
             <X size={14} />
           </button>
         )}
-        {isPassword && !disabled && (
+        {isPassword && !effectiveDisabled && (
           <button
             type="button"
-            aria-label={revealed ? `Hide ${label}` : `Show ${label}`}
+            aria-label={
+              revealed
+                ? messages.hideLabel(label ?? 'password')
+                : messages.showLabel(label ?? 'password')
+            }
             className="ui-field__clear"
             onClick={() => setRevealed((r) => !r)}
           >
@@ -182,6 +190,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
     autoResize = true,
     rows = 3,
     id,
+    className = '',
+    style,
     ...props
   },
   ref
@@ -214,7 +224,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
   }, [autoResize, currentValue]);
 
   return (
-    <div className="ui-field">
+    <div className={`ui-field ${className}`.trim()} style={style}>
       {(label || typeof maxLength === 'number') && (
         <div className="ui-field__header">
           {label ? (
@@ -281,6 +291,8 @@ export interface NumberFieldProps {
   helperText?: string;
   error?: string;
   id?: string;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(function NumberField(
@@ -298,6 +310,8 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
     helperText,
     error,
     id,
+    className = '',
+    style,
   },
   ref
 ) {
@@ -343,7 +357,7 @@ export const NumberField = forwardRef<HTMLInputElement, NumberFieldProps>(functi
   };
 
   return (
-    <div className="ui-field">
+    <div className={`ui-field ${className}`.trim()} style={style}>
       {label && (
         <label htmlFor={inputId} className="ui-field__label">
           {label}

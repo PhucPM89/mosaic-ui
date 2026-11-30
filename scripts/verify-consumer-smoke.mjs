@@ -152,6 +152,15 @@ export function App() {
       throw new Error(`Packed tarball missing required file: ${rel}`);
     }
   }
+  if (existsSync(join(installedPkg, 'src/components/ui/__tests__'))) {
+    throw new Error('Packed tarball leaked src/components/ui/__tests__ test directory.');
+  }
+  const leakedUiEntries = readdirSync(join(installedPkg, 'src/components/ui')).filter((f) =>
+    /\.(test|preview)\.(ts|tsx)$/.test(f),
+  );
+  if (leakedUiEntries.length > 0) {
+    throw new Error(`Packed tarball leaked test/preview files: ${leakedUiEntries.join(', ')}`);
+  }
 
   writeFileSync(
     join(npmProj, 'tsconfig.json'),
@@ -447,6 +456,8 @@ createRoot(document.getElementById('root')!).render(<ConsumerApp />);
         '@mosaic/ui/primitives',
         '@mosaic/ui/protocol',
         '@mosaic/ui/protocol/core',
+        '@mosaic/ui/protocol/engine',
+        '@mosaic/ui/protocol/host',
       ];
       for (const spec of entries) {
         const mod = await import(spec);
@@ -457,7 +468,7 @@ createRoot(document.getElementById('root')!).render(<ConsumerApp />);
     ],
     { cwd: npmProj, stdio: 'pipe' },
   );
-  console.log('Pure Node/SSR evaluation across all 14 packed ESM subpaths (RSC-safe module load) PASSED.');
+  console.log('Pure Node/SSR evaluation across all 16 packed ESM subpaths (RSC-safe module load) PASSED.');
 
   // 8. Verify MCP server runs cleanly in isolated consumer without hoisted typescript (reports degraded: true explicitly)
   const mcpStdout = execFileSync(

@@ -16,6 +16,8 @@ export interface FilterBuilderProps {
   fields: readonly string[];
   rules: readonly FilterRule[];
   onChange: (rules: FilterRule[]) => void;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 const OP_LABELS: Record<FilterRule['operator'], string> = {
@@ -24,7 +26,7 @@ const OP_LABELS: Record<FilterRule['operator'], string> = {
   gt: '>',
 };
 
-export function FilterBuilder({ fields = [], rules = [], onChange }: FilterBuilderProps) {
+export function FilterBuilder({ fields = [], rules = [], onChange, className = '', style }: FilterBuilderProps) {
   const { messages } = useMosaicLocale();
   const [field, setField] = useState(fields[0] ?? 'status');
   const [operator, setOperator] = useState<FilterRule['operator']>('is');
@@ -41,7 +43,7 @@ export function FilterBuilder({ fields = [], rules = [], onChange }: FilterBuild
   };
 
   return (
-    <div className="ui-filter-builder">
+    <div className={`ui-filter-builder ${className}`.trim()} style={style}>
       <div className="ui-filter-builder__row">
         <select
           aria-label={messages.filterField}
@@ -116,19 +118,23 @@ export function DiffViewer({
   viewMode = 'unified',
   onAcceptHunk,
   onRejectHunk,
+  className = '',
+  style,
 }: {
   filename: string;
   lines: readonly DiffLine[];
   viewMode?: 'unified' | 'split';
   onAcceptHunk?: () => void;
   onRejectHunk?: () => void;
+  className?: string;
+  style?: import('react').CSSProperties;
 }) {
   const { messages } = useMosaicLocale();
   const leftLines = lines.filter((l) => l.type !== 'add');
   const rightLines = lines.filter((l) => l.type !== 'remove');
 
   return (
-    <div className="ui-diff">
+    <div className={`ui-diff ${className}`.trim()} style={style}>
       <div className="ui-diff__header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <span>{filename}</span>
         {(onAcceptHunk || onRejectHunk) && (
@@ -196,6 +202,8 @@ export interface PromptComposerProps {
   streaming?: boolean;
   disabled?: boolean;
   placeholder?: string;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 export function PromptComposer({
@@ -206,6 +214,8 @@ export function PromptComposer({
   streaming = false,
   disabled = false,
   placeholder = 'Ask or instruct (Enter to send, Shift+Enter for newline)...',
+  className = '',
+  style,
 }: PromptComposerProps) {
   const { messages } = useMosaicLocale();
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -219,7 +229,7 @@ export function PromptComposer({
   };
 
   return (
-    <div className="ui-composer">
+    <div className={`ui-composer ${className}`.trim()} style={style}>
       <textarea
         rows={2}
         value={value}

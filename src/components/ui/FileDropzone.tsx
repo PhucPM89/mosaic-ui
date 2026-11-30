@@ -1,5 +1,5 @@
 'use client';
-import { useId, useRef, useState, type DragEvent } from 'react';
+import { useId, useRef, useState, type CSSProperties, type DragEvent } from 'react';
 import { FileText, Upload, X } from 'lucide-react';
 import { useMosaicLocale } from './core/i18n';
 
@@ -19,6 +19,8 @@ export interface FileDropzoneProps {
   files: readonly UploadedFileItem[];
   onFilesAdded: (files: File[]) => void;
   onRemoveFile: (id: string) => void;
+  className?: string;
+  style?: CSSProperties;
 }
 
 function formatBytes(bytes: number): string {
@@ -54,6 +56,8 @@ export function FileDropzone({
   files = [],
   onFilesAdded,
   onRemoveFile,
+  className = '',
+  style,
 }: FileDropzoneProps) {
   const { messages } = useMosaicLocale();
   const [dragging, setDragging] = useState(false);
@@ -101,7 +105,7 @@ export function FileDropzone({
   };
 
   return (
-    <div className="ui-field">
+    <div className={`ui-field ${className}`.trim()} style={style}>
       <label htmlFor={inputId} className="ui-field__label">
         {label}
       </label>

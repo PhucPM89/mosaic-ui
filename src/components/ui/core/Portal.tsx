@@ -54,13 +54,23 @@ export function Portal({ children }: PortalProps) {
         '--accent-text',
         '--text-on-accent',
         '--focus-ring',
+        '--bg-page',
         '--bg-surface',
+        '--bg-subtle',
+        '--bg-hover',
         '--text-primary',
         '--text-muted',
         '--border-hairline',
+        '--border-strong',
         '--radius-sm',
         '--radius-md',
         '--radius-lg',
+        '--font-sans',
+        '--font-mono',
+        '--success',
+        '--warning',
+        '--danger',
+        '--info',
       ] as const;
       const resolvedVars = new Map<string, string>();
       let walkEl: HTMLElement | null = anchor.parentElement;

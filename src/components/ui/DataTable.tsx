@@ -66,6 +66,8 @@ export interface DataTableProps<T> {
   resizableColumns?: boolean;
   /** Pin the first column to the inline-start edge during horizontal scroll. */
   stickyFirstColumn?: boolean;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 export function sanitizeCsvCell(raw: unknown): string {
@@ -156,6 +158,8 @@ export function DataTable<T>({
   viewportHeight = 420,
   resizableColumns = false,
   stickyFirstColumn = false,
+  className,
+  style,
 }: DataTableProps<T>) {
   const { messages } = useMosaicLocale();
   const emptyText = emptyTextProp ?? messages.emptyTable;
@@ -353,7 +357,7 @@ export function DataTable<T>({
   const totalSelectedCount = selectedKeys?.size ?? 0;
 
   return (
-    <div>
+    <div className={className} style={style}>
       {showToolbar && (
         <div className="ui-table-toolbar">
           {searchable ? (

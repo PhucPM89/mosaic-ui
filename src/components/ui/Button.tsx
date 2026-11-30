@@ -138,12 +138,16 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
 export function ButtonGroup({
   children,
   ariaLabel,
+  className = '',
+  style,
 }: {
   children: ReactNode;
   ariaLabel?: string;
+  className?: string;
+  style?: import('react').CSSProperties;
 }) {
   return (
-    <div role="group" aria-label={ariaLabel} className="ui-btn-group">
+    <div role="group" aria-label={ariaLabel} className={`ui-btn-group ${className}`.trim()} style={style}>
       {children}
     </div>
   );
@@ -155,6 +159,8 @@ export interface CopyButtonProps {
   copiedLabel?: string;
   variant?: ButtonVariant;
   size?: ButtonSize;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 export function CopyButton({
@@ -163,6 +169,8 @@ export function CopyButton({
   copiedLabel,
   variant = 'secondary',
   size = 'sm',
+  className,
+  style,
 }: CopyButtonProps) {
   const { messages } = useMosaicLocale();
   const { copy, copied } = useClipboard();
@@ -171,6 +179,8 @@ export function CopyButton({
     <Button
       variant={variant}
       size={size}
+      className={className}
+      style={style}
       leftIcon={copied ? <Check size={14} /> : <Copy size={14} />}
       onClick={() => copy(value)}
     >

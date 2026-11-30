@@ -62,6 +62,15 @@ export function setProtocolStatePath(
   const updateAt = (cur: unknown, idx: number): unknown => {
     const key = segs[idx];
     if (POISON_SEGMENTS.has(key)) return cur;
+    if (Array.isArray(cur) && /^\d+$/.test(key)) {
+      const arrIdx = Number.parseInt(key, 10);
+      if (arrIdx >= 0 && arrIdx <= cur.length) {
+        const copy = cur.slice();
+        copy[arrIdx] =
+          idx === segs.length - 1 ? nextValue : updateAt(copy[arrIdx], idx + 1);
+        return copy;
+      }
+    }
     const base: Record<string, unknown> =
       cur && typeof cur === 'object' && !Array.isArray(cur)
         ? { ...(cur as Record<string, unknown>) }

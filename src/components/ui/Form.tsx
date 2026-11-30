@@ -22,6 +22,8 @@ export interface FieldProps {
   required?: boolean;
   disabled?: boolean;
   children: ReactNode;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 /**
@@ -37,6 +39,8 @@ export function Field({
   required = false,
   disabled = false,
   children,
+  className = '',
+  style,
 }: FieldProps) {
   const autoId = useId();
   const controlId = htmlFor ?? autoId;
@@ -81,7 +85,7 @@ export function Field({
 
   return (
     <FieldContext.Provider value={ctxValue}>
-      <div className="ui-field" data-invalid={error ? 'true' : undefined}>
+      <div className={`ui-field ${className}`.trim()} style={style} data-invalid={error ? 'true' : undefined}>
         <label htmlFor={controlId} className="ui-field__label">
           <span>{label}</span>
           {required && (

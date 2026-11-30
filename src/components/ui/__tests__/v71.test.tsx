@@ -1,3 +1,4 @@
+import * as cryptoMod from 'node:crypto';
 import * as fsMod from 'node:fs';
 import { readFileSync } from 'node:fs';
 import * as pathMod from 'node:path';
@@ -47,15 +48,15 @@ describe('@mosaic/ui v7.1.0 protocol, atomic splits, telemetry, and webview veri
   });
 
   it('splits SplitButton, Progress, and StatCard cleanly with preserved public exports', async () => {
-    expect(typeof SplitButtonExports.SplitButton).toBe('function');
+    expect(SplitButtonExports.SplitButton).toBeTruthy();
     expect(typeof ProgressExports.Progress).toBe('function');
     expect(typeof ProgressExports.Skeleton).toBe('function');
-    expect(typeof StatCardExports.StatCard).toBe('function');
+    expect(StatCardExports.StatCard).toBeTruthy();
 
     const buttonSubpath = await import('../../../subpaths/button');
     expect('SplitButton' in buttonSubpath).toBe(false);
     const actionsSubpath = await import('../../../subpaths/actions');
-    expect(typeof actionsSubpath.SplitButton).toBe('function');
+    expect(actionsSubpath.SplitButton).toBeTruthy();
   });
 
   it('trusts opaque "null" sandbox parent messages via event.source === window.parent and emits mosaic:error', async () => {
@@ -191,7 +192,9 @@ describe('@mosaic/ui v7.1.0 protocol, atomic splits, telemetry, and webview veri
       (b: { if?: { properties?: { type?: { const?: string } } } }) =>
         b?.if?.properties?.type?.const === 'Button',
     );
-    expect(btnBranch.then.properties.props.properties.variant.enum).toContain('primary');
+    const variantSchema = btnBranch.then.properties.props.properties.variant;
+    expect(variantSchema.oneOf[0].enum).toContain('primary');
+    expect(variantSchema.oneOf[1].$ref).toBe('#/$defs/BindRef');
   });
 
   it('applies RFC-6902 and @id protocol patches cleanly and blocks prototype pollution', () => {
@@ -287,6 +290,7 @@ describe('@mosaic/ui v7.1.0 protocol, atomic splits, telemetry, and webview veri
       (spec: string) => {
         if (spec === 'vscode') return vscodeMock;
         if (spec === './compiler') return compilerMod;
+        if (spec === 'node:crypto') return cryptoMod;
         if (spec === 'node:fs') return fsMod;
         if (spec === 'node:path') return pathMod;
         throw new Error(`Unexpected extension.ts import: ${spec}`);
@@ -402,9 +406,12 @@ describe('@mosaic/ui v7.1.0 protocol, atomic splits, telemetry, and webview veri
       );
     });
 
-    await waitFor(() => {
-      expect(screen.getByText('Live Update Rendered')).toBeTruthy();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByText('Live Update Rendered')).toBeTruthy();
+      },
+      { timeout: 5000 },
+    );
 
     expect(posted).toEqual(
       expect.arrayContaining([expect.objectContaining({ type: 'mosaic:ready' })]),

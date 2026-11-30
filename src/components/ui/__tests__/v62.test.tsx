@@ -129,7 +129,7 @@ describe('@mosaic/ui v6.2.0 Protocol & Host Suite', () => {
 
     expect(postMessageMock).toHaveBeenCalledWith({
       type: 'mosaic:ready',
-      protocolVersion: '6.2',
+      protocolVersion: '9.0',
     });
 
     fireEvent(

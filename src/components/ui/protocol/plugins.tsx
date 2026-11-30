@@ -12,7 +12,7 @@ import {
 import { Accordion } from '../Disclosure';
 import { DataTable, type TableColumn } from '../DataTable';
 import { Tabs } from '../Tabs';
-import { CodeBlock, Timeline, type TimelineEntry } from '../DataVisualization';
+import { BarList, CodeBlock, Timeline, type BarListItem, type TimelineEntry } from '../DataVisualization';
 import { Field, Fieldset, FormErrorSummary, type FormErrorItem } from '../Form';
 import { NumberField, TextField, Textarea } from '../TextField';
 import { Select, type SelectOption } from '../Select';
@@ -25,8 +25,9 @@ import {
   type ToolCallStatus,
 } from '../AgentUI';
 import type { ProtocolPlugin, ProtocolRenderCtx } from './core';
-import { getProtocolStatePath } from './expressions';
+import { evaluateProtocolCondition, getProtocolStatePath, isProtocolBindRef } from './expressions';
 import { useProtocolTreeState } from './stateContext';
+import { useMosaicLocale, type MosaicMessages } from '../core/i18n';
 import {
   isSafeRegexPattern,
   type MosaicActionEvent,
@@ -53,6 +54,7 @@ interface ProtocolFieldRule {
   name: string;
   label: string;
   fieldId: string;
+  bindPath?: string;
   kind: 'text' | 'number' | 'boolean';
   required?: boolean;
   minLength?: number;
@@ -126,13 +128,25 @@ function ProtocolTabs({
   );
 }
 
-function collectFormSpecs(root: MosaicUiNode): ProtocolFieldRule[] {
+function collectFormSpecs(
+  root: MosaicUiNode,
+  treeState: Record<string, unknown> = {},
+): ProtocolFieldRule[] {
   const rules: ProtocolFieldRule[] = [];
   const walk = (n: MosaicUiNode, inheritedLabel?: string, inheritedRequired?: boolean, keyPrefix = 'f') => {
+    if (n.visibleWhen && !evaluateProtocolCondition(n.visibleWhen, treeState)) {
+      return;
+    }
     const p = n.props ?? {};
     if (n.type === 'Field') {
-      const nextLabel = typeof p.label === 'string' ? p.label : inheritedLabel;
-      const nextReq = Boolean(p.required) || inheritedRequired;
+      const rawLabel = isProtocolBindRef(p.label)
+        ? getProtocolStatePath(treeState, p.label.$bind)
+        : p.label;
+      const rawReq = isProtocolBindRef(p.required)
+        ? getProtocolStatePath(treeState, p.required.$bind)
+        : p.required;
+      const nextLabel = typeof rawLabel === 'string' ? rawLabel : inheritedLabel;
+      const nextReq = Boolean(rawReq) || inheritedRequired;
       n.children?.forEach((c, i) => walk(c, nextLabel, nextReq, `${keyPrefix}-${i}`));
       return;
     }
@@ -148,10 +162,18 @@ function collectFormSpecs(root: MosaicUiNode): ProtocolFieldRule[] {
     if (isInput && name) {
       const isBool = n.type === 'Checkbox' || n.type === 'Switch';
       const isNum = n.type === 'NumberField';
+      const bindPath =
+        typeof n.bind === 'string'
+          ? n.bind.trim()
+          : typeof p.bind === 'string'
+            ? p.bind.trim()
+            : '';
+      const boundVal = bindPath ? getProtocolStatePath(treeState, bindPath) : undefined;
       rules.push({
         name,
         label: typeof p.label === 'string' ? p.label : (inheritedLabel ?? name),
         fieldId: typeof p.id === 'string' ? p.id : `mosaic-field-${name}`,
+        ...(bindPath ? { bindPath } : {}),
         kind: isBool ? 'boolean' : isNum ? 'number' : 'text',
         required: Boolean(p.required) || inheritedRequired,
         minLength: typeof p.minLength === 'number' ? p.minLength : undefined,
@@ -160,14 +182,16 @@ function collectFormSpecs(root: MosaicUiNode): ProtocolFieldRule[] {
         max: typeof p.max === 'number' ? p.max : undefined,
         pattern: typeof p.pattern === 'string' && isSafeRegexPattern(p.pattern) ? p.pattern : undefined,
         defaultValue: isBool
-          ? Boolean(p.checked ?? p.defaultChecked ?? false)
+          ? Boolean(boundVal ?? p.checked ?? p.defaultChecked ?? false)
           : isNum
-            ? (typeof p.value === 'number'
-                ? p.value
-                : typeof p.defaultValue === 'number'
-                  ? p.defaultValue
-                  : 0)
-            : String(p.value ?? p.defaultValue ?? ''),
+            ? (typeof boundVal === 'number'
+                ? boundVal
+                : typeof p.value === 'number'
+                  ? p.value
+                  : typeof p.defaultValue === 'number'
+                    ? p.defaultValue
+                    : 0)
+            : String(boundVal ?? p.value ?? p.defaultValue ?? ''),
       });
     }
     n.children?.forEach((c, i) => walk(c, undefined, undefined, `${keyPrefix}-${i}`));
@@ -179,6 +203,7 @@ function collectFormSpecs(root: MosaicUiNode): ProtocolFieldRule[] {
 function validateFormValues(
   specs: readonly ProtocolFieldRule[],
   values: Record<string, unknown>,
+  messages: MosaicMessages,
 ): { errors: Record<string, string>; summary: FormErrorItem[] } {
   const errors: Record<string, string> = {};
   const summary: FormErrorItem[] = [];
@@ -189,24 +214,24 @@ function validateFormValues(
 
     if (spec.required) {
       if (spec.kind === 'boolean' && !val) {
-        msg = `${spec.label} must be enabled.`;
+        msg = messages.validationMustEnable(spec.label);
       } else if (spec.kind === 'text' && String(val ?? '').trim().length === 0) {
-        msg = `${spec.label} is required.`;
+        msg = messages.validationRequired(spec.label);
       } else if (spec.kind === 'number' && (val === undefined || val === null || Number.isNaN(Number(val)))) {
-        msg = `${spec.label} is required.`;
+        msg = messages.validationRequired(spec.label);
       }
     }
 
     if (!msg && spec.kind === 'text') {
       const textVal = String(val ?? '');
       if (typeof spec.minLength === 'number' && textVal.length < spec.minLength) {
-        msg = `${spec.label} must be at least ${spec.minLength} characters.`;
+        msg = messages.validationMinLength(spec.label, spec.minLength);
       } else if (typeof spec.maxLength === 'number' && textVal.length > spec.maxLength) {
-        msg = `${spec.label} must be at most ${spec.maxLength} characters.`;
+        msg = messages.validationMaxLength(spec.label, spec.maxLength);
       } else if (spec.pattern && textVal.length > 0 && isSafeRegexPattern(spec.pattern)) {
         try {
           if (!new RegExp(spec.pattern).test(textVal)) {
-            msg = `${spec.label} format is invalid.`;
+            msg = messages.validationInvalidFormat(spec.label);
           }
         } catch {
           // Ignore malformed regex from untrusted JSON safely
@@ -216,9 +241,9 @@ function validateFormValues(
 
     if (!msg && spec.kind === 'number' && typeof val === 'number') {
       if (typeof spec.min === 'number' && val < spec.min) {
-        msg = `${spec.label} must be at least ${spec.min}.`;
+        msg = messages.validationMin(spec.label, spec.min);
       } else if (typeof spec.max === 'number' && val > spec.max) {
-        msg = `${spec.label} must be at most ${spec.max}.`;
+        msg = messages.validationMax(spec.label, spec.max);
       }
     }
 
@@ -239,7 +264,10 @@ function ProtocolForm({
   nodeKey: string;
   ctx: ProtocolRenderCtx;
 }) {
-  const specs = useMemo(() => collectFormSpecs(node), [node]);
+  const { messages } = useMosaicLocale();
+  const treeStateCtx = useProtocolTreeState();
+  const treeState = treeStateCtx?.state ?? {};
+  const specs = useMemo(() => collectFormSpecs(node, treeState), [node, treeState]);
   const initialValues = useMemo(() => {
     const out: Record<string, unknown> = {};
     for (const s of specs) out[s.name] = s.defaultValue;
@@ -263,6 +291,22 @@ function ProtocolForm({
       }
       return changed ? next : prev;
     });
+    const visibleNames = new Set(specs.map((s) => s.name));
+    setErrors((prev) => {
+      const keys = Object.keys(prev);
+      if (keys.every((k) => visibleNames.has(k))) return prev;
+      const next: Record<string, string> = {};
+      for (const k of keys) {
+        if (visibleNames.has(k)) next[k] = prev[k];
+      }
+      return next;
+    });
+    const visibleIds = new Set(specs.map((s) => s.fieldId));
+    setSummary((prev) =>
+      prev.every((item) => !item.fieldId || visibleIds.has(item.fieldId))
+        ? prev
+        : prev.filter((item) => !item.fieldId || visibleIds.has(item.fieldId)),
+    );
   }, [specs]);
 
   const setFieldValue = (name: string, value: unknown) => {
@@ -277,19 +321,23 @@ function ProtocolForm({
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const res = validateFormValues(specs, values);
+    const activeSpecs = collectFormSpecs(node, treeState);
+    const activeValues: Record<string, unknown> = {};
+    for (const s of activeSpecs) {
+      const boundVal = s.bindPath ? getProtocolStatePath(treeState, s.bindPath) : undefined;
+      if (boundVal !== undefined) {
+        activeValues[s.name] = boundVal;
+      } else if (Object.prototype.hasOwnProperty.call(values, s.name)) {
+        activeValues[s.name] = values[s.name];
+      } else {
+        activeValues[s.name] = s.defaultValue;
+      }
+    }
+    const res = validateFormValues(activeSpecs, activeValues, messages);
     setErrors(res.errors);
     setSummary(res.summary);
     if (res.summary.length > 0) return;
-    ctx.onAction?.({
-      action: node.action?.name ?? 'form_submit',
-      component: 'Form',
-      nodeId: node.id,
-      payload: {
-        ...(node.action?.payload ?? {}),
-        values: { ...values },
-      },
-    });
+    ctx.emit(node, node.action?.name ?? 'form_submit', { values: activeValues });
   };
 
   const handleReset = () => {
@@ -539,6 +587,20 @@ export const dataProtocolPlugin: ProtocolPlugin = {
         entries={Array.isArray(p.entries) ? (p.entries as TimelineEntry[]) : []}
       />
     );
+  },
+  BarList: (node, key) => {
+    const p = node.props ?? {};
+    const items: BarListItem[] = Array.isArray(p.items)
+      ? (p.items as Array<Record<string, unknown>>)
+          .filter((item) => item && typeof item === 'object')
+          .map((item, idx) => ({
+            id: String(item.id ?? `bar-${idx}`),
+            label: String(item.label ?? ''),
+            value: typeof item.value === 'number' && Number.isFinite(item.value) ? item.value : 0,
+            formattedValue: typeof item.formattedValue === 'string' ? item.formattedValue : undefined,
+          }))
+      : [];
+    return <BarList key={key} items={items} />;
   },
   Tabs: (node, key, ctx) => {
     const p = node.props ?? {};

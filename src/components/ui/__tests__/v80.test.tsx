@@ -89,8 +89,8 @@ describe('@mosaic/ui v8.0.0 fixes, atomic splits, reactive state, MCP/AG-UI adap
     expect(agentCss).toContain('.ui-btn');
     expect(agentCss).toContain('.ui-codeblock');
 
-    expect(typeof AlertExports.Alert).toBe('function');
-    expect(typeof AlertExports.Banner).toBe('function');
+    expect(AlertExports.Alert).toBeTruthy();
+    expect(AlertExports.Banner).toBeTruthy();
     expect(typeof ActionControlsExports.HoldToConfirmButton).toBe('function');
     expect(typeof ActionControlsExports.ToggleGroup).toBe('function');
     expect(ActionControlsExports.ToggleButton).toBeTruthy();

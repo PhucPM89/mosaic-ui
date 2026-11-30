@@ -66,6 +66,17 @@ export interface MosaicMessages {
   untitled: string;
   editText: string;
   dropFilesPrompt: string;
+  validationRequired: (label: string) => string;
+  validationMustEnable: (label: string) => string;
+  validationMinLength: (label: string, min: number) => string;
+  validationMaxLength: (label: string, max: number) => string;
+  validationInvalidFormat: (label: string) => string;
+  validationMin: (label: string, min: number) => string;
+  validationMax: (label: string, max: number) => string;
+  actionsMenu: string;
+  contextMenu: string;
+  showLabel: (label: string) => string;
+  hideLabel: (label: string) => string;
 }
 
 export const MOSAIC_MESSAGES_EN: MosaicMessages = {
@@ -131,6 +142,17 @@ export const MOSAIC_MESSAGES_EN: MosaicMessages = {
   untitled: 'Untitled workspace',
   editText: 'Edit text',
   dropFilesPrompt: 'Drop files here or click to browse',
+  validationRequired: (label) => `${label} is required.`,
+  validationMustEnable: (label) => `${label} must be enabled.`,
+  validationMinLength: (label, min) => `${label} must be at least ${min} characters.`,
+  validationMaxLength: (label, max) => `${label} must be at most ${max} characters.`,
+  validationInvalidFormat: (label) => `${label} format is invalid.`,
+  validationMin: (label, min) => `${label} must be at least ${min}.`,
+  validationMax: (label, max) => `${label} must be at most ${max}.`,
+  actionsMenu: 'Actions menu',
+  contextMenu: 'Context menu',
+  showLabel: (label) => `Show ${label}`,
+  hideLabel: (label) => `Hide ${label}`,
 };
 
 export const MOSAIC_MESSAGES_VI: MosaicMessages = {
@@ -196,6 +218,17 @@ export const MOSAIC_MESSAGES_VI: MosaicMessages = {
   untitled: 'Không gian chưa đặt tên',
   editText: 'Chỉnh sửa văn bản',
   dropFilesPrompt: 'Kéo thả tệp vào đây hoặc bấm để chọn',
+  validationRequired: (label) => `${label} là bắt buộc.`,
+  validationMustEnable: (label) => `Cần bật ${label}.`,
+  validationMinLength: (label, min) => `${label} phải có ít nhất ${min} ký tự.`,
+  validationMaxLength: (label, max) => `${label} không được vượt quá ${max} ký tự.`,
+  validationInvalidFormat: (label) => `Định dạng ${label} không hợp lệ.`,
+  validationMin: (label, min) => `${label} phải lớn hơn hoặc bằng ${min}.`,
+  validationMax: (label, max) => `${label} phải nhỏ hơn hoặc bằng ${max}.`,
+  actionsMenu: 'Menu thao tác',
+  contextMenu: 'Menu ngữ cảnh',
+  showLabel: (label) => `Hiện ${label}`,
+  hideLabel: (label) => `Ẩn ${label}`,
 };
 
 interface MosaicI18nContextValue {

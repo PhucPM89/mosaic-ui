@@ -1,32 +1,51 @@
 ---
 name: mosaic-ui
-description: Compose accessible React 18/19 interfaces and AI agent UIs using @mosaic/ui primitives, tokens, CSS cascade layers, and dual-distribution CLI.
+description: Compose accessible React 18/19 interfaces and AI agent UIs using @mosaic/ui primitives, tokens, CSS cascade layers, 3-tier Generative UI protocol (MCP Apps SEP-1865, AG-UI, A2UI), and dual-distribution CLI.
 ---
 
 # Using `@mosaic/ui`
 
-`@mosaic/ui` provides 55+ accessible React primitives and 4 agentic UI blocks styled via `@layer mosaic.tokens` and `@layer mosaic.components` with zero runtime CSS-in-JS.
+`@mosaic/ui` provides 80+ accessible React 18/19 UI primitives (`130+` exports), headless behavior hooks (`@mosaic/ui/primitives`), and a 3-tier Generative UI Protocol runtime styled via `@layer mosaic.base, mosaic.tokens, mosaic.components` with `@media (forced-colors: active)` and zero runtime CSS-in-JS.
 
 ## 1. Choose the Right Primitive
 
-Read `mosaic.registry.json` or `llms.txt` before building custom UI from scratch:
+Read `mosaic.registry.json` or `llms.txt` (or call MCP `list_components` / `get_component_spec`) before building custom UI from scratch:
 
-- **Actions**: `Button` (supports `asChild` via `Slot`), `IconButton`, `ToggleButton`, `SplitButton`, `HoldToConfirmButton`, `CopyButton`.
-- **Forms**: `TextField`, `Textarea`, `NumberField`, `PinInput`, `Select`, `Combobox`, `DatePicker`, `TimePicker`, `FileDropzone`, `TagInput`, `SearchInput`, `EditableText`, `Checkbox`, `Switch`, `RadioGroup`, `Slider`.
-- **Overlays**: `Dialog` (modal & drawer), `Popover`, `Tooltip` (wrap app with `TooltipProvider`), `HoverCard`, `DropdownMenu`, `ContextMenu`, `CommandPalette`, `ConfirmProvider` / `useConfirm`.
-- **Feedback & Navigation**: `Alert`, `Banner`, `ToastProvider` / `useToast` / `promiseToast`, `Progress`, `ProgressRing`, `Spinner`, `Skeleton`, `Tabs`, `SegmentedControl`, `Breadcrumb`, `Pagination`, `Stepper`.
-- **Data & Layout**: `DataTable` (sorting, filtering, CSV formula-safe export, server-side `manualSorting`/`manualPagination`), `TreeView`, `StatCard` (Sparkline), `BarList`, `DescriptionList`, `Timeline`, `ResizableSplit`, `Stack`, `Grid`, `ScrollArea`, `EmptyState`.
-- **Agentic & Productivity**: `StreamingMessage`, `ToolCallCard`, `DiffViewer` (`unified` & `split` with hunk approve/reject), `PromptComposer`, `FilterBuilder`, `CodeBlock`.
+- **Actions**: `Button` (supports `asChild` via `Slot`), `IconButton`, `ButtonGroup`, `ToggleButton`, `ToggleGroup`, `SplitButton`, `HoldToConfirmButton`, `CopyButton`, `FileTriggerButton`.
+- **Forms & Inputs**: `Field`, `Fieldset`, `FormErrorSummary`, `TextField`, `Textarea`, `NumberField`, `PinInput`, `Select`, `Combobox` (auto-virtualized 5,000+ options), `DatePicker`, `Calendar`, `TimePicker`, `FileDropzone`, `TagInput`, `SearchInput`, `EditableText`, `ColorPicker`, `Checkbox`, `Switch`, `RadioGroup`, `Slider`.
+- **Overlays**: `Dialog` (modal, drawer, mobile `sheet`, plus `Dialog.Root` compound API), `Popover`, `Tooltip` (wrap app with `TooltipProvider`), `HoverCard`, `DropdownMenu`, `ContextMenu`, `CommandPalette`, `ConfirmProvider` / `useConfirm`.
+- **Feedback & Navigation**: `Alert`, `Banner`, `ToastProvider` / `useToast` / `promiseToast`, `Progress`, `ProgressRing`, `Spinner`, `Skeleton`, `Accordion`, `Tabs`, `SegmentedControl`, `Breadcrumbs`, `Pagination`, `Stepper`.
+- **Data & Layout**: `DataTable` (sorting, filtering, CSV formula-safe export, resizable/sticky columns, `manualSorting`/`manualPagination`), `TreeView`, `StatCard` (Sparkline), `BarList`, `DescriptionList`, `Timeline`, `CodeBlock`, `ResizableSplit`, `Avatar`, `AvatarGroup`, `Tag`, `Stack`, `Grid`, `Divider`, `ScrollArea`, `EmptyState`, `Heading`, `Text`, `Kbd`, `Blockquote`.
+- **Agentic & Productivity**: `StreamingMessage` (XSS-safe Markdown, reasoning trace, citations), `ToolCallCard`, `DiffViewer` (`unified` & `split` with hunk approve/reject), `PromptComposer`, `FilterBuilder`.
+- **Headless Primitives (`@mosaic/ui/primitives`)**: `useDialog`, `useSlider`, `useListbox`, `useFloatingPosition`, `useFocusTrap`, `useBackgroundInert`, `usePresence`, `Portal`, `Slot`.
+- **Generative UI Protocol (3-Tier)**:
+  - `@mosaic/ui/protocol/engine` (0 KB React, pure TS): `validateUiProtocol`, `parseStreamingUiJson`, `applyProtocolPatch`, `applyStateJsonPatch`, `createProtocolStore`, `createProtocolSession`, `connectProtocolStream`, `parseProtocolStreamChunk`, `compileLlmProtocolSchema`, `adaptA2uiMessage`, `normalizeBridgeMessage`.
+  - `@mosaic/ui/protocol/core`: `MosaicCoreRenderer`, `createMosaicRenderer`.
+  - `@mosaic/ui/protocol/host`: `McpCoreAppHost`, `createMcpAppHost`, `useMcpHost`, `useProtocolSession` (full MCP Apps SEP-1865 `ui/initialize`, `tool-input`, `resource-teardown`, `styles.variables` CSS token bridge, `ResizeObserver` `size-changed`, bidirectional `tools/call`, plus AG-UI `STATE_SNAPSHOT`/`STATE_DELTA` and A2UI `updateComponents`/`updateDataModel`).
+  - `@mosaic/ui/protocol`: full 35-node `MosaicRenderer` (including `BarList`) + `McpAppHost`.
 
-## 2. Installation Options
+## 2. Installation & Distribution Options
 
-- **Option A — Package**: `npm install @mosaic/ui lucide-react` and import `@mosaic/ui/styles.css` once. Use subpath imports `@mosaic/ui/button`, `@mosaic/ui/data-table`, or `@mosaic/ui/agent` for targeted bundles.
-- **Option B — Copy-Own CLI**: `npx mosaic-ui add button` (or `data-table`, `agent-ui`, `dialog`, etc.) copies source files and `core/` utilities into `src/components/ui/` with zero external UI dependency lock-in.
+- **Option A — NPM Package (16 tree-shaken subpaths)**:
+  - `npm install @mosaic/ui lucide-react`
+  - Import `@mosaic/ui/styles.css` (or modular slices `@mosaic/ui/actions.css`, `@mosaic/ui/agent.css`, `@mosaic/ui/protocol.css`).
+  - Use targeted subpaths: `@mosaic/ui/button`, `@mosaic/ui/actions`, `@mosaic/ui/inputs`, `@mosaic/ui/navigation`, `@mosaic/ui/overlays`, `@mosaic/ui/feedback`, `@mosaic/ui/data`, `@mosaic/ui/data-table`, `@mosaic/ui/layout`, `@mosaic/ui/agent`, `@mosaic/ui/primitives`, `@mosaic/ui/protocol/engine`, `@mosaic/ui/protocol/core`, `@mosaic/ui/protocol/host`, `@mosaic/ui/protocol`.
+  - All visual primitives accept `className` and `style` so Tailwind v4 utility classes override cleanly via CSS Cascade Layers without `!important`.
+- **Option B — Copy-Own CLI (Zero Lock-In + Safe 3-Way Merge)**:
+  - `npx mosaic-ui init` — creates `mosaic.json`, `mosaic.lock.json`, `tokens.css`, `styles/base.css`.
+  - `npx mosaic-ui add Button DataTable AgentUI protocol` (accepts PascalCase or kebab-case like `data-table`, `agent-ui`).
+  - `npx mosaic-ui diff --check` / `npx mosaic-ui update --merge` (zero-data-loss `.upstream` sidecar protection) / `npx mosaic-ui doctor`.
+  - `npx mosaic-ui tokens check` / `npx mosaic-ui tokens build tokens.json --out-css ... --out-tailwind ...`.
 
-## 3. Non-Negotiable Constraints
+## 3. MCP Server Tools (`npx mosaic-ui-mcp`)
+
+- `list_components`, `get_component_spec`, `search_tokens`, `audit_ui_code`, `validate_theme_contrast`, `compose_screen`, `verify_ui_live` (live Chromium + `axe-core` + interactions/assertions), `validate_ui_protocol`, `get_llm_schema` (compact flat `anyOf` schema compiler for OpenAI/Gemini/Anthropic).
+
+## 4. Non-Negotiable Constraints
 
 1. Never use inline `confirm()`/`alert()` — use `useConfirm()`.
 2. Never place a `<button>` inside another `<button>`.
 3. Always provide `ariaLabel` on `IconButton`, `SegmentedControl`, `DataTable`, `DatePicker`, and `Calendar`.
-4. Always wrap overlays with `useOverlayEscape` + `useFocusTrap` (already wired inside `Dialog`, `DropdownMenu`, `ContextMenu`, `Combobox`, `CommandPalette`, `Popover`).
-5. Run `npm run typecheck` and `npm test` (includes `axe-core` accessibility audits) after adding or modifying components.
+4. Always wrap overlays with `Portal` + `useOverlayEscape` + `useFocusTrap` (already wired inside `Dialog`, `DropdownMenu`, `ContextMenu`, `Combobox`, `CommandPalette`, `Popover`).
+5. Never hardcode hex/rgb colors or `transition: all` in `src/components/ui/` — consume semantic tokens and preserve `@media (prefers-reduced-motion: reduce)` and `@media (forced-colors: active)`.
+6. Run `npm run typecheck`, `npm test`, and `npm run verify:iframe` after modifying primitives or protocol modules.

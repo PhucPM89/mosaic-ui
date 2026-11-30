@@ -1,5 +1,5 @@
 'use client';
-import { forwardRef } from 'react';
+import { forwardRef, type CSSProperties } from 'react';
 import { useSlider } from './primitives/useSlider';
 import { useFieldContext } from './core/fieldContext';
 
@@ -14,6 +14,8 @@ export interface SliderProps {
   step?: number;
   unit?: string;
   disabled?: boolean;
+  className?: string;
+  style?: CSSProperties;
 }
 
 export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
@@ -28,6 +30,8 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
     step = 1,
     unit = '',
     disabled = false,
+    className = '',
+    style,
   },
   ref
 ) {
@@ -55,7 +59,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(function Slider(
   const hiddenInput = getHiddenInputProps();
 
   return (
-    <div className="ui-slider">
+    <div className={`ui-slider ${className}`.trim()} style={style}>
       {hiddenInput && <input {...hiddenInput} />}
       <div className="ui-slider__header">
         {label ? (

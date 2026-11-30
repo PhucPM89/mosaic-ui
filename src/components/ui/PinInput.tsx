@@ -17,6 +17,8 @@ export interface PinInputProps {
   masked?: boolean;
   error?: string;
   disabled?: boolean;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(function PinInput(
@@ -31,6 +33,8 @@ export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(function Pin
     masked = false,
     error,
     disabled = false,
+    className = '',
+    style,
   },
   ref
 ) {
@@ -47,6 +51,9 @@ export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(function Pin
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const baseId = useId();
   const firstInputId = fieldCtx?.controlId ?? `${baseId}-0`;
+  const errorId = `${baseId}-error`;
+  const effectiveDescribedBy =
+    [fieldCtx?.describedBy, error ? errorId : undefined].filter(Boolean).join(' ') || undefined;
 
   useFormReset(wrapRef, () => setCurrent(initialRef.current));
 
@@ -95,6 +102,7 @@ export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(function Pin
 
   const handlePaste = (event: ClipboardEvent<HTMLInputElement>) => {
     event.preventDefault();
+    if (effectiveDisabled) return;
     const pasted = event.clipboardData
       .getData('text')
       .replace(/[^a-zA-Z0-9]/g, '')
@@ -107,7 +115,7 @@ export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(function Pin
   };
 
   return (
-    <div ref={wrapRef} className="ui-field">
+    <div ref={wrapRef} className={`ui-field ${className}`.trim()} style={style}>
       {label && (
         <label htmlFor={firstInputId} className="ui-field__label">
           {label}
@@ -136,7 +144,7 @@ export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(function Pin
             value={char}
             aria-label={`${label ?? 'Code'} character ${idx + 1}`}
             aria-invalid={effectiveInvalid || undefined}
-            aria-describedby={fieldCtx?.describedBy}
+            aria-describedby={effectiveDescribedBy}
             className={`ui-pin-cell tabular-nums ${effectiveInvalid ? 'ui-pin-cell--error' : ''}`.trim()}
             onChange={(e) => handleDigitChange(idx, e.target.value)}
             onKeyDown={(e) => handleKeyDown(idx, e)}
@@ -144,7 +152,11 @@ export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(function Pin
           />
         ))}
       </div>
-      {error && <span className="ui-field__error">{error}</span>}
+      {error && (
+        <span id={errorId} className="ui-field__error">
+          {error}
+        </span>
+      )}
     </div>
   );
 });

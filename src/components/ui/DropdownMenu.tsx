@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { FloatingPortal } from './core/Portal';
+import { useMosaicLocale } from './core/i18n';
 import { useOverlayEscape } from './core/overlayStack';
 
 export interface MenuItem {
@@ -23,14 +24,19 @@ export interface DropdownMenuProps {
   items: readonly MenuItem[];
   ariaLabel?: string;
   align?: 'start' | 'end';
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 export function DropdownMenu({
   trigger,
   items,
-  ariaLabel = 'Actions menu',
+  ariaLabel,
   align = 'start',
+  className = '',
+  style,
 }: DropdownMenuProps) {
+  const { messages } = useMosaicLocale();
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const wrapRef = useRef<HTMLSpanElement>(null);
@@ -88,6 +94,10 @@ export function DropdownMenu({
       nextIdx = enabledIndices[0];
     } else if (event.key === 'End') {
       nextIdx = enabledIndices[enabledIndices.length - 1];
+    } else if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const ch = event.key.toLowerCase();
+      const ordered = [...enabledIndices.slice(pos + 1), ...enabledIndices.slice(0, Math.max(0, pos + 1))];
+      nextIdx = ordered.find((idx) => items[idx]?.label.toLowerCase().startsWith(ch));
     }
 
     if (nextIdx !== undefined) {
@@ -113,9 +123,9 @@ export function DropdownMenu({
               ref={menuRef}
               id={menuId}
               role="menu"
-              aria-label={ariaLabel}
-              className="ui-floating-menu ui-menu"
-              style={{ top: coords.top, left: coords.left, maxWidth: coords.maxWidth }}
+              aria-label={ariaLabel ?? messages.actionsMenu}
+              className={`ui-floating-menu ui-menu ${className}`.trim()}
+              style={{ top: coords.top, left: coords.left, maxWidth: coords.maxWidth, ...style }}
               onKeyDown={handleMenuKeyDown}
             >
               {items.map((item, idx) => (

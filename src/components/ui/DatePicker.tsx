@@ -48,11 +48,20 @@ function formatDate(d: Date, locale = 'en-US'): string {
 }
 
 function getWeekdayLabels(locale: string): string[] {
-  // Monday-first labels localized via Intl
+  // Monday-first labels localized via Intl without mangling Vietnamese ("Th 2" -> "T2") or CJK labels
   const baseMonday = new Date(2024, 0, 1); // Jan 1, 2024 is Monday
-  return Array.from({ length: 7 }, (_, i) =>
-    addDays(baseMonday, i).toLocaleDateString(locale, { weekday: 'short' }).slice(0, 2)
-  );
+  return Array.from({ length: 7 }, (_, i) => {
+    const raw = addDays(baseMonday, i)
+      .toLocaleDateString(locale, { weekday: 'short' })
+      .replace(/\.$/, '')
+      .trim();
+    if (/^vi\b/i.test(locale)) {
+      const viMatch = raw.match(/^Th(?:ứ)?\s*(\d)$/i);
+      if (viMatch) return `T${viMatch[1]}`;
+      return raw;
+    }
+    return /^[A-Za-zÀ-ÿ]{3,}$/.test(raw) ? raw.slice(0, 2) : raw;
+  });
 }
 
 export interface CalendarProps {
@@ -68,6 +77,8 @@ export interface CalendarProps {
   maxDate?: Date;
   /** Optional deterministic reference date for SSR hydration parity across timezones. */
   referenceDate?: Date;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 const SSR_FALLBACK_DATE = new Date(2026, 0, 1);
@@ -84,6 +95,8 @@ export function Calendar({
   minDate,
   maxDate,
   referenceDate,
+  className = '',
+  style,
 }: CalendarProps) {
   const { locale: ctxLocale, messages } = useMosaicLocale();
   const locale = localeProp ?? (ctxLocale === 'vi' ? 'vi-VN' : 'en-US');
@@ -216,7 +229,7 @@ export function Calendar({
   );
 
   return (
-    <div className="ui-calendar-wrap">
+    <div className={`ui-calendar-wrap ${className}`.trim()} style={style}>
       <div className="ui-calendar">
         <div className="ui-calendar__header">
           <button
@@ -397,6 +410,8 @@ export interface DatePickerProps {
   placeholder?: string;
   disabled?: boolean;
   referenceDate?: Date;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(function DatePicker(
@@ -414,6 +429,8 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
     placeholder,
     disabled = false,
     referenceDate,
+    className = '',
+    style,
   },
   ref
 ) {
@@ -493,7 +510,7 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
       : '';
 
   return (
-    <div className="ui-field">
+    <div className={`ui-field ${className}`.trim()} style={style}>
       {label && (
         <label htmlFor={triggerId} className="ui-field__label">
           {label}

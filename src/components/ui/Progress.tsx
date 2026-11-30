@@ -5,13 +5,15 @@ export interface ProgressProps {
   label: string;
   value: number;
   max?: number;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
-export function Progress({ label, value, max = 100 }: ProgressProps) {
+export function Progress({ label, value, max = 100, className = '', style }: ProgressProps) {
   const pct = Math.max(0, Math.min(100, Math.round((value / max) * 100)));
 
   return (
-    <div className="ui-progress">
+    <div className={`ui-progress ${className}`.trim()} style={style}>
       <div className="ui-progress__header">
         <span>{label}</span>
         <span className="tabular-nums">{pct}%</span>
@@ -30,19 +32,40 @@ export function Progress({ label, value, max = 100 }: ProgressProps) {
   );
 }
 
-export function Spinner({ size = 'md', label }: { size?: 'sm' | 'md' | 'lg'; label?: string }) {
+export function Spinner({
+  size = 'md',
+  label,
+  className = '',
+  style,
+}: {
+  size?: 'sm' | 'md' | 'lg';
+  label?: string;
+  className?: string;
+  style?: import('react').CSSProperties;
+}) {
   const { messages } = useMosaicLocale();
   return (
     <span
       role="status"
       aria-label={label ?? messages.loading}
-      className={`ui-spinner ${size !== 'sm' ? `ui-spinner--${size}` : ''}`.trim()}
+      className={`ui-spinner ${size !== 'sm' ? `ui-spinner--${size}` : ''} ${className}`.trim()}
+      style={style}
     />
   );
 }
 
-export function Skeleton({ width = '100%', height = 16 }: { width?: string | number; height?: number }) {
-  return <div aria-hidden="true" className="ui-skeleton" style={{ width, height }} />;
+export function Skeleton({
+  width = '100%',
+  height = 16,
+  className = '',
+  style,
+}: {
+  width?: string | number;
+  height?: number;
+  className?: string;
+  style?: import('react').CSSProperties;
+}) {
+  return <div aria-hidden="true" className={`ui-skeleton ${className}`.trim()} style={{ width, height, ...style }} />;
 }
 
 export function ProgressRing({
@@ -50,11 +73,15 @@ export function ProgressRing({
   size = 54,
   strokeWidth = 5,
   label,
+  className = '',
+  style,
 }: {
   value: number;
   size?: number;
   strokeWidth?: number;
   label?: string;
+  className?: string;
+  style?: import('react').CSSProperties;
 }) {
   const pct = Math.max(0, Math.min(100, Math.round(value)));
   const r = (size - strokeWidth) / 2;
@@ -68,8 +95,8 @@ export function ProgressRing({
       aria-valuenow={pct}
       aria-valuemin={0}
       aria-valuemax={100}
-      className="ui-progress-ring"
-      style={{ width: size, height: size }}
+      className={`ui-progress-ring ${className}`.trim()}
+      style={{ width: size, height: size, ...style }}
     >
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         <circle

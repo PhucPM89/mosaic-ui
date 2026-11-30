@@ -15,6 +15,21 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Container-responsive MCP App / AI Side-Panel host */
+  .ui-mcp-host {
+    container-type: inline-size;
+    container-name: mosaic-host;
+  }
+
+  @container mosaic-host (max-width: 440px) {
+    .ui-grid {
+      grid-template-columns: 1fr !important;
+    }
+    .ui-stat-card {
+      padding: var(--space-3);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     [class^='ui-'],
     [class*=' ui-'],
@@ -28,6 +43,63 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
+    }
+  }
+
+  /* Windows High Contrast / Forced Colors Mode (WCAG 1.4.11 & 2.4.7) */
+  @media (forced-colors: active) {
+    [class^='ui-']:focus-visible,
+    [class*=' ui-']:focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+
+    .ui-btn,
+    .ui-icon-btn,
+    .ui-toggle-btn,
+    .ui-input-box,
+    .ui-select-trigger,
+    .ui-tag {
+      border: 1px solid ButtonBorder;
+    }
+
+    .ui-dialog,
+    .ui-popover,
+    .ui-menu,
+    .ui-tooltip,
+    .ui-alert,
+    .ui-banner,
+    .ui-stat-card {
+      border: 1px solid CanvasText;
+    }
+
+    .ui-btn--primary,
+    .ui-tab--active,
+    .ui-segmented__item--active,
+    .ui-checkbox__box--checked,
+    .ui-switch--checked,
+    .ui-radio__dot--checked,
+    .ui-slider__fill,
+    .ui-progress__fill {
+      forced-color-adjust: none;
+      background-color: Highlight;
+      color: HighlightText;
+      border-color: Highlight;
+    }
+
+    .ui-slider__thumb,
+    .ui-switch__thumb {
+      forced-color-adjust: none;
+      background-color: Canvas;
+      border: 2px solid CanvasText;
+    }
+
+    [class^='ui-'][disabled],
+    [class*=' ui-'][disabled],
+    [class^='ui-'][aria-disabled='true'],
+    [class*=' ui-'][aria-disabled='true'] {
+      border-color: GrayText;
+      color: GrayText;
     }
   }
 }

@@ -16,6 +16,8 @@ export interface SegmentedControlProps<T extends string> {
   onChange: (value: T) => void;
   size?: 'sm' | 'md';
   fullWidth?: boolean;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 export function SegmentedControl<T extends string>({
@@ -25,6 +27,8 @@ export function SegmentedControl<T extends string>({
   onChange,
   size = 'md',
   fullWidth = false,
+  className = '',
+  style,
 }: SegmentedControlProps<T>) {
   const rootRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -89,7 +93,8 @@ export function SegmentedControl<T extends string>({
       aria-label={ariaLabel}
       className={`ui-segmented ui-segmented--${size} ${fullWidth ? 'ui-segmented--full' : ''} ${
         indicator.ready ? 'ui-segmented--animated' : ''
-      }`.trim()}
+      } ${className}`.trim()}
+      style={style}
     >
       {indicator.ready && (
         <span

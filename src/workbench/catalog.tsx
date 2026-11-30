@@ -805,7 +805,7 @@ function FeedbackPlayground() {
       description: 'Test against both light and dark preview surfaces before shipping.',
     },
     error: {
-      title: 'Failed to sync evaluation notes',
+      title: 'Failed to sync workspace draft',
       description: 'Local browser storage quota was exceeded.',
     },
   };

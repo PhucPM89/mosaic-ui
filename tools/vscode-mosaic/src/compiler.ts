@@ -81,7 +81,105 @@ const MOSAIC_SUBPATH_DIST: Record<string, string> = {
   '@mosaic/ui/primitives': 'primitives.js',
   '@mosaic/ui/protocol': 'protocol.js',
   '@mosaic/ui/protocol/core': 'protocol-core.js',
+  '@mosaic/ui/protocol/engine': 'protocol-engine.js',
+  '@mosaic/ui/protocol/host': 'protocol-host.js',
 };
+
+interface TsPathMapping {
+  prefix: string;
+  suffix: string;
+  targets: string[];
+}
+
+function stripJsonCommentsAndTrailingCommas(raw: string): string {
+  return raw
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/(^|[^:\\])\/\/.*$/gm, '$1')
+    .replace(/,\s*([}\]])/g, '$1');
+}
+
+function loadTsConfigPaths(workspaceRoot: string): { baseUrl: string; mappings: TsPathMapping[] } {
+  const candidates = ['tsconfig.app.json', 'tsconfig.json'];
+  for (const name of candidates) {
+    const abs = resolve(workspaceRoot, name);
+    if (!existsSync(abs)) continue;
+    try {
+      const parsed = JSON.parse(
+        stripJsonCommentsAndTrailingCommas(readFileSync(abs, 'utf8')),
+      ) as {
+        compilerOptions?: { baseUrl?: string; paths?: Record<string, string[]> };
+      };
+      const opts = parsed.compilerOptions;
+      if (opts?.paths && typeof opts.paths === 'object') {
+        const baseUrl = resolve(workspaceRoot, opts.baseUrl ?? '.');
+        const mappings: TsPathMapping[] = [];
+        for (const [pattern, rawTargets] of Object.entries(opts.paths)) {
+          if (!Array.isArray(rawTargets) || rawTargets.length === 0) continue;
+          const starIdx = pattern.indexOf('*');
+          if (starIdx === -1) {
+            mappings.push({ prefix: pattern, suffix: '', targets: rawTargets });
+          } else {
+            mappings.push({
+              prefix: pattern.slice(0, starIdx),
+              suffix: pattern.slice(starIdx + 1),
+              targets: rawTargets,
+            });
+          }
+        }
+        return { baseUrl, mappings };
+      }
+    } catch {
+      // Ignore unparseable tsconfig safely
+    }
+  }
+  return { baseUrl: workspaceRoot, mappings: [] };
+}
+
+function resolveCandidateFile(base: string): string | undefined {
+  const candidates = [
+    base,
+    `${base}.js`,
+    `${base}.tsx`,
+    `${base}.ts`,
+    `${base}.json`,
+    `${base}.css`,
+    join(base, 'index.tsx'),
+    join(base, 'index.ts'),
+    join(base, 'index.js'),
+  ];
+  for (const c of candidates) {
+    if (
+      existsSync(c) &&
+      (c.endsWith('.js') ||
+        c.endsWith('.ts') ||
+        c.endsWith('.tsx') ||
+        c.endsWith('.json') ||
+        c.endsWith('.css'))
+    ) {
+      return c;
+    }
+  }
+  return undefined;
+}
+
+function resolveTsAliasSpec(
+  spec: string,
+  tsPaths: { baseUrl: string; mappings: TsPathMapping[] },
+): string | undefined {
+  for (const m of tsPaths.mappings) {
+    if (!spec.startsWith(m.prefix) || !spec.endsWith(m.suffix)) continue;
+    const wildcard = spec.slice(m.prefix.length, spec.length - m.suffix.length);
+    for (const targetPattern of m.targets) {
+      const replaced = targetPattern.includes('*')
+        ? targetPattern.replace('*', wildcard)
+        : targetPattern;
+      const abs = resolve(tsPaths.baseUrl, replaced);
+      const found = resolveCandidateFile(abs);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
 
 function findMosaicDistLib(startDir: string): string | undefined {
   let cur = resolve(startDir);
@@ -149,20 +247,7 @@ function findFirstExisting(root: string, candidates: string[]): string | undefin
 
 function resolveLocalTsFile(fromAbs: string, spec: string): string | undefined {
   const base = resolve(dirname(fromAbs), spec);
-  const candidates = [
-    base,
-    `${base}.js`,
-    `${base}.tsx`,
-    `${base}.ts`,
-    join(base, 'index.tsx'),
-    join(base, 'index.ts'),
-  ];
-  for (const c of candidates) {
-    if (existsSync(c) && (c.endsWith('.js') || c.endsWith('.ts') || c.endsWith('.tsx'))) {
-      return c;
-    }
-  }
-  return undefined;
+  return resolveCandidateFile(base);
 }
 
 function collectRelativeGraph(
@@ -172,32 +257,78 @@ function collectRelativeGraph(
   visited = new Set<string>(),
   npmDistLib?: string,
   npmSpecsNeeded = new Set<string>(),
+  tsPaths?: { baseUrl: string; mappings: TsPathMapping[] },
+  aliasSpecsNeeded = new Map<string, string>(),
+  extraCssFiles = new Set<string>(),
 ): Set<string> {
   const norm = resolve(entryAbs);
   if (visited.has(norm)) return visited;
   if (!existsSync(norm) && !(overrides && [...overrides.keys()].some((k) => resolve(k).toLowerCase() === norm.toLowerCase()))) {
     return visited;
   }
+  if (norm.endsWith('.css')) {
+    extraCssFiles.add(norm);
+    visited.add(norm);
+    return visited;
+  }
   visited.add(norm);
+  if (norm.endsWith('.json')) {
+    return visited;
+  }
 
   const source = readWithOverride(norm, overrides);
-  const relImportRe = /(?:from|import)\s+['"](\.[^'"]+)['"]/g;
+  const allImportRe = /(?:from|import)\s+['"]([^'"]+)['"]/g;
   let match: RegExpExecArray | null;
-  while ((match = relImportRe.exec(source)) !== null) {
-    const target = resolveLocalTsFile(norm, match[1]);
-    if (target) {
-      collectRelativeGraph(target, workspaceRoot, overrides, visited, npmDistLib, npmSpecsNeeded);
+  while ((match = allImportRe.exec(source)) !== null) {
+    const spec = match[1];
+    if (spec.startsWith('.')) {
+      const target = resolveLocalTsFile(norm, spec);
+      if (target) {
+        collectRelativeGraph(
+          target,
+          workspaceRoot,
+          overrides,
+          visited,
+          npmDistLib,
+          npmSpecsNeeded,
+          tsPaths,
+          aliasSpecsNeeded,
+          extraCssFiles,
+        );
+      }
+      continue;
     }
-  }
-  if (npmDistLib) {
-    const pkgImportRe = /(?:from|import)\s+['"](@mosaic\/ui(?:\/[^'"\s]+)?)['"]/g;
-    while ((match = pkgImportRe.exec(source)) !== null) {
-      const spec = match[1];
-      const distFile = MOSAIC_SUBPATH_DIST[spec];
-      if (distFile) {
-        npmSpecsNeeded.add(spec);
-        const target = resolve(npmDistLib, distFile);
-        collectRelativeGraph(target, workspaceRoot, overrides, visited, npmDistLib, npmSpecsNeeded);
+    if (npmDistLib && MOSAIC_SUBPATH_DIST[spec]) {
+      npmSpecsNeeded.add(spec);
+      const target = resolve(npmDistLib, MOSAIC_SUBPATH_DIST[spec]);
+      collectRelativeGraph(
+        target,
+        workspaceRoot,
+        overrides,
+        visited,
+        npmDistLib,
+        npmSpecsNeeded,
+        tsPaths,
+        aliasSpecsNeeded,
+        extraCssFiles,
+      );
+      continue;
+    }
+    if (tsPaths && tsPaths.mappings.length > 0) {
+      const aliasTarget = resolveTsAliasSpec(spec, tsPaths);
+      if (aliasTarget) {
+        aliasSpecsNeeded.set(spec, aliasTarget);
+        collectRelativeGraph(
+          aliasTarget,
+          workspaceRoot,
+          overrides,
+          visited,
+          npmDistLib,
+          npmSpecsNeeded,
+          tsPaths,
+          aliasSpecsNeeded,
+          extraCssFiles,
+        );
       }
     }
   }
@@ -558,18 +689,34 @@ export function buildLivePreviewPayload(
 
   const visited = new Set<string>();
   const npmSpecsNeeded = new Set<string>();
+  const tsPaths = loadTsConfigPaths(workspaceRoot);
+  const aliasSpecsNeeded = new Map<string, string>();
+  const extraCssFiles = new Set<string>();
+  const collect = (targetAbs: string) =>
+    collectRelativeGraph(
+      targetAbs,
+      workspaceRoot,
+      overrides,
+      visited,
+      npmDistLib,
+      npmSpecsNeeded,
+      tsPaths,
+      aliasSpecsNeeded,
+      extraCssFiles,
+    );
+
   if (mode === 'catalog') {
-    collectRelativeGraph(catalogAbs, workspaceRoot, overrides, visited, npmDistLib, npmSpecsNeeded);
+    collect(catalogAbs);
     for (const extra of ['src/components/ui/index.ts', 'src/workbench/guides.ts', 'src/workbench/i18n.ts']) {
       const p = resolve(workspaceRoot, extra);
-      if (existsSync(p)) collectRelativeGraph(p, workspaceRoot, overrides, visited, npmDistLib, npmSpecsNeeded);
+      if (existsSync(p)) collect(p);
     }
   } else if (mode === 'protocol') {
     if (protocolEntryAbs) {
-      collectRelativeGraph(protocolEntryAbs, workspaceRoot, overrides, visited, npmDistLib, npmSpecsNeeded);
+      collect(protocolEntryAbs);
       if (npmDistLib && resolve(protocolEntryAbs).startsWith(resolve(npmDistLib))) {
         npmSpecsNeeded.add('@mosaic/ui');
-        collectRelativeGraph(resolve(npmDistLib, 'mosaic-ui.js'), workspaceRoot, overrides, visited, npmDistLib, npmSpecsNeeded);
+        collect(resolve(npmDistLib, 'mosaic-ui.js'));
       }
     }
     for (const optProvider of [
@@ -579,10 +726,10 @@ export function buildLivePreviewPayload(
       'src/components/ui/ConfirmDialog.tsx',
     ]) {
       const p = resolve(workspaceRoot, optProvider);
-      if (existsSync(p)) collectRelativeGraph(p, workspaceRoot, overrides, visited, npmDistLib, npmSpecsNeeded);
+      if (existsSync(p)) collect(p);
     }
   } else {
-    collectRelativeGraph(entryAbs, workspaceRoot, overrides, visited, npmDistLib, npmSpecsNeeded);
+    collect(entryAbs);
     // Include optional providers if present in consumer/workspace so Portals/Tooltips/Toasts work seamlessly
     for (const optProvider of [
       'src/components/ui/core/i18n.tsx',
@@ -591,11 +738,11 @@ export function buildLivePreviewPayload(
       'src/components/ui/ConfirmDialog.tsx',
     ]) {
       const p = resolve(workspaceRoot, optProvider);
-      if (existsSync(p)) collectRelativeGraph(p, workspaceRoot, overrides, visited, npmDistLib, npmSpecsNeeded);
+      if (existsSync(p)) collect(p);
     }
     if (npmSpecsNeeded.size > 0 && npmDistLib && existsSync(resolve(npmDistLib, 'mosaic-ui.js'))) {
       npmSpecsNeeded.add('@mosaic/ui');
-      collectRelativeGraph(resolve(npmDistLib, 'mosaic-ui.js'), workspaceRoot, overrides, visited, npmDistLib, npmSpecsNeeded);
+      collect(resolve(npmDistLib, 'mosaic-ui.js'));
     }
   }
 
@@ -619,6 +766,14 @@ export function buildLivePreviewPayload(
   for (const absFile of visited) {
     const modId = toModuleId(absFile);
     const source = readWithOverride(absFile, overrides);
+    if (absFile.endsWith('.css')) {
+      modules[modId] = 'module.exports = {};';
+      continue;
+    }
+    if (absFile.endsWith('.json')) {
+      modules[modId] = `module.exports = ${source.trim() || '{}'};`;
+      continue;
+    }
     try {
       modules[modId] = compileTsxModule(modId, source);
     } catch (err) {
@@ -637,6 +792,15 @@ export function buildLivePreviewPayload(
     }
   }
 
+  for (const [aliasSpec, targetAbs] of aliasSpecsNeeded.entries()) {
+    modules[aliasSpec] = `module.exports = require(${JSON.stringify(toModuleId(targetAbs))});`;
+  }
+
+  const extraCss = [...extraCssFiles]
+    .map((cssAbs) => resolveCssImports(cssAbs, overrides))
+    .filter(Boolean)
+    .join('\n');
+
   const tokensPath = findFirstExisting(workspaceRoot, [
     'src/styles/tokens.css',
     'styles/tokens.css',
@@ -650,12 +814,13 @@ export function buildLivePreviewPayload(
     ? extractExportedComponentsMeta(activeSource, posix.basename(relActive), workspaceRoot, relActive)
     : [];
 
+  const baseGlobalCss = readWithOverride(resolve(workspaceRoot, 'src/styles/global.css'), overrides);
   return {
     mode,
     hasCatalog,
     entryModule: toModuleId(entryAbs),
     tokensCss: tokensPath ? readWithOverride(tokensPath, overrides) : '',
-    globalCss: readWithOverride(resolve(workspaceRoot, 'src/styles/global.css'), overrides),
+    globalCss: extraCss ? `${baseGlobalCss}\n${extraCss}` : baseGlobalCss,
     uiCss: uiCssPath ? resolveCssImports(uiCssPath, overrides) : '',
     workbenchCss: readWithOverride(resolve(workspaceRoot, 'src/workbench/workbench.css'), overrides),
     modules,

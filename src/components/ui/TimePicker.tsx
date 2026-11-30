@@ -18,6 +18,8 @@ export interface TimePickerProps {
   onChange?: (time: string) => void;
   minuteStep?: number;
   disabled?: boolean;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 const HOURS = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0'));
@@ -42,6 +44,8 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(functio
     onChange,
     minuteStep = 15,
     disabled = false,
+    className = '',
+    style,
   },
   ref
 ) {
@@ -98,7 +102,7 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(functio
   }, [open]);
 
   return (
-    <div className="ui-field">
+    <div className={`ui-field ${className}`.trim()} style={style}>
       {label && (
         <label htmlFor={id} className="ui-field__label">
           {label}

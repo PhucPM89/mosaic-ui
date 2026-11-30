@@ -13,12 +13,16 @@ export interface AccordionProps {
   items: readonly AccordionItem[];
   multiple?: boolean;
   defaultOpenIds?: readonly string[];
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 export function Accordion({
   items,
   multiple = false,
   defaultOpenIds = [],
+  className = '',
+  style,
 }: AccordionProps) {
   const [openIds, setOpenIds] = useState<string[]>(() => [...defaultOpenIds]);
   const triggerRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -49,7 +53,7 @@ export function Accordion({
   };
 
   return (
-    <div className="ui-accordion">
+    <div className={`ui-accordion ${className}`.trim()} style={style}>
       {items.map((item, idx) => {
         const isOpen = openIds.includes(item.id);
         const buttonId = `${baseId}-btn-${item.id}`;

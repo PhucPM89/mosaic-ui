@@ -225,7 +225,30 @@ describe('Mosaic UI primitives', () => {
     const onRemove = vi.fn();
     const onSelect = vi.fn();
 
-    render(
+    const { rerender } = render(
+      <>
+        <Avatar name="Minh Pham" />
+        <Tag label="v0.2" onRemove={onRemove} />
+        <DataTable
+          rows={[]}
+          columns={[{ key: 'n', header: 'Name', render: () => null }]}
+          getRowKey={() => 'x'}
+          emptyText="Nothing here"
+        />
+        <CommandPalette
+          open={false}
+          onClose={vi.fn()}
+          commands={[{ id: 'cmd', label: 'Inspect Button', group: 'Components', onSelect }]}
+        />
+      </>
+    );
+
+    expect(screen.getByLabelText('Minh Pham')).toHaveTextContent('MP');
+    await user.click(screen.getByRole('button', { name: 'Remove v0.2' }));
+    expect(onRemove).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Nothing here')).toBeInTheDocument();
+
+    rerender(
       <>
         <Avatar name="Minh Pham" />
         <Tag label="v0.2" onRemove={onRemove} />
@@ -242,11 +265,6 @@ describe('Mosaic UI primitives', () => {
         />
       </>
     );
-
-    expect(screen.getByLabelText('Minh Pham')).toHaveTextContent('MP');
-    await user.click(screen.getByRole('button', { name: 'Remove v0.2' }));
-    expect(onRemove).toHaveBeenCalledTimes(1);
-    expect(screen.getByText('Nothing here')).toBeInTheDocument();
 
     await user.click(screen.getByRole('option', { name: 'Inspect Button' }));
     expect(onSelect).toHaveBeenCalledTimes(1);
@@ -594,13 +612,13 @@ describe('Workbench App integration', () => {
     expect(screen.getByRole('heading', { name: 'Usage guide' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('radio', { name: 'Interfaces' }));
-    expect(screen.getByRole('heading', { name: 'Composed Interfaces' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Composed Interfaces' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('radio', { name: 'Taxonomy' }));
-    expect(screen.getByRole('heading', { name: 'Component System Taxonomy' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Component System Taxonomy' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('radio', { name: 'Tokens' }));
-    expect(screen.getByRole('heading', { name: 'Token Studio' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Token Studio' })).toBeInTheDocument();
   });
 });
 

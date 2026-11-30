@@ -44,6 +44,8 @@ export interface SelectProps<T extends string = string> {
   virtualized?: boolean;
   /** Row height in px when virtualized. Defaults to 38. */
   itemHeight?: number;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 function SelectInner<T extends string = string>(
@@ -62,6 +64,8 @@ function SelectInner<T extends string = string>(
     error,
     virtualized,
     itemHeight = 38,
+    className = '',
+    style,
   }: SelectProps<T>,
   ref: Ref<HTMLButtonElement>
 ) {
@@ -92,7 +96,10 @@ function SelectInner<T extends string = string>(
   });
   const triggerId = useId();
 
-  const selected = options.find((opt) => opt.value === currentValue);
+  const selected = useMemo(
+    () => options.find((opt) => opt.value === currentValue),
+    [options, currentValue],
+  );
   const filtered = useMemo(
     () =>
       searchable
@@ -202,7 +209,7 @@ function SelectInner<T extends string = string>(
   const resolvedTriggerId = id ?? fieldCtx?.controlId ?? triggerId;
 
   return (
-    <div className="ui-field">
+    <div className={`ui-field ${className}`.trim()} style={style}>
       {label && (
         <label htmlFor={resolvedTriggerId} className="ui-field__label">
           {label}

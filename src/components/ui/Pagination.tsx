@@ -7,6 +7,8 @@ export interface PaginationProps {
   totalPages: number;
   onPageChange: (page: number) => void;
   siblingCount?: number;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 function buildRange(page: number, total: number, siblings: number): (number | 'ellipsis')[] {
@@ -43,12 +45,14 @@ export function Pagination({
   totalPages,
   onPageChange,
   siblingCount = 1,
+  className = '',
+  style,
 }: PaginationProps) {
   const { messages } = useMosaicLocale();
   const items = buildRange(page, totalPages, siblingCount);
 
   return (
-    <nav aria-label={messages.pagination} className="ui-pagination">
+    <nav aria-label={messages.pagination} className={`ui-pagination ${className}`.trim()} style={style}>
       <button
         type="button"
         className="ui-pagination__btn"
@@ -97,10 +101,18 @@ export interface BreadcrumbItem {
   onClick?: () => void;
 }
 
-export function Breadcrumbs({ items = [] }: { items: readonly BreadcrumbItem[] }) {
+export function Breadcrumbs({
+  items = [],
+  className = '',
+  style,
+}: {
+  items: readonly BreadcrumbItem[];
+  className?: string;
+  style?: import('react').CSSProperties;
+}) {
   const { messages } = useMosaicLocale();
   return (
-    <nav aria-label={messages.breadcrumb}>
+    <nav aria-label={messages.breadcrumb} className={className || undefined} style={style}>
       <ol className="ui-breadcrumbs">
         {items.map((item, idx) => {
           const isLast = idx === items.length - 1;

@@ -210,6 +210,33 @@ try {
     console.log('Real-browser CSS @layer utilities override (Tailwind v4 cascade interop, zero !important) OK.');
   }
 
+  // 7. Workbench Protocol Sandbox tab WCAG AA + color-contrast check (Light & Dark)
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
+  await page.addStyleTag({
+    content: '*, *::before, *::after { transition: none !important; animation: none !important; }',
+  });
+  await page.getByRole('radio', { name: /Protocol/i }).click();
+  await page.waitForSelector('#wb-proto-json', { timeout: 10000 });
+  await page.addScriptTag({ content: axeSource });
+  for (const [idx, surface] of ['light', 'dark'].entries()) {
+    await page.getByRole('radiogroup', { name: 'Sandbox surface' }).getByRole('radio').nth(idx).click();
+    await page.waitForSelector(`.wb-stage-canvas[data-surface="${surface}"]`, { timeout: 5000 });
+    const protoReport = await page.evaluate(async () => {
+      const target = document.querySelector('.wb-stage-canvas')?.closest('.ui-stack') ?? document.body;
+      // @ts-expect-error axe injected globally
+      return window.axe.run(target, { runOnly: ['wcag2a', 'wcag2aa'] });
+    });
+    if (protoReport.violations.length > 0) {
+      failures.push(
+        `[protocol-sandbox:${surface}] ${protoReport.violations
+          .map((v) => `${v.id} (${v.nodes.length}): ${v.help} [${v.nodes.map((n) => n.target.join(' ')).join(', ')}]`)
+          .join('; ')}`,
+      );
+    }
+  }
+  console.log('Workbench Protocol Sandbox WCAG AA + contrast checks passed (Light & Dark).');
+
   await page.close();
 } finally {
   await browser.close();

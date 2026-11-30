@@ -62,9 +62,11 @@ export interface TooltipProps {
   content: string;
   children: ReactNode;
   delayMs?: number;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
-export function Tooltip({ content, children, delayMs }: TooltipProps) {
+export function Tooltip({ content, children, delayMs, className = '', style }: TooltipProps) {
   const group = useContext(TooltipGroupContext);
   const [visible, setVisible] = useState(false);
   const triggerRef = useRef<HTMLSpanElement>(null);
@@ -74,9 +76,16 @@ export function Tooltip({ content, children, delayMs }: TooltipProps) {
 
   const effectiveDelay = group?.isWarmed() ? 0 : delayMs ?? group?.delayMs ?? 180;
 
+  const cancelTimer = () => {
+    if (timerRef.current) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+  };
+
   const show = (e?: PointerEvent<HTMLSpanElement>) => {
     if (e && e.pointerType === 'touch') return;
-    if (timerRef.current) window.clearTimeout(timerRef.current);
+    cancelTimer();
     if (effectiveDelay <= 0) {
       setVisible(true);
       group?.markOpened();
@@ -89,15 +98,25 @@ export function Tooltip({ content, children, delayMs }: TooltipProps) {
   };
 
   const hide = () => {
-    if (timerRef.current) window.clearTimeout(timerRef.current);
+    cancelTimer();
     if (visible) group?.markClosed();
     setVisible(false);
+  };
+
+  // WCAG 1.4.13 Hoverable grace bridge so pointer can move from trigger onto tooltip content
+  const scheduleHide = (e?: PointerEvent<HTMLSpanElement>) => {
+    if (e && e.pointerType === 'touch') return;
+    cancelTimer();
+    timerRef.current = window.setTimeout(() => {
+      if (visible) group?.markClosed();
+      setVisible(false);
+    }, 100);
   };
 
   useOverlayEscape(visible, hide);
 
   useEffect(() => () => {
-    if (timerRef.current) window.clearTimeout(timerRef.current);
+    cancelTimer();
   }, []);
 
   const childWithDescribedBy = isValidElement(children)
@@ -120,8 +139,9 @@ export function Tooltip({ content, children, delayMs }: TooltipProps) {
         style={{ display: 'inline-flex' }}
         aria-describedby={!isValidElement(children) && visible ? id : undefined}
         onPointerEnter={show}
-        onPointerLeave={hide}
+        onPointerLeave={scheduleHide}
         onFocus={() => {
+          cancelTimer();
           setVisible(true);
           group?.markOpened();
         }}
@@ -136,8 +156,10 @@ export function Tooltip({ content, children, delayMs }: TooltipProps) {
               ref={tipRef}
               id={id}
               role="tooltip"
-              className="ui-tooltip"
-              style={{ top: coords.top, left: coords.left, maxWidth: coords.maxWidth }}
+              className={`ui-tooltip ${className}`.trim()}
+              style={{ top: coords.top, left: coords.left, maxWidth: coords.maxWidth, ...style }}
+              onPointerEnter={cancelTimer}
+              onPointerLeave={scheduleHide}
             >
               {content}
             </span>
@@ -156,15 +178,29 @@ export interface PopoverProps {
     'aria-haspopup': 'dialog';
   }) => ReactNode;
   children: (close: () => void) => ReactNode;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
-export function Popover({ ariaLabel, trigger, children }: PopoverProps) {
+export function Popover({ ariaLabel, trigger, children, className = '', style }: PopoverProps) {
   const { messages } = useMosaicLocale();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLSpanElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
 
-  useOverlayEscape(open, () => setOpen(false));
+  const restoreTriggerFocus = () => {
+    const focusTarget = wrapRef.current?.querySelector<HTMLElement>(
+      'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"]), input:not([disabled])',
+    );
+    focusTarget?.focus();
+  };
+
+  const closeAndRestoreFocus = () => {
+    setOpen(false);
+    restoreTriggerFocus();
+  };
+
+  useOverlayEscape(open, closeAndRestoreFocus);
 
   useEffect(() => {
     if (!open) return;
@@ -201,10 +237,10 @@ export function Popover({ ariaLabel, trigger, children }: PopoverProps) {
               ref={popRef}
               role="dialog"
               aria-label={ariaLabel ?? messages.popover}
-              className="ui-popover"
-              style={{ top: coords.top, left: coords.left, maxWidth: coords.maxWidth }}
+              className={`ui-popover ${className}`.trim()}
+              style={{ top: coords.top, left: coords.left, maxWidth: coords.maxWidth, ...style }}
             >
-              {children(() => setOpen(false))}
+              {children(closeAndRestoreFocus)}
             </div>
           )}
         </FloatingPortal>
@@ -217,15 +253,23 @@ export interface HoverCardProps {
   trigger: ReactNode;
   children: ReactNode;
   delayMs?: number;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
-export function HoverCard({ trigger, children, delayMs = 200 }: HoverCardProps) {
+export function HoverCard({ trigger, children, delayMs = 200, className = '', style }: HoverCardProps) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLSpanElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<number | null>(null);
 
-  useOverlayEscape(open, () => setOpen(false));
+  useOverlayEscape(open, () => {
+    setOpen(false);
+    const focusTarget = triggerRef.current?.querySelector<HTMLElement>(
+      'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"]), input:not([disabled])',
+    );
+    focusTarget?.focus();
+  });
 
   const scheduleOpen = () => {
     if (timerRef.current) window.clearTimeout(timerRef.current);
@@ -258,12 +302,20 @@ export function HoverCard({ trigger, children, delayMs = 200 }: HoverCardProps) 
           {(coords) => (
             <div
               ref={cardRef}
-              className="ui-hovercard"
-              style={{ top: coords.top, left: coords.left, maxWidth: coords.maxWidth }}
+              className={`ui-hovercard ${className}`.trim()}
+              style={{ top: coords.top, left: coords.left, maxWidth: coords.maxWidth, ...style }}
               onMouseEnter={() => {
                 if (timerRef.current) window.clearTimeout(timerRef.current);
               }}
               onMouseLeave={scheduleClose}
+              onFocus={() => {
+                if (timerRef.current) window.clearTimeout(timerRef.current);
+              }}
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                  scheduleClose();
+                }
+              }}
             >
               {children}
             </div>

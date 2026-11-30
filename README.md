@@ -1,20 +1,21 @@
-# @mosaic/ui (v8.0)
+# @mosaic/ui (v9.0)
 
-**Agent-Verified, Enterprise-Scale Zero-Runtime React 18/19 UI System & Reactive Generative UI Engine** — combining CSS Cascade Layers (`@layer mosaic.base, mosaic.tokens, mosaic.components`), dual distribution (tree-shaken NPM subpaths + modular per-domain `.css` + Copy-Own CLI v3 with 3-way merge), unified headless primitives (`@mosaic/ui/primitives`), Compound APIs (`Dialog.*`, `Tabs.*`), zero-eval reactive JSON runtime (`@mosaic/ui/protocol/core`, `@mosaic/ui/protocol`, `McpAppHost` speaking native `mosaic:*`, MCP Apps JSON-RPC 2.0 & AG-UI), W3C DTCG -> Tailwind v4 Token Compiler, virtualized enterprise lists/tables, OS-partitioned visual pixel regression testing, a CSP-hardened zero-server VS Code Live Preview for both NPM & copy-own repos, and a behavioural **Headless Chromium MCP Verifier (`verify_ui_live`)**.
+**Agent-Verified, Enterprise-Scale Zero-Runtime React 18/19 UI System & Reactive Generative UI Engine** — combining CSS Cascade Layers (`@layer mosaic.base, mosaic.tokens, mosaic.components`), Windows High Contrast (`@media (forced-colors: active)`), dual distribution (16 tree-shaken NPM subpaths + modular per-domain `.css` + Copy-Own CLI with `mosaic.lock.json` & zero-data-loss `--merge`), unified headless primitives (`@mosaic/ui/primitives`), Compound APIs (`Dialog.*`, `Tabs.*`), 3-tier Generative UI Protocol (`@mosaic/ui/protocol/engine` pure TS 0-React, `@mosaic/ui/protocol/core`, `@mosaic/ui/protocol/host` speaking native `mosaic:*`, full MCP Apps SEP-1865, AG-UI & A2UI), compact LLM Structured-Output Schema Compiler (`compileLlmProtocolSchema`), W3C DTCG -> Tailwind v4 Token Compiler, virtualized enterprise lists/tables, OS-partitioned visual pixel regression testing, a CSP-hardened zero-server VS Code Live Preview (supporting `tsconfig.json` `paths`, `.json`, `.css`, NPM & copy-own repos), and a behavioural **Headless Chromium MCP Verifier (`verify_ui_live`)**.
 
-Thư viện React 18/19 UI mã nguồn mở dành cho kỷ nguyên AI Agent & Enterprise: **0 CSS-in-JS runtime**, cài qua NPM (14 subpath tree-shaken `preserveModules`) hoặc copy mã nguồn (`mosaic-ui init/add/diff/update/doctor`), biên dịch W3C DTCG tokens sang CSS + Tailwind v4 `@theme` (đã kiểm chứng với trình biên dịch `@tailwindcss/vite` thật), tự động ảo hóa danh sách 5.000+ mục (`Select`/`Combobox`/`DataTable`), kiểm thử hồi quy pixel trên cả Windows & Linux (`verify:visual`), xem trước trực tiếp trong VS Code cho cả React `.tsx` và JSON `.mosaic.json`, và tích hợp **MCP Server v4 kiểm chứng WCAG AA + tương phản + RTL + mobile 375px trực tiếp trên Chromium thật**.
+Thư viện React 18/19 UI mã nguồn mở dành cho kỷ nguyên AI Agent & Enterprise: **0 CSS-in-JS runtime**, cài qua NPM (16 subpath tree-shaken `preserveModules`, bao gồm `@mosaic/ui/protocol/engine` 0 KB React) hoặc copy mã nguồn (`mosaic-ui init/add/diff/update --merge/doctor` với `mosaic.lock.json`), hỗ trợ đầy đủ MCP Apps SEP-1865 (`ui/initialize`, `tool-input`, `resource-teardown`, CSS token bridge, bidirectional `tools/call`), AG-UI (`STATE_SNAPSHOT`, atomic 6-op RFC-6902 `STATE_DELTA`) và A2UI (`updateComponents`, `updateDataModel`), biên dịch compact LLM JSON Schema (`compileLlmProtocolSchema`), kiểm thử E2E trên `<iframe sandbox="allow-scripts">` thật (`verify:iframe`), và tích hợp **MCP Server kiểm chứng WCAG AA + tương phản + RTL + mobile 375px trực tiếp trên Chromium thật**.
 
 ---
 
 ## Key Capabilities & Empirical Guarantees
 
 - **True Module-Level Tree-Shaking (`preserveModules: true`)**: Verified via transitive import-graph size budgets ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)):
-  - `Form` (`Field`, `Fieldset`, `FormErrorSummary`): **`3.19 KB` gzip**
-  - `@mosaic/ui/primitives` (zero-styling headless hooks): **`7.32 KB` gzip**
-  - `@mosaic/ui/button`: **`4.96 KB` gzip** · `@mosaic/ui/agent`: **`9.08 KB` gzip** · `@mosaic/ui/data-table`: **`13.09 KB` gzip**
-  - `@mosaic/ui/protocol/core`: **`17.81 KB` gzip** · Full `@mosaic/ui/protocol`: **`44.86 KB` gzip**
-  - Full `@mosaic/ui/styles.css` (all modular CSS slices + tokens): **`9.21 KB` gzip** (or standalone slices: `@mosaic/ui/layout.css` **`2.30 KB`** · `@mosaic/ui/actions.css` **`2.60 KB`** · `@mosaic/ui/agent.css` **`5.78 KB`** · `@mosaic/ui/protocol.css` **`8.43 KB` gzip**)
-- **Real-Browser Accessibility & RTL Parity**: `56/56` static Light/Dark surfaces (`28` groups) + `14/14` Open-Overlay Portals (`70` total surfaces) verified with `0` WCAG 2.1 AA / `color-contrast` violations, ref-counted modal `inert` isolation, full behavioral RTL geometry & keyboard inversion, and SSR hydration safety across React 18/19.
+  - `Form` (`Field`, `Fieldset`, `FormErrorSummary`): **`3.54 KB` gzip**
+  - `@mosaic/ui/primitives` (zero-styling headless hooks): **`7.58 KB` gzip**
+  - `@mosaic/ui/button`: **`5.33 KB` gzip** · `@mosaic/ui/agent`: **`9.95 KB` gzip** · `@mosaic/ui/data-table`: **`13.81 KB` gzip**
+  - `@mosaic/ui/protocol/engine` (0 KB React, pure TS engine + SSE/NDJSON session + OpenAI/Gemini schema compiler + A2UI/AG-UI): **`15.64 KB` gzip**
+  - `@mosaic/ui/protocol/core` & `@mosaic/ui/protocol/host` (SEP-1865 host + `useProtocolSession`): **`~25.3 KB` gzip** · Full `@mosaic/ui/protocol` (35 nodes incl. `BarList`): **`58.04 KB` gzip**
+  - Full `@mosaic/ui/styles.css` (all modular CSS slices + tokens): **`9.53 KB` gzip** (or standalone slices: `@mosaic/ui/layout.css` **`2.68 KB`** · `@mosaic/ui/actions.css` **`2.96 KB`** · `@mosaic/ui/agent.css` **`6.11 KB`** · `@mosaic/ui/protocol.css` **`8.75 KB` gzip**)
+- **Real-Browser Accessibility & RTL Parity**: `56/56` static Light/Dark surfaces (`28` groups) + `14/14` Open-Overlay Portals (`70` total surfaces) verified with `0` WCAG 2.1 AA / `color-contrast` violations, LIFO stack-coordinated modal `inert` + `Tab` focus-trap isolation, full behavioral RTL geometry & keyboard inversion, and empirical SSR + Chromium E2E parity across **React 18.3.1 & 19.1.0**.
 - **First-Class Native Forms**: `forwardRef` on interactive form controls, `FieldContext` (zero duplicate `<label>`), uncontrolled `defaultChecked`/`defaultValue`, `FormData`, and native `<form>` `reset()` across custom inputs.
 - **Enterprise Scale & Mobile UX (`v5.0`)**: Auto-virtualized `Select` & `Combobox` (5,000+ options mounted with `< 25` bounded DOM nodes), `DataTable` pointer-drag `resizableColumns` + RTL-safe `stickyFirstColumn`, bottom-anchored mobile `Dialog` (`variant="sheet"`), and configurable `ToastProvider` `position` + touch swipe-to-dismiss.
 - **Visual Pixel Regression Gate (`npm run verify:visual`)**: Zero-extra-dependency Playwright + `<canvas>` RGBA pixel diff against deterministic golden baselines (`tests/visual-baselines/`) across Light, Dark, and RTL surfaces (`<= 0.5%` threshold).
@@ -27,7 +28,7 @@ Thư viện React 18/19 UI mã nguồn mở dành cho kỷ nguyên AI Agent & En
 1. **Zero-Server IDE Live Preview (VS Code / Antigravity / Cursor — strict `blob:` CSP, zero `'unsafe-eval'`)**:
    - Download the latest `.vsix` from [GitHub Releases](https://github.com/PhucPM89/mosaic-ui/releases) or build it locally (`npm run build:vscode-ext` -> `npx @vscode/vsce package` in `tools/vscode-mosaic`):
      ```sh
-     code --install-extension tools/vscode-mosaic/mosaic-ui-preview-8.0.0.vsix
+     code --install-extension tools/vscode-mosaic/mosaic-ui-preview-9.0.0.vsix
      ```
    - Supports **Colocated Stories (`*.preview.tsx` e.g. [AgentUI.preview.tsx](src/components/ui/AgentUI.preview.tsx))**, **Universal Standalone Auto-Knobs** (recursive AST fixture synthesis for arbitrary consumer components), and **Catalog Playground** with `Light | Dark`, `LTR | RTL`, `VI | EN`, JSON knob editor, and **Pin** mode (`Ctrl+Shift+M` / `Cmd+Shift+M`).
 2. **Offline Interactive Workbench (`file://`)**: Download `workbench-offline.html` from [GitHub Releases](https://github.com/PhucPM89/mosaic-ui/releases) or run `npm run build:offline` locally to open `docs/workbench-offline.html` in any browser with zero dev server.
@@ -76,7 +77,7 @@ import { StreamingMessage, ToolCallCard, PromptComposer } from '@mosaic/ui/agent
 // import { useDialog, useSlider, useListbox, Portal, Slot } from '@mosaic/ui/primitives';
 ```
 
-See the complete runnable starter in **[examples/vite-ai-workspace/](examples/vite-ai-workspace/README.md)**.
+See the runnable starters in **[examples/vite-ai-workspace/](examples/vite-ai-workspace/README.md)** and **[examples/ai-agent-live-stream/](examples/ai-agent-live-stream/README.md)** (zero-dependency AG-UI SSE + `connectProtocolStream` + `useProtocolSession`).
 
 ---
 
@@ -84,10 +85,10 @@ See the complete runnable starter in **[examples/vite-ai-workspace/](examples/vi
 
 - **[AGENTS.md](AGENTS.md)** — Non-negotiable coding constraints, CSS layer rules, theme attributes (`data-surface="dark"` / `data-theme="dark"`), and MCP reference.
 - **[.agents/skills/mosaic-ui/SKILL.md](.agents/skills/mosaic-ui/SKILL.md)** — Agent composition skill manual.
-- **[mosaic.registry.json](mosaic.registry.json)** & **[mosaic.tokens.json](mosaic.tokens.json)** & **[llms.txt](llms.txt)** — Machine-readable AST registry (`103` primitives) + W3C DTCG tokens.
+- **[mosaic.registry.json](mosaic.registry.json)** & **[mosaic.tokens.json](mosaic.tokens.json)** & **[mosaic.protocol.schema.json](mosaic.protocol.schema.json)** & **[llms.txt](llms.txt)** — Machine-readable AST registry (`135` exports), Ajv Draft-2020-12 protocol schema (`35` nodes), and W3C DTCG tokens.
 - **[bin/mosaic-mcp.mjs](bin/mosaic-mcp.mjs)** (`npx mosaic-ui-mcp`, configured in [.vscode/mcp.json](.vscode/mcp.json)):
-  - **Tools (8)**: `list_components`, `get_component_spec`, `search_tokens`, `audit_ui_code` (TypeScript AST), `validate_theme_contrast`, `compose_screen`, `validate_ui_protocol`, `verify_ui_live` (sandboxed offline Chromium + `axe-core`).
-  - **Resources (5)**: `mosaic://registry/index` (compact LLM index), `mosaic://registry`, `mosaic://tokens`, `mosaic://agents`, `mosaic://llms`.
+  - **Tools (9)**: `list_components`, `get_component_spec`, `search_tokens`, `audit_ui_code` (TypeScript AST), `validate_theme_contrast`, `compose_screen`, `verify_ui_live` (sandboxed offline Chromium + `axe-core`), `validate_ui_protocol`, `get_llm_schema` (compact flat `anyOf` schema compiler for OpenAI/Gemini/Anthropic).
+  - **Resources (6)**: `mosaic://registry/index`, `mosaic://registry`, `mosaic://protocol-schema`, `mosaic://tokens`, `mosaic://agents`, `mosaic://llms`.
 
 ---
 
@@ -101,8 +102,9 @@ npm run build:lib             # Build preserveModules ESM subpaths, styles.css &
 npm run verify:arch           # Enforce 0 hardcoded colors, 0 z-index literals, 0 physical RTL CSS, RSC 'use client'
 npm run verify:size           # Transitive dependency-graph gzip budget gate
 npm run verify:smoke          # CLI custom --dest + npm pack tarball + real Vite consumer & starter build
-npm run verify:browser        # 66-surface Chromium WCAG AA + Open-Overlay Portal + RTL + Focus-Trap + 375px Mobile gate
-npm run verify:visual         # 15-surface Chromium pixel regression gate (incl. open Portals, <= 0.5% diff)
+npm run verify:browser        # 70-surface Chromium WCAG AA + Open-Overlay Portal + RTL + Focus-Trap + 375px Mobile gate
+npm run verify:iframe         # Real Chromium <iframe sandbox="allow-scripts"> SEP-1865 + ResizeObserver + AG-UI E2E gate
+npm run verify:visual         # 18-surface Chromium pixel regression gate (incl. open Portals, <= 0.5% diff)
 npm run generate:agent-docs   # Regenerate mosaic.registry.json, mosaic.tokens.json, llms.txt & visual gallery
 npm run generate:benchmarks   # Regenerate docs/BENCHMARKS.md from live dist-lib & Chromium probe
 npm run build:offline         # Build zero-server file:// docs/workbench-offline.html

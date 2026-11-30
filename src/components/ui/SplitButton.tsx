@@ -1,4 +1,5 @@
 'use client';
+import { forwardRef, type CSSProperties } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { Button, type ButtonSize } from './Button';
 import { DropdownMenu, type MenuItem } from './DropdownMenu';
@@ -11,22 +12,29 @@ export interface SplitButtonProps {
   size?: ButtonSize;
   disabled?: boolean;
   menuAriaLabel?: string;
+  className?: string;
+  style?: CSSProperties;
 }
 
 /**
  * Primary action button paired with an attached `DropdownMenu` trigger for secondary commands.
  */
-export function SplitButton({
-  label,
-  onPrimaryClick,
-  menuItems,
-  variant = 'primary',
-  size = 'md',
-  disabled = false,
-  menuAriaLabel = 'More options',
-}: SplitButtonProps) {
+export const SplitButton = forwardRef<HTMLDivElement, SplitButtonProps>(function SplitButton(
+  {
+    label,
+    onPrimaryClick,
+    menuItems,
+    variant = 'primary',
+    size = 'md',
+    disabled = false,
+    menuAriaLabel = 'More options',
+    className = '',
+    style,
+  },
+  ref,
+) {
   return (
-    <div role="group" aria-label={label} className="ui-btn-group">
+    <div ref={ref} role="group" aria-label={label} className={`ui-btn-group ${className}`.trim()} style={style}>
       <Button variant={variant} size={size} disabled={disabled} onClick={onPrimaryClick}>
         {label}
       </Button>
@@ -48,4 +56,4 @@ export function SplitButton({
       />
     </div>
   );
-}
+});

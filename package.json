@@ -1,6 +1,6 @@
 {
   "name": "@mosaic/ui",
-  "version": "8.0.0",
+  "version": "9.0.0",
   "description": "Agent-native, token-driven React 18/19 UI primitives and bilingual workbench with zero runtime CSS-in-JS.",
   "license": "Apache-2.0",
   "type": "module",
@@ -71,6 +71,14 @@
       "types": "./dist-lib/types/subpaths/protocol-core.d.ts",
       "import": "./dist-lib/protocol-core.js"
     },
+    "./protocol/engine": {
+      "types": "./dist-lib/types/subpaths/protocol-engine.d.ts",
+      "import": "./dist-lib/protocol-engine.js"
+    },
+    "./protocol/host": {
+      "types": "./dist-lib/types/subpaths/protocol-host.d.ts",
+      "import": "./dist-lib/protocol-host.js"
+    },
     "./protocol.schema.json": "./mosaic.protocol.schema.json",
     "./styles.css": "./dist-lib/styles.css",
     "./tokens.css": "./dist-lib/tokens.css",
@@ -90,6 +98,9 @@
     "dist-lib",
     "bin",
     "src/components/ui",
+    "!src/components/ui/__tests__",
+    "!src/components/ui/**/*.test.*",
+    "!src/components/ui/**/*.preview.tsx",
     "src/styles/tokens.css",
     "AGENTS.md",
     "llms.txt",
@@ -110,6 +121,7 @@
     "build:lib": "vite build --config vite.lib.config.ts && tsc -p tsconfig.lib.json && node scripts/build-domain-css.mjs",
     "verify:arch": "node scripts/verify-architecture.mjs",
     "verify:browser": "node scripts/verify-browser-a11y.mjs",
+    "verify:iframe": "node scripts/verify-iframe-e2e.mjs",
     "verify:visual": "node scripts/verify-visual.mjs",
     "verify:visual:update": "node scripts/verify-visual.mjs --update",
     "verify:smoke": "node scripts/verify-consumer-smoke.mjs",
@@ -135,6 +147,7 @@
     "@types/vscode": "^1.146.0",
     "@vitejs/plugin-react": "^4.4.1",
     "@vscode/vsce": "^4.1.1",
+    "ajv": "^8.20.0",
     "axe-core": "^4.14.1",
     "jsdom": "^26.1.0",
     "lucide-react": "^0.511.0",
@@ -145,6 +158,6 @@
     "tailwindcss": "^4.3.5",
     "typescript": "~5.8.3",
     "vite": "^6.3.5",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
   }
 }

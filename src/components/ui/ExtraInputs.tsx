@@ -17,6 +17,8 @@ export interface SearchInputProps {
   onChange?: (value: string) => void;
   placeholder?: string;
   shortcutHint?: string;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(function SearchInput(
@@ -29,6 +31,8 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
     onChange,
     placeholder,
     shortcutHint,
+    className = '',
+    style,
   },
   ref
 ) {
@@ -49,7 +53,7 @@ export const SearchInput = forwardRef<HTMLInputElement, SearchInputProps>(functi
   useFormReset(inputRef, () => setCurrent(initialRef.current));
 
   return (
-    <div className="ui-field">
+    <div className={`ui-field ${className}`.trim()} style={style}>
       {label && (
         <label htmlFor={id} className="ui-field__label">
           {label}
@@ -96,6 +100,8 @@ export interface EditableTextProps {
   defaultValue?: string;
   onSave?: (next: string) => void;
   ariaLabel?: string;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 export function EditableText({
@@ -103,6 +109,8 @@ export function EditableText({
   defaultValue,
   onSave,
   ariaLabel,
+  className = '',
+  style,
 }: EditableTextProps) {
   const { messages } = useMosaicLocale();
   const resolvedAriaLabel = ariaLabel ?? messages.editText;
@@ -123,7 +131,7 @@ export function EditableText({
 
   if (editing) {
     return (
-      <div className="ui-editable-row">
+      <div className={`ui-editable-row ${className}`.trim()} style={style}>
         <input
           type="text"
           autoFocus
@@ -157,7 +165,8 @@ export function EditableText({
   return (
     <button
       type="button"
-      className="ui-editable-display"
+      className={`ui-editable-display ${className}`.trim()}
+      style={style}
       aria-label={`${resolvedAriaLabel}: ${current}`}
       onClick={() => {
         setDraft(current);
@@ -179,6 +188,8 @@ export interface ColorPickerProps {
   defaultValue?: string;
   onChange?: (hex: string) => void;
   swatches?: readonly string[];
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 export const ColorPicker = forwardRef<HTMLInputElement, ColorPickerProps>(function ColorPicker(
@@ -189,6 +200,8 @@ export const ColorPicker = forwardRef<HTMLInputElement, ColorPickerProps>(functi
     defaultValue = '#1d4ed8',
     onChange,
     swatches = DEFAULT_SWATCHES,
+    className = '',
+    style,
   },
   ref
 ) {
@@ -206,7 +219,7 @@ export const ColorPicker = forwardRef<HTMLInputElement, ColorPickerProps>(functi
   useFormReset(inputRef, () => setCurrent(initialRef.current));
 
   return (
-    <div className="ui-field">
+    <div className={`ui-field ${className}`.trim()} style={style}>
       {label && (
         <label htmlFor={id} className="ui-field__label">
           {label}
@@ -259,6 +272,8 @@ export interface TagInputProps {
   defaultValue?: string[];
   onChange?: (tags: string[]) => void;
   placeholder?: string;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(function TagInput(
@@ -269,6 +284,8 @@ export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(function Tag
     defaultValue = [],
     onChange,
     placeholder = 'Type and press Enter...',
+    className = '',
+    style,
   },
   ref
 ) {
@@ -309,7 +326,7 @@ export const TagInput = forwardRef<HTMLInputElement, TagInputProps>(function Tag
   };
 
   return (
-    <div className="ui-field">
+    <div className={`ui-field ${className}`.trim()} style={style}>
       {label && (
         <label htmlFor={id} className="ui-field__label">
           {label}

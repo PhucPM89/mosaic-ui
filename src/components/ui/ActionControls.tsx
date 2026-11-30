@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type ButtonHTMLAttributes,
+  type CSSProperties,
   type ReactNode,
 } from 'react';
 import { Button, type ButtonSize, type ButtonVariant } from './Button';
@@ -55,6 +56,8 @@ export interface ToggleGroupProps<T extends string> {
   value: readonly T[];
   onChange: (next: T[]) => void;
   size?: ButtonSize;
+  className?: string;
+  style?: CSSProperties;
 }
 
 export function ToggleGroup<T extends string>({
@@ -63,6 +66,8 @@ export function ToggleGroup<T extends string>({
   value = [],
   onChange,
   size = 'sm',
+  className = '',
+  style,
 }: ToggleGroupProps<T>) {
   const toggle = (itemVal: T) => {
     if (value.includes(itemVal)) {
@@ -73,7 +78,7 @@ export function ToggleGroup<T extends string>({
   };
 
   return (
-    <div role="group" aria-label={ariaLabel} className="ui-btn-group">
+    <div role="group" aria-label={ariaLabel} className={`ui-btn-group ${className}`.trim()} style={style}>
       {options.map((opt) => {
         const pressed = value.includes(opt.value);
         return (
@@ -102,6 +107,8 @@ export interface HoldToConfirmButtonProps {
   onConfirm: () => void;
   size?: ButtonSize;
   disabled?: boolean;
+  className?: string;
+  style?: CSSProperties;
 }
 
 export function HoldToConfirmButton({
@@ -111,6 +118,8 @@ export function HoldToConfirmButton({
   onConfirm,
   size = 'md',
   disabled = false,
+  className = '',
+  style,
 }: HoldToConfirmButtonProps) {
   const { messages } = useMosaicLocale();
   const resolvedHoldingLabel = holdingLabel ?? messages.keepHolding;
@@ -158,7 +167,8 @@ export function HoldToConfirmButton({
       type="button"
       disabled={disabled}
       aria-label={holding ? holdingLabel : label}
-      className={`ui-btn ui-btn--destructive ui-btn--${size} ui-hold-btn`.trim()}
+      className={`ui-btn ui-btn--destructive ui-btn--${size} ui-hold-btn ${className}`.trim()}
+      style={style}
       onPointerDown={start}
       onPointerUp={stop}
       onPointerLeave={stop}
@@ -193,6 +203,8 @@ export interface FileTriggerButtonProps {
   variant?: ButtonVariant;
   size?: ButtonSize;
   leftIcon?: ReactNode;
+  className?: string;
+  style?: CSSProperties;
 }
 
 export function FileTriggerButton({
@@ -203,6 +215,8 @@ export function FileTriggerButton({
   variant = 'secondary',
   size = 'md',
   leftIcon,
+  className,
+  style,
 }: FileTriggerButtonProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -223,6 +237,8 @@ export function FileTriggerButton({
       <Button
         variant={variant}
         size={size}
+        className={className}
+        style={style}
         leftIcon={leftIcon}
         onClick={() => inputRef.current?.click()}
       >

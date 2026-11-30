@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import * as vscode from 'vscode';
@@ -42,12 +43,11 @@ function collectDirtyOverrides(): Map<string, string> {
 }
 
 function createNonce(): string {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  let out = '';
-  for (let i = 0; i < 24; i++) {
-    out += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return out;
+  return randomBytes(18).toString('base64url');
+}
+
+function escapeStyleTag(css: string): string {
+  return css.replace(/<\/style/gi, '<\\/style');
 }
 
 export function buildWebviewHtml(
@@ -71,10 +71,10 @@ export function buildWebviewHtml(
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src ${webview.cspSource} 'nonce-${nonce}' blob:; img-src https: data:; font-src data: https:;" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Mosaic UI Live Preview</title>
-  <style id="mosaic-tokens-css">${initialPayload.tokensCss}</style>
-  <style id="mosaic-global-css">${initialPayload.globalCss}</style>
-  <style id="mosaic-ui-css">${initialPayload.uiCss}</style>
-  <style id="mosaic-wb-css">${initialPayload.workbenchCss}</style>
+  <style id="mosaic-tokens-css">${escapeStyleTag(initialPayload.tokensCss)}</style>
+  <style id="mosaic-global-css">${escapeStyleTag(initialPayload.globalCss)}</style>
+  <style id="mosaic-ui-css">${escapeStyleTag(initialPayload.uiCss)}</style>
+  <style id="mosaic-wb-css">${escapeStyleTag(initialPayload.workbenchCss)}</style>
   <style>
     @layer mosaic.base {
       body {

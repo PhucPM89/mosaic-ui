@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -19,13 +19,23 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(__dirname, '..');
 
 let protocolSchema = null;
+let protocolLlmSchema = null;
 const protocolDistPath = resolve(rootDir, 'dist-lib/components/ui/protocol/schema.js');
+const protocolLlmDistPath = resolve(rootDir, 'dist-lib/components/ui/protocol/llmSchema.js');
 const protocolSrcPath = resolve(rootDir, 'src/components/ui/protocol/schema.ts');
+const protocolLlmSrcPath = resolve(rootDir, 'src/components/ui/protocol/llmSchema.ts');
 if (existsSync(protocolDistPath)) {
   try {
     protocolSchema = await import(`file://${protocolDistPath.replace(/\\/g, '/')}`);
   } catch {
     protocolSchema = null;
+  }
+  if (existsSync(protocolLlmDistPath)) {
+    try {
+      protocolLlmSchema = await import(`file://${protocolLlmDistPath.replace(/\\/g, '/')}`);
+    } catch {
+      protocolLlmSchema = null;
+    }
   }
 } else if (existsSync(protocolSrcPath) && tsCompiler) {
   try {
@@ -51,9 +61,46 @@ if (existsSync(protocolDistPath)) {
         throw new Error(`Unexpected require inside schema fallback: ${spec}`);
       },
     });
+    if (existsSync(protocolLlmSrcPath)) {
+      protocolLlmSchema = loadTsCjs(protocolLlmSrcPath, {
+        require: (spec) => {
+          if (spec === './constraints') return constraintsExports;
+          if (spec === './schema') return protocolSchema;
+          throw new Error(`Unexpected require inside llmSchema fallback: ${spec}`);
+        },
+      });
+    }
   } catch {
     protocolSchema = null;
   }
+}
+
+export function getLlmSchemaTool({
+  components,
+  mode = 'compact',
+  includeBind = true,
+  includeConditions = true,
+  includeActions = true,
+  includeState,
+} = {}) {
+  if (!protocolLlmSchema?.compileLlmProtocolSchema) {
+    throw new Error('LLM schema compiler unavailable; run `npm run build:lib` first.');
+  }
+  const schema = protocolLlmSchema.compileLlmProtocolSchema({
+    components,
+    mode,
+    includeBind,
+    includeConditions,
+    includeActions,
+    ...(typeof includeState === 'boolean' ? { includeState } : {}),
+  });
+  const bytes = Buffer.byteLength(JSON.stringify(schema), 'utf8');
+  return {
+    mode,
+    bytes,
+    approxTokens: Math.ceil(bytes / 4),
+    schema,
+  };
 }
 
 export function validateUiProtocolTool({
@@ -71,8 +118,18 @@ export function validateUiProtocolTool({
   return protocolSchema.validateUiProtocol(payload, { maxDepth, maxNodes, streaming });
 }
 
+let cachedRegistry = null;
+let cachedRegistryMtime = -1;
+
 function loadRegistry() {
-  return JSON.parse(readFileSync(resolve(rootDir, 'mosaic.registry.json'), 'utf8'));
+  const regPath = resolve(rootDir, 'mosaic.registry.json');
+  const mtime = statSync(regPath).mtimeMs;
+  if (cachedRegistry && cachedRegistryMtime === mtime) {
+    return cachedRegistry;
+  }
+  cachedRegistry = JSON.parse(readFileSync(regPath, 'utf8'));
+  cachedRegistryMtime = mtime;
+  return cachedRegistry;
 }
 
 function readDocText(relPath) {
@@ -156,21 +213,25 @@ export function auditUiCode({ code, filename = 'Component.tsx' } = {}) {
   const isCss = filename.toLowerCase().endsWith('.css');
 
   if (isCss) {
-    if (/transition\s*:\s*all\b/i.test(code)) {
+    // Strip CSS /* ... */ comments (except rtl-physical-ok markers) so docs/notes never trigger false positives
+    const cssNoComments = code.replace(/\/\*[\s\S]*?\*\//g, (m) =>
+      m.includes('rtl-physical-ok') ? m : '',
+    );
+    if (/transition\s*:\s*all\b/i.test(cssNoComments)) {
       issues.push({
         rule: 'no-transition-all',
         severity: 'error',
         message: 'Avoid "transition: all"; list explicit CSS properties instead.',
       });
     }
-    if (/#[0-9a-fA-F]{3,8}\b/.test(code) || /\brgba?\s*\(/i.test(code)) {
+    if (/#[0-9a-fA-F]{3,8}\b/.test(cssNoComments) || /\brgba?\s*\(/i.test(cssNoComments)) {
       issues.push({
         rule: 'semantic-tokens-only',
         severity: 'error',
         message: 'Hardcoded hex/rgb color literal detected in CSS. Consume variables from tokens.css.',
       });
     }
-    if (/\bz-index\s*:\s*\d+/.test(code)) {
+    if (/\bz-index\s*:\s*\d+/.test(cssNoComments)) {
       issues.push({
         rule: 'no-hardcoded-z-index',
         severity: 'error',
@@ -178,11 +239,11 @@ export function auditUiCode({ code, filename = 'Component.tsx' } = {}) {
       });
     }
     if (
-      !code.includes('rtl-physical-ok') &&
+      !cssNoComments.includes('rtl-physical-ok') &&
       (/\b(margin-left|margin-right|padding-left|padding-right|border-left|border-right|border-top-left-radius|border-top-right-radius|border-bottom-left-radius|border-bottom-right-radius|text-align:\s*(left|right)|transform-origin:\s*(left|right))\b/.test(
-        code,
+        cssNoComments,
       ) ||
-        /(?:^|[;{\n\s])(left|right)\s*:/.test(code))
+        /(?:^|[;{\n\s])(left|right)\s*:/.test(cssNoComments))
     ) {
       issues.push({
         rule: 'logical-rtl-css',
@@ -236,7 +297,7 @@ export function auditUiCode({ code, filename = 'Component.tsx' } = {}) {
               'Use useConfirm() or useToast() from @mosaic/ui instead of blocking browser confirm()/alert().',
             );
           }
-          if (/^use(State|Effect|Ref|Context|LayoutEffect|Reducer)$/.test(callee.text)) {
+          if (/^use[A-Z][A-Za-z0-9]*$/.test(callee.text)) {
             usesHook = true;
           }
         } else if (
@@ -282,8 +343,17 @@ export function auditUiCode({ code, filename = 'Component.tsx' } = {}) {
         if (tag === 'TooltipProvider') hasTooltipProvider = true;
 
         if (tsCompiler.isJsxOpeningElement(node) && isButtonLike) {
+          // `<Button asChild><a href="..."/></Button>` delegates rendering to its child via Slot (no nested button!)
+          const hasAsChild = node.attributes.properties.some(
+            (attr) =>
+              tsCompiler.isJsxAttribute(attr) &&
+              attr.name.getText(sf) === 'asChild' &&
+              (!attr.initializer ||
+                (tsCompiler.isJsxExpression(attr.initializer) &&
+                  attr.initializer.expression?.kind !== tsCompiler.SyntaxKind.FalseKeyword)),
+          );
           tsCompiler.forEachChild(node.parent, (child) => {
-            if (child !== node) visit(child, true);
+            if (child !== node) visit(child, !hasAsChild);
           });
           return;
         }
@@ -412,8 +482,8 @@ export function validateThemeContrast({
   surface = 'light',
 } = {}) {
   const targetColor = accent ?? foreground;
-  const fgRgb = parseColorRgb(accent ? foreground : foreground);
-  const bgRgb = parseColorRgb(accent ? accent : background);
+  const fgRgb = parseColorRgb(foreground);
+  const bgRgb = parseColorRgb(accent ?? background);
   if (!fgRgb || !bgRgb) {
     throw new Error('Provide valid #hex or rgb() colors for accent/foreground/background.');
   }
@@ -480,11 +550,14 @@ export function composeScreen({ intent = '', locale = 'en' } = {}) {
     sections.push('Agent conversation thread with StreamingMessage, ToolCallCard approval gates, DiffViewer review, and IME-safe PromptComposer.');
   }
   if (/(core widget|micro|lightweight|protocol core)/.test(q)) {
-    add('@mosaic/ui/protocol/core', ['MosaicCoreRenderer', 'McpCoreAppHost', 'applyProtocolPatch'], ['protocol']);
-    sections.push('Lightweight sandboxed Generative UI core runtime (@mosaic/ui/protocol/core) + RFC-6902 mosaic:patch host.');
+    add('@mosaic/ui/protocol/engine', ['createProtocolSession', 'connectProtocolStream', 'compileLlmProtocolSchema'], ['protocol']);
+    add('@mosaic/ui/protocol/core', ['MosaicCoreRenderer', 'applyProtocolPatch'], ['protocol']);
+    add('@mosaic/ui/protocol/host', ['McpCoreAppHost', 'useProtocolSession'], ['protocol']);
+    sections.push('3-tier lightweight Generative UI runtime (@mosaic/ui/protocol/engine + /core + /host) with SSE/NDJSON sessions & SEP-1865.');
   } else if (/(protocol|generative|schema|json-ui|mcp app)/.test(q)) {
-    add('@mosaic/ui/protocol', ['MosaicRenderer', 'McpAppHost', 'validateUiProtocol', 'applyProtocolPatch'], ['protocol']);
-    sections.push('Sandboxed Generative UI schema renderer (MosaicRenderer + streaming partial JSON repair) and postMessage McpAppHost bridge.');
+    add('@mosaic/ui/protocol/engine', ['compileLlmProtocolSchema', 'createProtocolSession', 'connectProtocolStream'], ['protocol']);
+    add('@mosaic/ui/protocol', ['MosaicRenderer', 'McpAppHost', 'useProtocolSession', 'validateUiProtocol', 'applyProtocolPatch'], ['protocol']);
+    sections.push('Sandboxed 35-node Generative UI renderer (MosaicRenderer + BarList + streaming SSE/NDJSON session) and SEP-1865/AG-UI/A2UI McpAppHost.');
   }
   if (/(table|grid|crud|list|billing|invoice|user|log|audit|csv|analytics|dashboard|kpi|metric)/.test(q)) {
     add('@mosaic/ui/data', ['DataTable', 'StatCard', 'BarList'], ['DataTable', 'StatCard', 'DataVisualization']);
@@ -656,7 +729,7 @@ const TOOLS = [
   },
   {
     name: 'validate_ui_protocol',
-    description: 'Validate and sanitize an LLM/Agent JSON UI tree or streaming partial JSON against the allowlisted @mosaic/ui/protocol catalog (depth/node budgets, URL safety, prototype & handler stripping).',
+    description: 'Validate and sanitize an LLM/Agent JSON UI tree or streaming partial JSON against the allowlisted @mosaic/ui/protocol catalog (depth/node/payload budgets, URL safety, prototype & handler stripping).',
     inputSchema: {
       type: 'object',
       required: ['payload'],
@@ -668,12 +741,33 @@ const TOOLS = [
       },
     },
   },
+  {
+    name: 'get_llm_schema',
+    description: 'Compile a bounded, provider-compliant JSON Schema (compact, openai-strict object envelope, or flat Gemini OpenAPI 3.0 subset) tailored to the requested Mosaic protocol components.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        components: {
+          description: 'Array of Mosaic protocol component names (e.g. ["Stack","StatCard","BarList","Button"]) or "all".',
+        },
+        mode: {
+          type: 'string',
+          enum: ['compact', 'openai-strict', 'gemini'],
+          default: 'compact',
+        },
+        includeBind: { type: 'boolean', default: true },
+        includeConditions: { type: 'boolean', default: true },
+        includeActions: { type: 'boolean', default: true },
+        includeState: { type: 'boolean' },
+      },
+    },
+  },
 ];
 
 const RESOURCES = [
   { uri: 'mosaic://registry/index', name: 'Mosaic UI Compact Registry Index (~5KB)', mimeType: 'application/json' },
   { uri: 'mosaic://registry', name: 'Mosaic UI Full AST Registry v2', mimeType: 'application/json' },
-  { uri: 'mosaic://protocol-schema', name: 'Mosaic UI Generative UI Protocol JSON Schema (34 nodes)', mimeType: 'application/json' },
+  { uri: 'mosaic://protocol-schema', name: 'Mosaic UI Generative UI Protocol JSON Schema (35 nodes)', mimeType: 'application/json' },
   { uri: 'mosaic://tokens', name: 'Mosaic UI W3C DTCG Design Tokens', mimeType: 'application/json' },
   { uri: 'mosaic://agents', name: 'AGENTS.md Rules & Constraints', mimeType: 'text/markdown' },
   { uri: 'mosaic://llms', name: 'llms.txt Concise Component Index', mimeType: 'text/plain' },
@@ -720,6 +814,7 @@ export function handleRpcRequest(req) {
       else if (toolName === 'validate_theme_contrast') payload = validateThemeContrast(args);
       else if (toolName === 'compose_screen') payload = composeScreen(args);
       else if (toolName === 'validate_ui_protocol') payload = validateUiProtocolTool(args);
+      else if (toolName === 'get_llm_schema') payload = getLlmSchemaTool(args);
       else {
         return {
           jsonrpc: '2.0',
@@ -842,26 +937,48 @@ const isEntrypoint =
 
 if (isEntrypoint) {
   const rl = createInterface({ input: process.stdin, crlfDelay: Infinity });
-  let serialQueue = Promise.resolve();
+  let verifyQueue = Promise.resolve();
+  const writeResponse = (obj) => {
+    if (obj) process.stdout.write(`${JSON.stringify(obj)}\n`);
+  };
   rl.on('line', (line) => {
     const trimmed = line.trim();
     if (!trimmed) return;
-    serialQueue = serialQueue.then(async () => {
-      try {
-        const parsed = JSON.parse(trimmed);
-        const response = await handleRpcRequestAsync(parsed);
-        if (response) {
-          process.stdout.write(`${JSON.stringify(response)}\n`);
-        }
-      } catch (err) {
-        process.stdout.write(
-          `${JSON.stringify({
+    let parsed;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch (err) {
+      writeResponse({
+        jsonrpc: '2.0',
+        id: null,
+        error: { code: -32700, message: err instanceof Error ? err.message : 'Parse error' },
+      });
+      return;
+    }
+    const isSlowVerify = parsed?.method === 'tools/call' && parsed?.params?.name === 'verify_ui_live';
+    if (isSlowVerify) {
+      // Serialize heavy Chromium verifications without blocking fast metadata/audit tools
+      verifyQueue = verifyQueue.then(async () => {
+        try {
+          writeResponse(await handleRpcRequestAsync(parsed));
+        } catch (err) {
+          writeResponse({
             jsonrpc: '2.0',
-            id: null,
-            error: { code: -32700, message: err instanceof Error ? err.message : 'Parse error' },
-          })}\n`,
-        );
+            id: parsed?.id ?? null,
+            error: { code: -32000, message: err instanceof Error ? err.message : String(err) },
+          });
+        }
+      });
+    } else {
+      try {
+        writeResponse(handleRpcRequest(parsed));
+      } catch (err) {
+        writeResponse({
+          jsonrpc: '2.0',
+          id: parsed?.id ?? null,
+          error: { code: -32000, message: err instanceof Error ? err.message : String(err) },
+        });
       }
-    });
+    }
   });
 }

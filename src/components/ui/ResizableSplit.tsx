@@ -13,6 +13,8 @@ export interface ResizableSplitProps {
   minRatio?: number;
   maxRatio?: number;
   height?: number | string;
+  className?: string;
+  style?: import('react').CSSProperties;
 }
 
 export function ResizableSplit({
@@ -24,6 +26,8 @@ export function ResizableSplit({
   minRatio = 20,
   maxRatio = 75,
   height = 320,
+  className = '',
+  style,
 }: ResizableSplitProps) {
   const { messages } = useMosaicLocale();
   const [currentRatio, setCurrentRatio] = useControllableState({
@@ -73,7 +77,7 @@ export function ResizableSplit({
   };
 
   return (
-    <div ref={containerRef} className="ui-split" style={{ height }}>
+    <div ref={containerRef} className={`ui-split ${className}`.trim()} style={{ height, ...style }}>
       <div className="ui-split__pane" style={{ width: `${currentRatio}%` }}>
         {left}
       </div>
