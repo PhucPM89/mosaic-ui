@@ -14,13 +14,16 @@ export {
 } from '../components/ui/Feedback';
 export {
   Accordion,
+  type AccordionItem,
+  type AccordionProps,
+} from '../components/ui/Disclosure';
+export {
   Progress,
   ProgressRing,
   Skeleton,
   Spinner,
-  type AccordionItem,
-  type AccordionProps,
-} from '../components/ui/Disclosure';
+  type ProgressProps,
+} from '../components/ui/Progress';
 export {
   Avatar,
   AvatarGroup,

@@ -169,8 +169,8 @@ export async function closeVerifyBrowser() {
  * - Enforces hard execution timeout to guard against infinite loops
  * - Reuses a warm Chromium instance with an unref'd idle TTL for fast repeat calls
  */
-const ALLOWED_SNIPPET_SPECIFIER =
-  /^(?:react(?:\/jsx-(?:dev-)?runtime)?|react-dom(?:\/client)?|lucide-react|@mosaic\/ui(?:\/(?:button|data-table|agent|actions|inputs|navigation|overlays|feedback|data|layout|primitives|protocol|styles.*\.css))?)$/;
+export const ALLOWED_SNIPPET_SPECIFIER =
+  /^(?:react(?:\/jsx-(?:dev-)?runtime)?|react-dom(?:\/client)?|lucide-react|@mosaic\/ui(?:\/(?:button|data-table|agent|actions|inputs|navigation|overlays|feedback|data|layout|primitives|protocol(?:\/core)?|(?:styles|tokens|actions|inputs|navigation|overlays|feedback|data|agent|layout|protocol)(?:\.css)?|styles\/.*\.css))?)$/;
 
 export async function verifyUiLive({
   code,

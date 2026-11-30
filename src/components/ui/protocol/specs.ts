@@ -1,5 +1,7 @@
 import type { PROTOCOL_COMPONENTS } from './schema';
 
+export type { ProtocolPropRule } from './constraints';
+
 export interface ProtocolComponentSpec {
   type: (typeof PROTOCOL_COMPONENTS)[number];
   plugin: 'core' | 'data' | 'form' | 'agent';

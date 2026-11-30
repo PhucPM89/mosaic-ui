@@ -3,7 +3,7 @@ import { Fragment, useState, type ReactNode } from 'react';
 import { Check, ChevronDown, Clock, Terminal, XCircle } from 'lucide-react';
 import { Button, CopyButton } from './Button';
 import { CodeBlock } from './DataVisualization';
-import { Spinner } from './Disclosure';
+import { Spinner } from './Progress';
 import { useMosaicLocale } from './core/i18n';
 
 export interface CitationItem {

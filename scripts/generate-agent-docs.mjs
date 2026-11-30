@@ -9,6 +9,7 @@ const rootDir = resolve(__dirname, '..');
 
 const CSS_DOMAIN_MAP = {
   Button: 'styles/actions.css',
+  SplitButton: 'styles/overlays.css',
   SegmentedControl: 'styles/navigation.css',
   Tabs: 'styles/navigation.css',
   Pagination: 'styles/navigation.css',
@@ -32,11 +33,13 @@ const CSS_DOMAIN_MAP = {
   ConfirmDialog: 'styles/overlays.css',
   Feedback: 'styles/feedback.css',
   Disclosure: 'styles/feedback.css',
+  Progress: 'styles/feedback.css',
   Avatar: 'styles/feedback.css',
   DataTable: 'styles/data.css',
   TreeView: 'styles/data.css',
   ResizableSplit: 'styles/data.css',
   DataVisualization: 'styles/data.css',
+  StatCard: 'styles/data.css',
   Layout: 'styles/layout.css',
   Typography: 'styles/layout.css',
   Productivity: 'styles/productivity.css',
@@ -1010,6 +1013,68 @@ const transpiledProto = ts.transpileModule(protocolSpecsTs, {
 const protoMod = { exports: {} };
 vm.runInNewContext(transpiledProto, { exports: protoMod.exports, module: protoMod });
 const protoSpecs = protoMod.exports.PROTOCOL_COMPONENT_SPECS ?? [];
+const protocolConstraintsTs = readFileSync(
+  resolve(rootDir, 'src/components/ui/protocol/constraints.ts'),
+  'utf8',
+);
+const transpiledConstraints = ts.transpileModule(protocolConstraintsTs, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const constraintsMod = { exports: {} };
+vm.runInNewContext(transpiledConstraints, {
+  exports: constraintsMod.exports,
+  module: constraintsMod,
+});
+const protoConstraints = constraintsMod.exports.PROTOCOL_PROP_CONSTRAINTS ?? {};
+
+function toJsonSchemaProp(rule) {
+  if (rule.type === 'string') {
+    return {
+      type: 'string',
+      ...(rule.enum ? { enum: [...rule.enum] } : {}),
+    };
+  }
+  if (rule.type === 'number') {
+    return {
+      type: 'number',
+      ...(rule.minimum !== undefined ? { minimum: rule.minimum } : {}),
+      ...(rule.maximum !== undefined ? { maximum: rule.maximum } : {}),
+    };
+  }
+  if (rule.type === 'boolean') return { type: 'boolean' };
+  if (rule.type === 'string | number') return { type: ['string', 'number'] };
+  if (rule.type === 'array') {
+    return {
+      type: 'array',
+      ...(rule.itemType ? { items: { type: rule.itemType } } : {}),
+    };
+  }
+  return {};
+}
+
+const protocolComponentBranches = protoSpecs.map((spec) => {
+  const rules = protoConstraints[spec.type] ?? {};
+  const properties = Object.fromEntries(
+    Object.entries(rules).map(([propName, rule]) => [propName, toJsonSchemaProp(rule)]),
+  );
+  return {
+    if: {
+      properties: { type: { const: spec.type } },
+      required: ['type'],
+    },
+    then: {
+      properties: {
+        props: {
+          type: 'object',
+          additionalProperties: false,
+          properties,
+        },
+        ...(spec.acceptsChildren === false ? { children: { maxItems: 0 } } : {}),
+      },
+    },
+  };
+});
+
 const protocolJsonSchema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
   $id: 'https://mosaic-ui.dev/schemas/protocol.v1.json',
@@ -1040,6 +1105,7 @@ const protocolJsonSchema = {
       items: { $ref: '#' },
     },
   },
+  allOf: protocolComponentBranches,
   'x-components': protoSpecs,
 };
 writeFileSync(

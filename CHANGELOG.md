@@ -1,5 +1,13 @@
 # Changelog
 
+## 7.1.0
+
+### Atomic Splits, Strict Draft-2020-12 Protocol Schema, `mosaic:patch`, Sandbox Trust & Webview Runtime Fix
+- **Zero-Overlay `@mosaic/ui/button` & Atomic Component Splits**: Split `SplitButton` out of `Button.tsx` (reducing `@mosaic/ui/button` transitive gzip size from `11 KB` down to **`4.86 KB`** across 5 modules), split `Progress`/`Spinner`/`Skeleton`/`ProgressRing` into `Progress.tsx`, and split `StatCard` into `StatCard.tsx` while preserving 100% existing barrel and subpath exports.
+- **VS Code Webview Parse Fix & Live Runtime Verification**: Fixed unescaped newline literals inside `buildWebviewHtml(...)`'s `loadFactoriesViaBlob` generator in `tools/vscode-mosaic/src/extension.ts` (verified via real JSDOM script evaluation + `.mosaic.json` `live-update` tests) and wired `mosaic:error` error telemetry into the VS Code Protocol Event Inspector.
+- **Opaque Sandbox Trust, Incremental Forms & Error Telemetry**: Fixed `McpAppHostBase` to trust `event.source === window.parent` under opaque `"null"` sandbox iframe origins while still blocking untrusted sources, added `mosaic:error` outbound bridge events via `MosaicRendererProps.onError`, and updated `ProtocolForm` to merge newly streamed field defaults incrementally without overwriting user-edited inputs.
+- **Strict Protocol Prop Constraints & RFC-6902 `mosaic:patch`**: Added `PROTOCOL_PROP_CONSTRAINTS` (`invalid-prop` runtime validation + Draft-2020-12 `allOf` / `if-then` branches across all 34 components in `mosaic.protocol.schema.json`), implemented `applyProtocolPatch` + `{ type: 'mosaic:patch', ops }` supporting JSON Pointer (`/children/0/...`) and `@id/<id>/...` paths with prototype-pollution guards, allowed `@mosaic/ui/protocol/core` & modular CSS slices in `verify_ui_live`, upgraded `examples/vite-ai-workspace`, and bumped CI/Pages/Release workflows to Node 24.
+
 ## 7.0.0
 
 ### Modular Protocol Core, ReDoS/Origin Hardening, Canonical Schema & Real Tailwind v4 Gate

@@ -7,8 +7,7 @@ import {
   type ButtonHTMLAttributes,
   type ReactNode,
 } from 'react';
-import { Check, ChevronDown, Copy } from 'lucide-react';
-import { DropdownMenu, type MenuItem } from './DropdownMenu';
+import { Check, Copy } from 'lucide-react';
 import { Slot } from './core/Slot';
 import { useClipboard } from './core/hooks';
 import { useMosaicLocale } from './core/i18n';
@@ -171,50 +170,6 @@ export const ToggleButton = forwardRef<HTMLButtonElement, ToggleButtonProps>(fun
     </button>
   );
 });
-
-export interface SplitButtonProps {
-  label: string;
-  onPrimaryClick: () => void;
-  menuItems: readonly MenuItem[];
-  variant?: 'primary' | 'secondary';
-  size?: ButtonSize;
-  disabled?: boolean;
-  menuAriaLabel?: string;
-}
-
-export function SplitButton({
-  label,
-  onPrimaryClick,
-  menuItems,
-  variant = 'primary',
-  size = 'md',
-  disabled = false,
-  menuAriaLabel = 'More options',
-}: SplitButtonProps) {
-  return (
-    <div role="group" aria-label={label} className="ui-btn-group">
-      <Button variant={variant} size={size} disabled={disabled} onClick={onPrimaryClick}>
-        {label}
-      </Button>
-      <DropdownMenu
-        align="end"
-        ariaLabel={menuAriaLabel}
-        items={menuItems}
-        trigger={(props) => (
-          <button
-            type="button"
-            disabled={disabled}
-            aria-label={menuAriaLabel}
-            className={`ui-btn ui-btn--icon ui-btn--${variant} ui-btn--${size} ui-split-btn__arrow`.trim()}
-            {...props}
-          >
-            <ChevronDown size={15} aria-hidden="true" />
-          </button>
-        )}
-      />
-    </div>
-  );
-}
 
 export function ButtonGroup({
   children,

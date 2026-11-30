@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState, type ComponentType } from 'react';
 import type { MosaicRendererProps } from './core';
+import { applyProtocolPatch, type ProtocolPatchOp } from './patch';
 import type { MosaicActionEvent, MosaicUiNode } from './schema';
 
 export interface McpAppHostProps {
@@ -16,6 +17,7 @@ export interface McpAppHostProps {
   surface?: 'light' | 'dark';
   dir?: 'ltr' | 'rtl';
   onAction?: (event: MosaicActionEvent) => void;
+  onError?: (detail: { code: string; message: string }) => void;
 }
 
 interface VsCodeWebviewApi {
@@ -62,6 +64,7 @@ export function createMcpAppHost(RendererComponent: ComponentType<MosaicRenderer
     surface: initialSurface = 'light',
     dir: initialDir = 'ltr',
     onAction,
+    onError,
   }: McpAppHostProps) {
     const [node, setNode] = useState<MosaicUiNode | null>(initialNode);
     const [partialJson, setPartialJson] = useState<string | undefined>(initialPartialJson);
@@ -106,6 +109,8 @@ export function createMcpAppHost(RendererComponent: ComponentType<MosaicRenderer
         } else if (targetOrigin !== '*') {
           if (origin && origin !== targetOrigin) return;
         } else if (!allowAnyOrigin && origin !== '') {
+          const isParentSource =
+            typeof window !== 'undefined' && window.parent !== window && event.source === window.parent;
           const currentOrigin = typeof window !== 'undefined' ? window.location?.origin : '';
           let referrerOrigin = '';
           if (typeof document !== 'undefined' && document.referrer) {
@@ -116,7 +121,8 @@ export function createMcpAppHost(RendererComponent: ComponentType<MosaicRenderer
             }
           }
           const trusted =
-            origin === currentOrigin ||
+            isParentSource ||
+            (currentOrigin !== 'null' && origin === currentOrigin) ||
             (referrerOrigin !== '' && origin === referrerOrigin) ||
             origin.startsWith('vscode-webview://');
           if (!trusted) return;
@@ -134,6 +140,22 @@ export function createMcpAppHost(RendererComponent: ComponentType<MosaicRenderer
           if (typeof msg.streaming === 'boolean') {
             setStreaming(msg.streaming);
           }
+        } else if (msg.type === 'mosaic:patch' && Array.isArray(msg.ops)) {
+          setNode((prev) => {
+            if (!prev) return prev;
+            try {
+              return applyProtocolPatch(prev, msg.ops as ProtocolPatchOp[]);
+            } catch (err) {
+              const detail = {
+                code: 'invalid_patch',
+                message: err instanceof Error ? err.message : 'Unable to apply protocol patch.',
+              };
+              onError?.(detail);
+              postToHost({ type: 'mosaic:error', detail });
+              return prev;
+            }
+          });
+          setPartialJson(undefined);
         } else if (msg.type === 'mosaic:theme') {
           if (msg.surface === 'light' || msg.surface === 'dark') setSurface(msg.surface);
           if (msg.dir === 'ltr' || msg.dir === 'rtl') setDir(msg.dir);
@@ -141,7 +163,7 @@ export function createMcpAppHost(RendererComponent: ComponentType<MosaicRenderer
       };
       window.addEventListener('message', onMessage);
       return () => window.removeEventListener('message', onMessage);
-    }, [allowAnyOrigin, allowedOrigins, targetOrigin]);
+    }, [allowAnyOrigin, allowedOrigins, onError, postToHost, targetOrigin]);
 
     const handleAction = useCallback(
       (actionEvent: MosaicActionEvent) => {
@@ -151,6 +173,14 @@ export function createMcpAppHost(RendererComponent: ComponentType<MosaicRenderer
       [onAction, postToHost],
     );
 
+    const handleError = useCallback(
+      (detail: { code: string; message: string }) => {
+        onError?.(detail);
+        postToHost({ type: 'mosaic:error', detail });
+      },
+      [onError, postToHost],
+    );
+
     return (
       <div data-surface={surface} dir={dir} data-mosaic-mcp-host="true">
         <RendererComponent
@@ -158,6 +188,7 @@ export function createMcpAppHost(RendererComponent: ComponentType<MosaicRenderer
           partialJson={partialJson}
           streaming={streaming}
           onAction={handleAction}
+          onError={handleError}
         />
       </div>
     );

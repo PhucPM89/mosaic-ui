@@ -6,10 +6,9 @@ export {
   BarList,
   CodeBlock,
   DescriptionList,
-  StatCard,
   Timeline,
   type BarListItem,
   type DescriptionItem,
-  type StatCardProps,
   type TimelineEntry,
 } from '../components/ui/DataVisualization';
+export { StatCard, type StatCardProps } from '../components/ui/StatCard';

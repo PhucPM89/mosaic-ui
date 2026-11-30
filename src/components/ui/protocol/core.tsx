@@ -1,15 +1,17 @@
 'use client';
 import {
   Component,
+  useEffect,
   useMemo,
+  useRef,
   type ErrorInfo,
   type ReactNode,
 } from 'react';
 import { Button, CopyButton, type ButtonProps } from '../Button';
 import { Alert, Banner, type FeedbackTone } from '../Feedback';
-import { Progress, Skeleton } from '../Disclosure';
+import { Progress, Skeleton } from '../Progress';
 import { Tag } from '../Avatar';
-import { StatCard } from '../DataVisualization';
+import { StatCard } from '../StatCard';
 import { Divider, EmptyState, Grid, Stack } from '../Layout';
 import { Blockquote, Heading, Kbd, Text } from '../Typography';
 import {
@@ -24,6 +26,7 @@ export interface MosaicRendererProps {
   partialJson?: string;
   streaming?: boolean;
   onAction?: (event: MosaicActionEvent) => void;
+  onError?: (detail: { code: string; message: string }) => void;
   maxDepth?: number;
   maxNodes?: number;
 }
@@ -44,7 +47,11 @@ export type ProtocolComponentAdapter = (
 export type ProtocolPlugin = Record<string, ProtocolComponentAdapter>;
 
 class ProtocolErrorBoundary extends Component<
-  { children: ReactNode; fallback?: ReactNode },
+  {
+    children: ReactNode;
+    fallback?: ReactNode;
+    onError?: (detail: { code: string; message: string }) => void;
+  },
   { hasError: boolean; message: string }
 > {
   state = { hasError: false, message: '' };
@@ -53,8 +60,8 @@ class ProtocolErrorBoundary extends Component<
     return { hasError: true, message: error.message };
   }
 
-  componentDidCatch(_err: Error, _info: ErrorInfo) {
-    // Error captured into accessible Alert fallback
+  componentDidCatch(err: Error, _info: ErrorInfo) {
+    this.props.onError?.({ code: 'render_error', message: err.message });
   }
 
   render() {
@@ -267,9 +274,13 @@ export function createMosaicRenderer(registry: ProtocolPlugin) {
     partialJson,
     streaming = false,
     onAction,
+    onError,
     maxDepth = 12,
     maxNodes = 250,
   }: MosaicRendererProps) {
+    const onErrorRef = useRef(onError);
+    onErrorRef.current = onError;
+
     const evaluation = useMemo(() => {
       if (partialJson !== undefined) {
         const parsed = parseStreamingUiJson(partialJson);
@@ -287,6 +298,21 @@ export function createMosaicRenderer(registry: ProtocolPlugin) {
         validation: validateUiProtocol(node, { maxDepth, maxNodes, streaming }),
       };
     }, [maxDepth, maxNodes, node, partialJson, streaming]);
+
+    const firstError = evaluation.validation?.issues.find((i) => i.severity === 'error');
+    const parseFailure =
+      !evaluation.validation && (partialJson !== undefined || node != null)
+        ? (evaluation.parsed.error ?? 'Empty or invalid schema payload.')
+        : null;
+
+    useEffect(() => {
+      if (streaming) return;
+      if (firstError) {
+        onErrorRef.current?.({ code: firstError.rule, message: firstError.message });
+      } else if (parseFailure) {
+        onErrorRef.current?.({ code: 'invalid_json', message: parseFailure });
+      }
+    }, [firstError, parseFailure, streaming]);
 
     const ctx = useMemo<ProtocolRenderCtx>(() => {
       const renderNode = (target: MosaicUiNode, key: string): ReactNode => {
@@ -340,7 +366,7 @@ export function createMosaicRenderer(registry: ProtocolPlugin) {
     }
 
     return (
-      <ProtocolErrorBoundary>
+      <ProtocolErrorBoundary onError={onError}>
         {ctx.renderNode(
           evaluation.validation.sanitizedNode,
           evaluation.validation.sanitizedNode.id ?? 'mosaic-root',

@@ -5,7 +5,6 @@ export {
   FileTriggerButton,
   HoldToConfirmButton,
   IconButton,
-  SplitButton,
   ToggleButton,
   ToggleGroup,
   type ButtonProps,
@@ -15,11 +14,11 @@ export {
   type FileTriggerButtonProps,
   type HoldToConfirmButtonProps,
   type IconButtonProps,
-  type SplitButtonProps,
   type ToggleButtonProps,
   type ToggleGroupOption,
   type ToggleGroupProps,
 } from './Button';
+export { SplitButton, type SplitButtonProps } from './SplitButton';
 export {
   SegmentedControl,
   type SegmentedControlProps,
@@ -111,14 +110,16 @@ export {
 } from './Overlay';
 export {
   Accordion,
+  type AccordionItem,
+  type AccordionProps,
+} from './Disclosure';
+export {
   Progress,
   ProgressRing,
   Skeleton,
   Spinner,
-  type AccordionItem,
-  type AccordionProps,
   type ProgressProps,
-} from './Disclosure';
+} from './Progress';
 export {
   Breadcrumbs,
   Pagination,
@@ -139,13 +140,12 @@ export {
   BarList,
   CodeBlock,
   DescriptionList,
-  StatCard,
   Timeline,
   type BarListItem,
   type DescriptionItem,
-  type StatCardProps,
   type TimelineEntry,
 } from './DataVisualization';
+export { StatCard, type StatCardProps } from './StatCard';
 export {
   Divider,
   EmptyState,
@@ -223,6 +223,7 @@ export {
   PROTOCOL_COMPONENTS,
   PROTOCOL_COMPONENT_SPECS,
   agentProtocolPlugin,
+  applyProtocolPatch,
   coreProtocolPlugin,
   createMcpAppHost,
   createMosaicRenderer,
@@ -240,6 +241,7 @@ export {
   type ProtocolComponentAdapter,
   type ProtocolComponentSpec,
   type ProtocolIssue,
+  type ProtocolPatchOp,
   type ProtocolPlugin,
   type ProtocolRenderCtx,
   type ProtocolValidationResult,

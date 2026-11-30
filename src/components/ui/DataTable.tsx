@@ -12,7 +12,7 @@ import {
 } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Columns3, Download, Search } from 'lucide-react';
 import { Checkbox } from './SelectionControls';
-import { Skeleton } from './Disclosure';
+import { Skeleton } from './Progress';
 import { Button } from './Button';
 import { Popover } from './Overlay';
 import { Pagination } from './Pagination';

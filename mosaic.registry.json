@@ -1,7 +1,7 @@
 {
   "$schema": "https://mosaic-ui.dev/schema/registry.v2.json",
   "name": "@mosaic/ui",
-  "version": "7.0.0",
+  "version": "7.1.0",
   "description": "Agent-native, token-driven React 18/19 UI primitives and bilingual workbench with zero runtime CSS-in-JS.",
   "reactPeer": "^18.0.0 || ^19.0.0",
   "stylesImport": "@mosaic/ui/styles.css",
@@ -40,9 +40,9 @@
     "./styles/*.css",
     "./tokens.json"
   ],
-  "totalRuntimeExports": 112,
-  "totalTypeExports": 121,
-  "totalAstPrimitives": 112,
+  "totalRuntimeExports": 113,
+  "totalTypeExports": 122,
+  "totalAstPrimitives": 113,
   "tokens": [
     {
       "name": "--font-sans",
@@ -383,7 +383,6 @@
         "FileTriggerButton",
         "HoldToConfirmButton",
         "IconButton",
-        "SplitButton",
         "ToggleButton",
         "ToggleGroup"
       ],
@@ -395,10 +394,18 @@
         "FileTriggerButtonProps",
         "HoldToConfirmButtonProps",
         "IconButtonProps",
-        "SplitButtonProps",
         "ToggleButtonProps",
         "ToggleGroupOption",
         "ToggleGroupProps"
+      ]
+    },
+    {
+      "module": "./SplitButton",
+      "exports": [
+        "SplitButton"
+      ],
+      "types": [
+        "SplitButtonProps"
       ]
     },
     {
@@ -634,15 +641,22 @@
     {
       "module": "./Disclosure",
       "exports": [
-        "Accordion",
+        "Accordion"
+      ],
+      "types": [
+        "AccordionItem",
+        "AccordionProps"
+      ]
+    },
+    {
+      "module": "./Progress",
+      "exports": [
         "Progress",
         "ProgressRing",
         "Skeleton",
         "Spinner"
       ],
       "types": [
-        "AccordionItem",
-        "AccordionProps",
         "ProgressProps"
       ]
     },
@@ -704,14 +718,21 @@
         "BarList",
         "CodeBlock",
         "DescriptionList",
-        "StatCard",
         "Timeline"
       ],
       "types": [
         "BarListItem",
         "DescriptionItem",
-        "StatCardProps",
         "TimelineEntry"
+      ]
+    },
+    {
+      "module": "./StatCard",
+      "exports": [
+        "StatCard"
+      ],
+      "types": [
+        "StatCardProps"
       ]
     },
     {
@@ -872,6 +893,7 @@
         "PROTOCOL_COMPONENTS",
         "PROTOCOL_COMPONENT_SPECS",
         "agentProtocolPlugin",
+        "applyProtocolPatch",
         "coreProtocolPlugin",
         "createMcpAppHost",
         "createMosaicRenderer",
@@ -891,6 +913,7 @@
         "ProtocolComponentAdapter",
         "ProtocolComponentSpec",
         "ProtocolIssue",
+        "ProtocolPatchOp",
         "ProtocolPlugin",
         "ProtocolRenderCtx",
         "ProtocolValidationResult",
@@ -1183,61 +1206,6 @@
       "example": "import { Button, IconButton, ButtonGroup } from '@mosaic/ui';\n\n<Button variant=\"primary\" size=\"md\">\n  Publish release\n</Button>\n<IconButton aria-label=\"Open settings\" size=\"md\" icon={<Settings size={16} />} />"
     },
     {
-      "name": "SplitButton",
-      "kind": "component",
-      "sourcePath": "src/components/ui/Button.tsx",
-      "guideId": "button",
-      "cssSlice": "styles/actions.css",
-      "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/button",
-        "@mosaic/ui/actions"
-      ],
-      "cliCommand": "npx mosaic-ui add Button",
-      "props": [
-        {
-          "name": "label",
-          "type": "string",
-          "required": true
-        },
-        {
-          "name": "onPrimaryClick",
-          "type": "() => void",
-          "required": true
-        },
-        {
-          "name": "menuItems",
-          "type": "readonly MenuItem[]",
-          "required": true
-        },
-        {
-          "name": "variant",
-          "type": "\"primary\" | \"secondary\"",
-          "required": false,
-          "defaultValue": "'primary'"
-        },
-        {
-          "name": "size",
-          "type": "\"sm\" | \"md\" | \"lg\"",
-          "required": false,
-          "defaultValue": "'md'"
-        },
-        {
-          "name": "disabled",
-          "type": "boolean",
-          "required": false,
-          "defaultValue": "false"
-        },
-        {
-          "name": "menuAriaLabel",
-          "type": "string",
-          "required": false,
-          "defaultValue": "'More options'"
-        }
-      ],
-      "example": "import { Button, IconButton, ButtonGroup } from '@mosaic/ui';\n\n<Button variant=\"primary\" size=\"md\">\n  Publish release\n</Button>\n<IconButton aria-label=\"Open settings\" size=\"md\" icon={<Settings size={16} />} />"
-    },
-    {
       "name": "ToggleButton",
       "kind": "component",
       "sourcePath": "src/components/ui/Button.tsx",
@@ -1322,6 +1290,59 @@
         }
       ],
       "example": "import { Button, IconButton, ButtonGroup } from '@mosaic/ui';\n\n<Button variant=\"primary\" size=\"md\">\n  Publish release\n</Button>\n<IconButton aria-label=\"Open settings\" size=\"md\" icon={<Settings size={16} />} />"
+    },
+    {
+      "name": "SplitButton",
+      "kind": "component",
+      "sourcePath": "src/components/ui/SplitButton.tsx",
+      "cssSlice": "styles/overlays.css",
+      "imports": [
+        "@mosaic/ui",
+        "@mosaic/ui/actions"
+      ],
+      "cliCommand": "npx mosaic-ui add SplitButton",
+      "description": "Primary action button paired with an attached `DropdownMenu` trigger for secondary commands.",
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true
+        },
+        {
+          "name": "onPrimaryClick",
+          "type": "() => void",
+          "required": true
+        },
+        {
+          "name": "menuItems",
+          "type": "readonly MenuItem[]",
+          "required": true
+        },
+        {
+          "name": "variant",
+          "type": "\"primary\" | \"secondary\"",
+          "required": false,
+          "defaultValue": "'primary'"
+        },
+        {
+          "name": "size",
+          "type": "\"sm\" | \"md\" | \"lg\"",
+          "required": false,
+          "defaultValue": "'md'"
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "defaultValue": "false"
+        },
+        {
+          "name": "menuAriaLabel",
+          "type": "string",
+          "required": false,
+          "defaultValue": "'More options'"
+        }
+      ]
     },
     {
       "name": "SegmentedControl",
@@ -3206,14 +3227,13 @@
     {
       "name": "Progress",
       "kind": "component",
-      "sourcePath": "src/components/ui/Disclosure.tsx",
-      "guideId": "disclosure",
+      "sourcePath": "src/components/ui/Progress.tsx",
       "cssSlice": "styles/feedback.css",
       "imports": [
         "@mosaic/ui",
         "@mosaic/ui/feedback"
       ],
-      "cliCommand": "npx mosaic-ui add Disclosure",
+      "cliCommand": "npx mosaic-ui add Progress",
       "props": [
         {
           "name": "label",
@@ -3231,20 +3251,18 @@
           "required": false,
           "defaultValue": "100"
         }
-      ],
-      "example": "import { Accordion, Progress, Spinner, Skeleton } from '@mosaic/ui';\n\n<Progress label=\"Accessibility verification\" value={{progress}} />\n<Accordion defaultOpenIds={['keyboard']} items={items} />"
+      ]
     },
     {
       "name": "ProgressRing",
       "kind": "component",
-      "sourcePath": "src/components/ui/Disclosure.tsx",
-      "guideId": "disclosure",
+      "sourcePath": "src/components/ui/Progress.tsx",
       "cssSlice": "styles/feedback.css",
       "imports": [
         "@mosaic/ui",
         "@mosaic/ui/feedback"
       ],
-      "cliCommand": "npx mosaic-ui add Disclosure",
+      "cliCommand": "npx mosaic-ui add Progress",
       "props": [
         {
           "name": "value",
@@ -3268,20 +3286,18 @@
           "type": "string",
           "required": false
         }
-      ],
-      "example": "import { Accordion, Progress, Spinner, Skeleton } from '@mosaic/ui';\n\n<Progress label=\"Accessibility verification\" value={{progress}} />\n<Accordion defaultOpenIds={['keyboard']} items={items} />"
+      ]
     },
     {
       "name": "Skeleton",
       "kind": "component",
-      "sourcePath": "src/components/ui/Disclosure.tsx",
-      "guideId": "disclosure",
+      "sourcePath": "src/components/ui/Progress.tsx",
       "cssSlice": "styles/feedback.css",
       "imports": [
         "@mosaic/ui",
         "@mosaic/ui/feedback"
       ],
-      "cliCommand": "npx mosaic-ui add Disclosure",
+      "cliCommand": "npx mosaic-ui add Progress",
       "props": [
         {
           "name": "width",
@@ -3295,20 +3311,18 @@
           "required": false,
           "defaultValue": "16"
         }
-      ],
-      "example": "import { Accordion, Progress, Spinner, Skeleton } from '@mosaic/ui';\n\n<Progress label=\"Accessibility verification\" value={{progress}} />\n<Accordion defaultOpenIds={['keyboard']} items={items} />"
+      ]
     },
     {
       "name": "Spinner",
       "kind": "component",
-      "sourcePath": "src/components/ui/Disclosure.tsx",
-      "guideId": "disclosure",
+      "sourcePath": "src/components/ui/Progress.tsx",
       "cssSlice": "styles/feedback.css",
       "imports": [
         "@mosaic/ui",
         "@mosaic/ui/feedback"
       ],
-      "cliCommand": "npx mosaic-ui add Disclosure",
+      "cliCommand": "npx mosaic-ui add Progress",
       "props": [
         {
           "name": "size",
@@ -3321,8 +3335,7 @@
           "type": "string",
           "required": false
         }
-      ],
-      "example": "import { Accordion, Progress, Spinner, Skeleton } from '@mosaic/ui';\n\n<Progress label=\"Accessibility verification\" value={{progress}} />\n<Accordion defaultOpenIds={['keyboard']} items={items} />"
+      ]
     },
     {
       "name": "Breadcrumbs",
@@ -3667,7 +3680,7 @@
       "example": "import { StatCard, Timeline } from '@mosaic/ui';\n\n<StatCard label=\"Weekly active builders\" value=\"4,820\" delta=\"+18.4%\" trend=\"up\" sparkline={[28, 35, 48]} />"
     },
     {
-      "name": "StatCard",
+      "name": "Timeline",
       "kind": "component",
       "sourcePath": "src/components/ui/DataVisualization.tsx",
       "guideId": "data-viz",
@@ -3677,6 +3690,25 @@
         "@mosaic/ui/data"
       ],
       "cliCommand": "npx mosaic-ui add DataVisualization",
+      "props": [
+        {
+          "name": "entries",
+          "type": "readonly TimelineEntry[]",
+          "required": true
+        }
+      ],
+      "example": "import { StatCard, Timeline } from '@mosaic/ui';\n\n<StatCard label=\"Weekly active builders\" value=\"4,820\" delta=\"+18.4%\" trend=\"up\" sparkline={[28, 35, 48]} />"
+    },
+    {
+      "name": "StatCard",
+      "kind": "component",
+      "sourcePath": "src/components/ui/StatCard.tsx",
+      "cssSlice": "styles/data.css",
+      "imports": [
+        "@mosaic/ui",
+        "@mosaic/ui/data"
+      ],
+      "cliCommand": "npx mosaic-ui add StatCard",
       "props": [
         {
           "name": "label",
@@ -3704,28 +3736,7 @@
           "type": "readonly number[]",
           "required": false
         }
-      ],
-      "example": "import { StatCard, Timeline } from '@mosaic/ui';\n\n<StatCard label=\"Weekly active builders\" value=\"4,820\" delta=\"+18.4%\" trend=\"up\" sparkline={[28, 35, 48]} />"
-    },
-    {
-      "name": "Timeline",
-      "kind": "component",
-      "sourcePath": "src/components/ui/DataVisualization.tsx",
-      "guideId": "data-viz",
-      "cssSlice": "styles/data.css",
-      "imports": [
-        "@mosaic/ui",
-        "@mosaic/ui/data"
-      ],
-      "cliCommand": "npx mosaic-ui add DataVisualization",
-      "props": [
-        {
-          "name": "entries",
-          "type": "readonly TimelineEntry[]",
-          "required": true
-        }
-      ],
-      "example": "import { StatCard, Timeline } from '@mosaic/ui';\n\n<StatCard label=\"Weekly active builders\" value=\"4,820\" delta=\"+18.4%\" trend=\"up\" sparkline={[28, 35, 48]} />"
+      ]
     },
     {
       "name": "Divider",
@@ -4613,6 +4624,15 @@
         "@mosaic/ui"
       ],
       "cliCommand": "npx mosaic-ui add plugins"
+    },
+    {
+      "name": "applyProtocolPatch",
+      "kind": "utility",
+      "sourcePath": "src/components/ui/protocol/patch.ts",
+      "imports": [
+        "@mosaic/ui"
+      ],
+      "description": "Applies deterministic RFC-6902-style incremental updates (`replace`, `add`, `remove`)\nusing either JSON Pointer paths (`/children/0/props/status`) or node-ID pointers\n(`@id/tool-1/props/status`) while blocking prototype pollution keys."
     },
     {
       "name": "coreProtocolPlugin",

@@ -2,6 +2,7 @@
 import {
   createContext,
   useContext,
+  useEffect,
   useMemo,
   useState,
   type FormEvent,
@@ -243,6 +244,20 @@ function ProtocolForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [summary, setSummary] = useState<FormErrorItem[]>([]);
   const p = node.props ?? {};
+
+  useEffect(() => {
+    setValues((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const s of specs) {
+        if (!Object.prototype.hasOwnProperty.call(next, s.name)) {
+          next[s.name] = s.defaultValue;
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [specs]);
 
   const setFieldValue = (name: string, value: unknown) => {
     setValues((prev) => ({ ...prev, [name]: value }));

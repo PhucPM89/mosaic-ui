@@ -25,6 +25,7 @@ export {
   type ProtocolPlugin,
   type ProtocolRenderCtx,
 } from './core';
+export { applyProtocolPatch, type ProtocolPatchOp } from './patch';
 export { agentProtocolPlugin, dataProtocolPlugin, formProtocolPlugin } from './plugins';
 export { MosaicRenderer } from './MosaicRenderer';
 export { createMcpAppHost, type McpAppHostProps } from './McpAppHostBase';

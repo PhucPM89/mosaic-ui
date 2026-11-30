@@ -8,6 +8,7 @@ import { Field, Select, Switch } from '@mosaic/ui/inputs';
 import { Grid, Heading, Stack, Text } from '@mosaic/ui/layout';
 import { ConfirmProvider, Dialog, TooltipProvider } from '@mosaic/ui/overlays';
 import { ToastProvider, useToast } from '@mosaic/ui/feedback';
+import { McpCoreAppHost } from '@mosaic/ui/protocol/core';
 
 function WorkspaceShell() {
   const { pushToast } = useToast();
@@ -89,6 +90,34 @@ function WorkspaceShell() {
             onSubmit={(text) => {
               setMessages((prev) => [...prev, { role: 'assistant', reasoning: '', content: `Received: **${text}**` }]);
               setPromptText('');
+            }}
+          />
+
+          <McpCoreAppHost
+            surface={surface}
+            dir={dir}
+            initialNode={{
+              type: 'Stack',
+              props: { gap: 10 },
+              children: [
+                {
+                  type: 'Alert',
+                  props: {
+                    tone: 'info',
+                    title: 'Sandboxed @mosaic/ui/protocol/core Widget',
+                    description: 'Rendered without DataTable/Form/Agent chunks inside any React workspace.',
+                  },
+                },
+                {
+                  id: 'core-action-btn',
+                  type: 'Button',
+                  text: 'Run Core Protocol Action',
+                  action: { name: 'run_core_probe', payload: { source: 'vite-ai-workspace' } },
+                },
+              ],
+            }}
+            onAction={(evt) => {
+              pushToast({ tone: 'success', title: `Protocol action: ${evt.action}` });
             }}
           />
         </Stack>

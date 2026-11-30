@@ -1,3 +1,5 @@
+import { PROTOCOL_PROP_CONSTRAINTS, type ProtocolPropRule } from './constraints';
+
 export interface MosaicActionSpec {
   name: string;
   payload?: Record<string, unknown>;
@@ -195,14 +197,65 @@ export function parseStreamingUiJson(rawText: string): StreamingJsonResult {
   }
 }
 
+function validatePropRule(rule: ProtocolPropRule, value: unknown): string | null {
+  if (value === undefined) return null;
+  if (rule.type === 'string') {
+    if (typeof value !== 'string') return `expected string, got ${typeof value}`;
+    if (rule.enum && !rule.enum.includes(value)) {
+      return `expected one of [${rule.enum.join(', ')}], got "${value}"`;
+    }
+    return null;
+  }
+  if (rule.type === 'number') {
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      return `expected finite number, got ${typeof value}`;
+    }
+    if (rule.minimum !== undefined && value < rule.minimum) {
+      return `expected number >= ${rule.minimum}, got ${value}`;
+    }
+    if (rule.maximum !== undefined && value > rule.maximum) {
+      return `expected number <= ${rule.maximum}, got ${value}`;
+    }
+    return null;
+  }
+  if (rule.type === 'boolean') {
+    if (typeof value !== 'boolean') return `expected boolean, got ${typeof value}`;
+    return null;
+  }
+  if (rule.type === 'string | number') {
+    if (typeof value !== 'string' && (typeof value !== 'number' || !Number.isFinite(value))) {
+      return `expected string or finite number, got ${typeof value}`;
+    }
+    return null;
+  }
+  if (rule.type === 'array') {
+    if (!Array.isArray(value)) return `expected array, got ${typeof value}`;
+    if (rule.itemType === 'object') {
+      const bad = value.find((item) => !item || typeof item !== 'object' || Array.isArray(item));
+      if (bad !== undefined) return 'expected every array item to be an object';
+    } else if (rule.itemType === 'string') {
+      const bad = value.find((item) => typeof item !== 'string');
+      if (bad !== undefined) return 'expected every array item to be a string';
+    } else if (rule.itemType === 'number') {
+      const bad = value.find((item) => typeof item !== 'number' || !Number.isFinite(item));
+      if (bad !== undefined) return 'expected every array item to be a finite number';
+    }
+    return null;
+  }
+  return null;
+}
+
 function sanitizeProps(
   rawProps: Record<string, unknown> | undefined,
+  typeName: string,
   path: string,
   issues: ProtocolIssue[],
 ): Record<string, unknown> | undefined {
   if (!rawProps || typeof rawProps !== 'object' || Array.isArray(rawProps)) {
     return undefined;
   }
+  const rules =
+    PROTOCOL_PROP_CONSTRAINTS[typeName as keyof typeof PROTOCOL_PROP_CONSTRAINTS] ?? {};
   const clean: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(rawProps)) {
     if (POISON_KEYS.has(k) || BLOCKED_PROP_KEYS.has(k) || /^on[A-Z]/.test(k)) {
@@ -240,6 +293,19 @@ function sanitizeProps(
         message: `Unsafe URL "${v}" blocked in "${k}" prop.`,
       });
       continue;
+    }
+    const propRule = rules[k];
+    if (propRule) {
+      const propError = validatePropRule(propRule, v);
+      if (propError) {
+        issues.push({
+          path: `${path}.props.${k}`,
+          rule: 'invalid-prop',
+          severity: 'error',
+          message: `Invalid prop "${k}" on ${typeName}: ${propError}.`,
+        });
+        continue;
+      }
     }
     if (k === 'citations' && Array.isArray(v)) {
       clean[k] = v.map((item) => {
@@ -359,6 +425,7 @@ export function validateUiProtocol(
 
     const sanitizedProps = sanitizeProps(
       rec.props as Record<string, unknown> | undefined,
+      typeName,
       path,
       issues,
     );

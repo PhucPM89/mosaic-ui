@@ -14,6 +14,7 @@ import { compileDtcgFile } from './token-compiler.mjs';
 
 const CSS_DOMAIN_MAP = {
   Button: 'actions.css',
+  SplitButton: 'overlays.css',
   SegmentedControl: 'navigation.css',
   Tabs: 'navigation.css',
   Pagination: 'navigation.css',
@@ -37,11 +38,13 @@ const CSS_DOMAIN_MAP = {
   ConfirmDialog: 'overlays.css',
   Feedback: 'feedback.css',
   Disclosure: 'feedback.css',
+  Progress: 'feedback.css',
   Avatar: 'feedback.css',
   DataTable: 'data.css',
   TreeView: 'data.css',
   ResizableSplit: 'data.css',
   DataVisualization: 'data.css',
+  StatCard: 'data.css',
   Layout: 'layout.css',
   Typography: 'layout.css',
   Productivity: 'productivity.css',

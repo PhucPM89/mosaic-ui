@@ -6,7 +6,6 @@ export {
   FileTriggerButton,
   HoldToConfirmButton,
   IconButton,
-  SplitButton,
   ToggleButton,
   ToggleGroup,
   type ButtonProps,
@@ -16,9 +15,9 @@ export {
   type FileTriggerButtonProps,
   type HoldToConfirmButtonProps,
   type IconButtonProps,
-  type SplitButtonProps,
   type ToggleButtonProps,
   type ToggleGroupOption,
   type ToggleGroupProps,
 } from '../components/ui/Button';
+export { SplitButton, type SplitButtonProps } from '../components/ui/SplitButton';
 export { Slot, type SlotProps } from '../components/ui/core/Slot';

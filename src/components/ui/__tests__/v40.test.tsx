@@ -140,5 +140,41 @@ export default function ValidScreen() {
     });
     const netReport = JSON.parse(netResp.result.content[0].text);
     expect(netReport.blockedNetworkRequests).toContain('https://attacker.invalid/exfil.png');
+
+    // 4. @mosaic/ui/protocol/core + modular CSS slices resolve cleanly inside verify_ui_live
+    const coreResp = await handleRpcRequestAsync({
+      jsonrpc: '2.0',
+      id: 404,
+      method: 'tools/call',
+      params: {
+        name: 'verify_ui_live',
+        arguments: {
+          surface: 'dark',
+          code: `import '@mosaic/ui/tokens.css';
+import '@mosaic/ui/protocol.css';
+import { McpCoreAppHost } from '@mosaic/ui/protocol/core';
+export default function CoreWidget() {
+  return (
+    <McpCoreAppHost
+      surface="dark"
+      initialNode={{
+        type: 'Stack',
+        props: { gap: 10 },
+        children: [
+          { type: 'Heading', text: 'Core Protocol Live', props: { level: 2 } },
+          { type: 'StatCard', props: { label: 'Gzip Core', value: '12 KB', trend: 'up' } },
+          { type: 'Button', text: 'Acknowledge', action: { name: 'ack' } },
+        ],
+      }}
+    />
+  );
+}`,
+        },
+      },
+    });
+    const coreReport = JSON.parse(coreResp.result.content[0].text);
+    expect(coreReport.ok).toBe(true);
+    expect(coreReport.violationCount).toBe(0);
+    expect(coreReport.runtimeErrors).toEqual([]);
   }, 30000);
 });

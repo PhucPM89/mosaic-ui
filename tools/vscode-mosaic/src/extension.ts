@@ -245,10 +245,10 @@ export function buildWebviewHtml(
       function loadFactoriesViaBlob(modulesMap) {
         return new Promise(function (resolvePromise, rejectPromise) {
           const entries = Object.keys(modulesMap).map(function (id) {
-            return JSON.stringify(id) + ': function(require, module, exports) {\n' + modulesMap[id] + '\n}';
+            return JSON.stringify(id) + ': function(require, module, exports) {\\n' + modulesMap[id] + '\\n}';
           });
           const bundleSource =
-            'window.__MOSAIC_MOD_FACTORIES__ = {\n' + entries.join(',\n') + '\n};\n';
+            'window.__MOSAIC_MOD_FACTORIES__ = {\\n' + entries.join(',\\n') + '\\n};\\n';
           const blob = new Blob([bundleSource], { type: 'application/javascript' });
           const blobUrl = URL.createObjectURL(blob);
           const script = document.createElement('script');
@@ -686,6 +686,12 @@ export function buildWebviewHtml(
                     ...prev.slice(0, 19),
                   ]);
                 },
+                onError: (err) => {
+                  setActionLog((prev) => [
+                    { at: new Date().toLocaleTimeString(), event: { error: err } },
+                    ...prev.slice(0, 19),
+                  ]);
+                },
               })
             )
           ),
@@ -1106,6 +1112,8 @@ export function activate(context: vscode.ExtensionContext): void {
         });
       } else if (msg.type === 'mosaic:action') {
         protocolOutput.appendLine(`[mosaic:action] ${JSON.stringify(msg.event ?? msg)}`);
+      } else if (msg.type === 'mosaic:error') {
+        protocolOutput.appendLine(`[mosaic:error] ${JSON.stringify(msg.detail ?? msg)}`);
       }
     });
     panel.onDidDispose(() => {

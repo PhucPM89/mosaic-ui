@@ -28,6 +28,7 @@ export interface LivePreviewPayload {
 
 const FILE_TO_CATALOG_ID: Record<string, string> = {
   'Button.tsx': 'button',
+  'SplitButton.tsx': 'button',
   'SegmentedControl.tsx': 'segmented-tabs',
   'Tabs.tsx': 'segmented-tabs',
   'DropdownMenu.tsx': 'dropdown-menu',
@@ -43,6 +44,7 @@ const FILE_TO_CATALOG_ID: Record<string, string> = {
   'Pagination.tsx': 'pagination',
   'Avatar.tsx': 'avatar-tag',
   'Disclosure.tsx': 'disclosure',
+  'Progress.tsx': 'disclosure',
   'DatePicker.tsx': 'date-picker',
   'Combobox.tsx': 'combobox',
   'FileDropzone.tsx': 'file-dropzone',
@@ -53,6 +55,7 @@ const FILE_TO_CATALOG_ID: Record<string, string> = {
   'ContextMenu.tsx': 'context-confirm',
   'ConfirmDialog.tsx': 'context-confirm',
   'DataVisualization.tsx': 'data-viz',
+  'StatCard.tsx': 'data-viz',
   'ExtraInputs.tsx': 'extra-inputs',
   'TimePicker.tsx': 'extra-inputs',
   'Layout.tsx': 'layout-typography',

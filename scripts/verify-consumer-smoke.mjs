@@ -182,7 +182,7 @@ export function App() {
     join(npmProj, 'consumer.tsx'),
     `import { MosaicI18nProvider } from '@mosaic/ui';
 import { Button } from '@mosaic/ui/button';
-import { CopyButton } from '@mosaic/ui/actions';
+import { CopyButton, SplitButton } from '@mosaic/ui/actions';
 import { Field, Fieldset, FormErrorSummary, Select, Slider } from '@mosaic/ui/inputs';
 import { Tabs } from '@mosaic/ui/navigation';
 import { Dialog, TooltipProvider } from '@mosaic/ui/overlays';
@@ -192,7 +192,8 @@ import { StatCard } from '@mosaic/ui/data';
 import { Stack } from '@mosaic/ui/layout';
 import { useDialog, useListbox, useSlider } from '@mosaic/ui/primitives';
 import { StreamingMessage, ToolCallCard } from '@mosaic/ui/agent';
-import { McpAppHost, MosaicRenderer } from '@mosaic/ui/protocol';
+import { McpAppHost, MosaicRenderer, applyProtocolPatch } from '@mosaic/ui/protocol';
+import { McpCoreAppHost } from '@mosaic/ui/protocol/core';
 
 export function ConsumerApp() {
   const dlg = useDialog({ open: false, onClose: () => {} });
@@ -206,6 +207,7 @@ export function ConsumerApp() {
       <TooltipProvider>
         <Stack gap={12}>
           <Button asChild><a href="#ok">Link</a></Button>
+          <SplitButton label="Deploy" onPrimaryClick={() => {}} menuItems={[{ id: 'dry', label: 'Dry Run', onSelect: () => {} }]} />
           <CopyButton value="mosaic" />
           <Fieldset legend="Settings">
             <Field label="Name" required><input type="text" /></Field>
@@ -228,8 +230,9 @@ export function ConsumerApp() {
           <StatCard label="Latency" value="12ms" />
           <StreamingMessage role="assistant" content="Ready" markdown />
           <ToolCallCard toolName="audit_ui_code" status="queued" />
-          <MosaicRenderer node={{ type: 'Heading', text: 'Protocol OK' }} />
+          <MosaicRenderer node={applyProtocolPatch({ type: 'Heading', text: 'Init' }, [{ op: 'replace', path: '/text', value: 'Protocol OK' }])} />
           <McpAppHost initialNode={{ type: 'Alert', props: { tone: 'success', title: 'Host OK' } }} />
+          <McpCoreAppHost initialNode={{ type: 'Alert', props: { tone: 'info', title: 'Core OK' } }} />
         </Stack>
       </TooltipProvider>
     </MosaicI18nProvider>

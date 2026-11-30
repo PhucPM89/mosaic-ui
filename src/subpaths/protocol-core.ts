@@ -21,6 +21,10 @@ export {
   type ProtocolPlugin,
   type ProtocolRenderCtx,
 } from '../components/ui/protocol/core';
+export {
+  applyProtocolPatch,
+  type ProtocolPatchOp,
+} from '../components/ui/protocol/patch';
 import { MosaicCoreRenderer } from '../components/ui/protocol/core';
 import { createMcpAppHost, type McpAppHostProps } from '../components/ui/protocol/McpAppHostBase';
 

@@ -1,6 +1,6 @@
-# @mosaic/ui (v7.0)
+# @mosaic/ui (v7.1)
 
-**Agent-Verified, Enterprise-Scale Zero-Runtime React 18/19 UI System & Generative UI Protocol** — combining CSS Cascade Layers (`@layer mosaic.base, mosaic.tokens, mosaic.components`), dual distribution (tree-shaken NPM subpaths + modular per-domain `.css` + Copy-Own CLI v2), unified headless primitives (`@mosaic/ui/primitives`), Compound APIs (`Dialog.*`, `Tabs.*`), modular streaming schema runtime (`@mosaic/ui/protocol/core`, `@mosaic/ui/protocol` & `McpAppHost`), W3C DTCG -> Tailwind v4 Token Compiler, virtualized enterprise lists/tables, OS-partitioned visual pixel regression testing, a CSP-hardened zero-server VS Code Live Preview, and a closed-loop **Headless Chromium MCP Verifier (`verify_ui_live`)**.
+**Agent-Verified, Enterprise-Scale Zero-Runtime React 18/19 UI System & Generative UI Protocol** — combining CSS Cascade Layers (`@layer mosaic.base, mosaic.tokens, mosaic.components`), dual distribution (tree-shaken NPM subpaths + modular per-domain `.css` + Copy-Own CLI v2), unified headless primitives (`@mosaic/ui/primitives`), Compound APIs (`Dialog.*`, `Tabs.*`), modular streaming & patching JSON runtime (`@mosaic/ui/protocol/core`, `@mosaic/ui/protocol`, `mosaic:patch` & `McpAppHost`), W3C DTCG -> Tailwind v4 Token Compiler, virtualized enterprise lists/tables, OS-partitioned visual pixel regression testing, a CSP-hardened zero-server VS Code Live Preview, and a closed-loop **Headless Chromium MCP Verifier (`verify_ui_live`)**.
 
 Thư viện React 18/19 UI mã nguồn mở dành cho kỷ nguyên AI Agent & Enterprise: **0 CSS-in-JS runtime**, cài qua NPM (14 subpath tree-shaken `preserveModules`) hoặc copy mã nguồn (`mosaic-ui init/add/diff/update/doctor`), biên dịch W3C DTCG tokens sang CSS + Tailwind v4 `@theme` (đã kiểm chứng với trình biên dịch `@tailwindcss/vite` thật), tự động ảo hóa danh sách 5.000+ mục (`Select`/`Combobox`/`DataTable`), kiểm thử hồi quy pixel trên cả Windows & Linux (`verify:visual`), xem trước trực tiếp trong VS Code cho cả React `.tsx` và JSON `.mosaic.json`, và tích hợp **MCP Server v4 kiểm chứng WCAG AA + tương phản + RTL + mobile 375px trực tiếp trên Chromium thật**.
 
@@ -11,8 +11,8 @@ Thư viện React 18/19 UI mã nguồn mở dành cho kỷ nguyên AI Agent & En
 - **True Module-Level Tree-Shaking (`preserveModules: true`)**: Verified via transitive import-graph size budgets ([docs/BENCHMARKS.md](docs/BENCHMARKS.md)):
   - `Form` (`Field`, `Fieldset`, `FormErrorSummary`): **`3.19 KB` gzip**
   - `@mosaic/ui/primitives` (zero-styling headless hooks): **`7.32 KB` gzip**
-  - `@mosaic/ui/button`: **`7.70 KB` gzip** · `@mosaic/ui/agent`: **`13.79 KB` gzip** · `@mosaic/ui/data-table`: **`15.35 KB` gzip**
-  - `@mosaic/ui/protocol/core`: **`17.91 KB` gzip** · Full `@mosaic/ui/protocol`: **`41.77 KB` gzip**
+  - `@mosaic/ui/button`: **`4.86 KB` gzip** · `@mosaic/ui/agent`: **`9.93 KB` gzip** · `@mosaic/ui/data-table`: **`13.82 KB` gzip**
+  - `@mosaic/ui/protocol/core`: **`17.33 KB` gzip** · Full `@mosaic/ui/protocol`: **`43.97 KB` gzip**
   - Full `@mosaic/ui/styles.css` (all 9 modular CSS slices + tokens): **`9.19 KB` gzip** (or standalone slices: `@mosaic/ui/layout.css` **`2.28 KB`** · `@mosaic/ui/actions.css` **`2.58 KB`** · `@mosaic/ui/agent.css` **`3.09 KB`** · `@mosaic/ui/protocol.css` **`8.41 KB` gzip**)
 - **Real-Browser Accessibility & RTL Parity**: `56/56` static Light/Dark surfaces (`28` groups) + `14/14` Open-Overlay Portals (`70` total surfaces) verified with `0` WCAG 2.1 AA / `color-contrast` violations, ref-counted modal `inert` isolation, full behavioral RTL geometry & keyboard inversion, and SSR hydration safety across React 18/19.
 - **First-Class Native Forms**: `forwardRef` on interactive form controls, `FieldContext` (zero duplicate `<label>`), uncontrolled `defaultChecked`/`defaultValue`, `FormData`, and native `<form>` `reset()` across custom inputs.
@@ -27,7 +27,7 @@ Thư viện React 18/19 UI mã nguồn mở dành cho kỷ nguyên AI Agent & En
 1. **Zero-Server IDE Live Preview (VS Code / Antigravity / Cursor — strict `blob:` CSP, zero `'unsafe-eval'`)**:
    - Download the latest `.vsix` from [GitHub Releases](https://github.com/PhucPM89/mosaic-ui/releases) or build it locally (`npm run build:vscode-ext` -> `npx @vscode/vsce package` in `tools/vscode-mosaic`):
      ```sh
-     code --install-extension tools/vscode-mosaic/mosaic-ui-preview-7.0.0.vsix
+     code --install-extension tools/vscode-mosaic/mosaic-ui-preview-7.1.0.vsix
      ```
    - Supports **Colocated Stories (`*.preview.tsx` e.g. [AgentUI.preview.tsx](src/components/ui/AgentUI.preview.tsx))**, **Universal Standalone Auto-Knobs** (recursive AST fixture synthesis for arbitrary consumer components), and **Catalog Playground** with `Light | Dark`, `LTR | RTL`, `VI | EN`, JSON knob editor, and **Pin** mode (`Ctrl+Shift+M` / `Cmd+Shift+M`).
 2. **Offline Interactive Workbench (`file://`)**: Download `workbench-offline.html` from [GitHub Releases](https://github.com/PhucPM89/mosaic-ui/releases) or run `npm run build:offline` locally to open `docs/workbench-offline.html` in any browser with zero dev server.
