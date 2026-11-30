@@ -82,20 +82,3 @@ jobs:
             mosaic.tokens.json
             mosaic.registry.json
             mosaic.protocol.schema.json
-
-      - name: Upload Workbench artifact for GitHub Pages
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: dist
-
-  deploy-pages:
-    needs: build-and-release
-    if: startsWith(github.ref, 'refs/tags/v')
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Deploy Workbench to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
