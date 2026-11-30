@@ -11,16 +11,36 @@ const uiStylesDir = resolve(rootDir, 'src/components/ui/styles');
 const tokensCss = readFileSync(resolve(rootDir, 'src/styles/tokens.css'), 'utf8');
 const baseCss = readFileSync(resolve(uiStylesDir, 'base.css'), 'utf8');
 
+const layoutCss = readFileSync(resolve(uiStylesDir, 'layout.css'), 'utf8');
+const productivityCss = readFileSync(resolve(uiStylesDir, 'productivity.css'), 'utf8');
+const actionsCss = readFileSync(resolve(uiStylesDir, 'actions.css'), 'utf8');
+const inputsCss = readFileSync(resolve(uiStylesDir, 'inputs.css'), 'utf8');
+const navigationCss = readFileSync(resolve(uiStylesDir, 'navigation.css'), 'utf8');
+const overlaysCss = readFileSync(resolve(uiStylesDir, 'overlays.css'), 'utf8');
+const feedbackCss = readFileSync(resolve(uiStylesDir, 'feedback.css'), 'utf8');
+const dataCss = readFileSync(resolve(uiStylesDir, 'data.css'), 'utf8');
+
 const DOMAIN_BUNDLES = {
   'tokens.css': [tokensCss],
-  'actions.css': [tokensCss, baseCss, readFileSync(resolve(uiStylesDir, 'actions.css'), 'utf8')],
-  'inputs.css': [tokensCss, baseCss, readFileSync(resolve(uiStylesDir, 'inputs.css'), 'utf8')],
-  'navigation.css': [tokensCss, baseCss, readFileSync(resolve(uiStylesDir, 'navigation.css'), 'utf8')],
-  'overlays.css': [tokensCss, baseCss, readFileSync(resolve(uiStylesDir, 'overlays.css'), 'utf8')],
-  'feedback.css': [tokensCss, baseCss, readFileSync(resolve(uiStylesDir, 'feedback.css'), 'utf8')],
-  'data.css': [tokensCss, baseCss, readFileSync(resolve(uiStylesDir, 'data.css'), 'utf8')],
-  'agent.css': [tokensCss, baseCss, readFileSync(resolve(uiStylesDir, 'productivity.css'), 'utf8')],
-  'layout.css': [tokensCss, baseCss, readFileSync(resolve(uiStylesDir, 'productivity.css'), 'utf8')],
+  'actions.css': [tokensCss, baseCss, actionsCss],
+  'inputs.css': [tokensCss, baseCss, inputsCss],
+  'navigation.css': [tokensCss, baseCss, navigationCss],
+  'overlays.css': [tokensCss, baseCss, overlaysCss],
+  'feedback.css': [tokensCss, baseCss, feedbackCss],
+  'data.css': [tokensCss, baseCss, dataCss],
+  'agent.css': [tokensCss, baseCss, layoutCss, productivityCss],
+  'layout.css': [tokensCss, baseCss, layoutCss],
+  'protocol.css': [
+    tokensCss,
+    baseCss,
+    actionsCss,
+    inputsCss,
+    navigationCss,
+    feedbackCss,
+    dataCss,
+    layoutCss,
+    productivityCss,
+  ],
 };
 
 if (!existsSync(distLib)) mkdirSync(distLib, { recursive: true });

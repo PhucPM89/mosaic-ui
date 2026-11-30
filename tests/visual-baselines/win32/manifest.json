@@ -17,6 +17,9 @@
     "dialog-open--light",
     "dialog-open--dark",
     "select-open--light",
-    "dropdown-open--dark"
+    "dropdown-open--dark",
+    "segmented-tabs--light",
+    "form-validation--light",
+    "protocol-host--dark"
   ]
 }

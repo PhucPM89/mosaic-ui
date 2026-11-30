@@ -10,10 +10,9 @@ import {
   type KeyboardEvent,
 } from 'react';
 import { Check, ChevronDown, Plus, X } from 'lucide-react';
-import { Portal } from './core/Portal';
+import { FloatingPortal } from './core/Portal';
 import { isComposingEvent, useOverlayEscape } from './core/overlayStack';
 import { useControllableState } from './core/useControllableState';
-import { useFloatingPosition } from './core/useFloatingPosition';
 import { useMosaicLocale } from './core/i18n';
 import { useFormReset } from './core/useFormReset';
 import { mergeRefs } from './core/mergeRefs';
@@ -82,8 +81,6 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
     setSelected(initialRef.current);
     setQuery('');
   });
-
-  const coords = useFloatingPosition(wrapRef, menuRef, open, 'bottom-start', 6);
 
   const filtered = useMemo(
     () =>
@@ -309,95 +306,97 @@ export const Combobox = forwardRef<HTMLInputElement, ComboboxProps>(function Com
       </div>
 
       {open && !disabled && (
-        <Portal>
-          <div
-            ref={menuRef}
-            id={listboxId}
-            role="listbox"
-            aria-label={label}
-            aria-multiselectable="true"
-            data-virtualized={isVirtualized ? 'true' : undefined}
-            className="ui-floating-menu"
-            style={{
-              top: coords.top,
-              left: coords.left,
-              minWidth: coords.width,
-              maxWidth: coords.maxWidth,
-            }}
-            onScroll={isVirtualized ? handleScroll : undefined}
-          >
-            {filtered.length === 0 && !canCreate ? (
-              <div className="ui-select__empty">{messages.noMatchingOptions}</div>
-            ) : (
-              <>
-                {topSpacerHeight > 0 && (
-                  <div
-                    role="presentation"
-                    aria-hidden="true"
-                    style={{ height: topSpacerHeight }}
-                  />
-                )}
-                {renderedOptions.map((opt, offset) => {
-                  const idx = startIdx + offset;
-                  const isSelected = selected.includes(opt.value);
-                  const isActive = idx === activeIndex;
-                  return (
+        <FloatingPortal anchorRef={wrapRef} floatingRef={menuRef} placement="bottom-start" offset={6}>
+          {(coords) => (
+            <div
+              ref={menuRef}
+              id={listboxId}
+              role="listbox"
+              aria-label={label}
+              aria-multiselectable="true"
+              data-virtualized={isVirtualized ? 'true' : undefined}
+              className="ui-floating-menu"
+              style={{
+                top: coords.top,
+                left: coords.left,
+                minWidth: coords.width,
+                maxWidth: coords.maxWidth,
+              }}
+              onScroll={isVirtualized ? handleScroll : undefined}
+            >
+              {filtered.length === 0 && !canCreate ? (
+                <div className="ui-select__empty">{messages.noMatchingOptions}</div>
+              ) : (
+                <>
+                  {topSpacerHeight > 0 && (
+                    <div
+                      role="presentation"
+                      aria-hidden="true"
+                      style={{ height: topSpacerHeight }}
+                    />
+                  )}
+                  {renderedOptions.map((opt, offset) => {
+                    const idx = startIdx + offset;
+                    const isSelected = selected.includes(opt.value);
+                    const isActive = idx === activeIndex;
+                    return (
+                      <button
+                        key={opt.value}
+                        id={`${listboxId}-opt-${idx}`}
+                        ref={(el) => {
+                          optionRefs.current[idx] = el;
+                        }}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        disabled={opt.disabled}
+                        className={`ui-select__option ${
+                          isActive ? 'ui-select__option--active' : ''
+                        }`.trim()}
+                        onMouseEnter={() => setActiveIndex(idx)}
+                        onClick={() => !opt.disabled && toggleValue(opt.value)}
+                      >
+                        <span>{opt.label}</span>
+                        {isSelected && <Check size={15} aria-hidden="true" />}
+                      </button>
+                    );
+                  })}
+                  {bottomSpacerHeight > 0 && (
+                    <div
+                      role="presentation"
+                      aria-hidden="true"
+                      style={{ height: bottomSpacerHeight }}
+                    />
+                  )}
+                  {canCreate && (
                     <button
-                      key={opt.value}
-                      id={`${listboxId}-opt-${idx}`}
+                      id={`${listboxId}-opt-${filtered.length}`}
                       ref={(el) => {
-                        optionRefs.current[idx] = el;
+                        optionRefs.current[filtered.length] = el;
                       }}
                       type="button"
                       role="option"
-                      aria-selected={isSelected}
-                      disabled={opt.disabled}
+                      aria-selected={false}
                       className={`ui-select__option ${
-                        isActive ? 'ui-select__option--active' : ''
+                        activeIndex === filtered.length ? 'ui-select__option--active' : ''
                       }`.trim()}
-                      onMouseEnter={() => setActiveIndex(idx)}
-                      onClick={() => !opt.disabled && toggleValue(opt.value)}
+                      onMouseEnter={() => setActiveIndex(filtered.length)}
+                      onClick={() => {
+                        onCreateOption?.(query.trim());
+                        setQuery('');
+                      }}
                     >
-                      <span>{opt.label}</span>
-                      {isSelected && <Check size={15} aria-hidden="true" />}
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                        <Plus size={14} aria-hidden="true" />
+                        Create "{query.trim()}"
+                      </span>
                     </button>
-                  );
-                })}
-                {bottomSpacerHeight > 0 && (
-                  <div
-                    role="presentation"
-                    aria-hidden="true"
-                    style={{ height: bottomSpacerHeight }}
-                  />
-                )}
-                {canCreate && (
-                  <button
-                    id={`${listboxId}-opt-${filtered.length}`}
-                    ref={(el) => {
-                      optionRefs.current[filtered.length] = el;
-                    }}
-                    type="button"
-                    role="option"
-                    aria-selected={false}
-                    className={`ui-select__option ${
-                      activeIndex === filtered.length ? 'ui-select__option--active' : ''
-                    }`.trim()}
-                    onMouseEnter={() => setActiveIndex(filtered.length)}
-                    onClick={() => {
-                      onCreateOption?.(query.trim());
-                      setQuery('');
-                    }}
-                  >
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                      <Plus size={14} aria-hidden="true" />
-                      Create "{query.trim()}"
-                    </span>
-                  </button>
-                )}
-              </>
-            )}
-          </div>
-        </Portal>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </FloatingPortal>
       )}
     </div>
   );

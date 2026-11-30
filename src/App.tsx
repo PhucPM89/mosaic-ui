@@ -7,9 +7,15 @@ import {
   ConfirmProvider,
   DataTable,
   Dialog,
+  Field,
+  Fieldset,
+  FormErrorSummary,
   MosaicI18nProvider,
+  MosaicRenderer,
   SegmentedControl,
   Select,
+  Switch,
+  TextField,
   ToastProvider,
   TooltipProvider,
   useHotkeys,
@@ -785,6 +791,107 @@ function CaptureStage({ captureId }: { captureId: string }) {
       >
         <div style={{ maxWidth: 960, margin: '0 auto' }}>
           <RecipesView initialRecipe={recipeId} captureOnly />
+        </div>
+      </div>
+    );
+  }
+
+  if (captureId === 'form' || captureId === 'form-validation') {
+    return (
+      <div
+        style={{
+          padding: 24,
+          background: 'var(--bg-canvas)',
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'flex-start',
+          justifyContent: 'center',
+          boxSizing: 'border-box',
+        }}
+      >
+        <div
+          data-capture-stage={captureId}
+          className="wb-stage-canvas"
+          data-surface="light"
+          style={{ width: '100%', maxWidth: 880 }}
+        >
+          <div className="wb-stage-canvas__inner" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <FormErrorSummary
+              errors={[
+                { fieldId: 'cap-svc', label: 'Service slug', message: 'Use lowercase letters, numbers, or hyphens.' },
+                { fieldId: 'cap-reg', label: 'Primary region', message: 'Select a deployment target region.' },
+              ]}
+            />
+            <Fieldset legend="Release target" description="Validated accessible controls">
+              <Field label="Service slug" htmlFor="cap-svc" required error="Use lowercase letters, numbers, or hyphens.">
+                <TextField id="cap-svc" defaultValue="API_BAD!" />
+              </Field>
+              <Field label="Primary region" htmlFor="cap-reg" required>
+                <Select
+                  id="cap-reg"
+                  ariaLabel="Primary region"
+                  options={[
+                    { value: 'ap', label: 'AP Southeast' },
+                    { value: 'us', label: 'US East' },
+                  ]}
+                  defaultValue="ap"
+                />
+              </Field>
+              <Switch label="Canary rollout" defaultChecked />
+            </Fieldset>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (captureId === 'protocol' || captureId === 'protocol-host') {
+    return (
+      <div
+        style={{
+          padding: 24,
+          background: 'var(--bg-canvas)',
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'flex-start',
+          justifyContent: 'center',
+          boxSizing: 'border-box',
+        }}
+      >
+        <div
+          data-capture-stage={captureId}
+          className="wb-stage-canvas"
+          data-surface="dark"
+          style={{ width: '100%', maxWidth: 880 }}
+        >
+          <div className="wb-stage-canvas__inner">
+            <MosaicRenderer
+              node={{
+                type: 'Stack',
+                props: { gap: 12 },
+                children: [
+                  {
+                    type: 'Grid',
+                    props: { columns: 2, gap: 12 },
+                    children: [
+                      { type: 'StatCard', props: { label: 'Protocol Nodes', value: '34', delta: 'Schema v7', trend: 'up' } },
+                      { type: 'StatCard', props: { label: 'A11y Score', value: '100%', delta: '0 violations', trend: 'up' } },
+                    ],
+                  },
+                  {
+                    type: 'Tabs',
+                    props: {
+                      ariaLabel: 'Deployment tabs',
+                      items: [
+                        { id: 'plan', label: 'Execution Plan', content: 'Validated JSON protocol stream active.' },
+                        { id: 'audit', label: 'Security', content: 'ReDoS + origin isolation enforced.' },
+                      ],
+                    },
+                  },
+                ],
+              }}
+            />
+          </div>
         </div>
       </div>
     );

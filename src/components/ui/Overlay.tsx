@@ -13,9 +13,8 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { Portal } from './core/Portal';
+import { FloatingPortal } from './core/Portal';
 import { useOverlayEscape } from './core/overlayStack';
-import { useFloatingPosition } from './core/useFloatingPosition';
 import { useMosaicLocale } from './core/i18n';
 
 interface TooltipGroupContextValue {
@@ -73,7 +72,6 @@ export function Tooltip({ content, children, delayMs }: TooltipProps) {
   const timerRef = useRef<number | null>(null);
   const id = useId();
 
-  const coords = useFloatingPosition(triggerRef, tipRef, visible, 'top-center', 8);
   const effectiveDelay = group?.isWarmed() ? 0 : delayMs ?? group?.delayMs ?? 180;
 
   const show = (e?: PointerEvent<HTMLSpanElement>) => {
@@ -132,17 +130,19 @@ export function Tooltip({ content, children, delayMs }: TooltipProps) {
         {childWithDescribedBy}
       </span>
       {visible && (
-        <Portal>
-          <span
-            ref={tipRef}
-            id={id}
-            role="tooltip"
-            className="ui-tooltip"
-            style={{ top: coords.top, left: coords.left, maxWidth: coords.maxWidth }}
-          >
-            {content}
-          </span>
-        </Portal>
+        <FloatingPortal anchorRef={triggerRef} floatingRef={tipRef} placement="top-center" offset={8}>
+          {(coords) => (
+            <span
+              ref={tipRef}
+              id={id}
+              role="tooltip"
+              className="ui-tooltip"
+              style={{ top: coords.top, left: coords.left, maxWidth: coords.maxWidth }}
+            >
+              {content}
+            </span>
+          )}
+        </FloatingPortal>
       )}
     </>
   );
@@ -163,7 +163,6 @@ export function Popover({ ariaLabel, trigger, children }: PopoverProps) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLSpanElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
-  const coords = useFloatingPosition(wrapRef, popRef, open, 'bottom-start', 8);
 
   useOverlayEscape(open, () => setOpen(false));
 
@@ -196,17 +195,19 @@ export function Popover({ ariaLabel, trigger, children }: PopoverProps) {
         })}
       </span>
       {open && (
-        <Portal>
-          <div
-            ref={popRef}
-            role="dialog"
-            aria-label={ariaLabel ?? messages.popover}
-            className="ui-popover"
-            style={{ top: coords.top, left: coords.left, maxWidth: coords.maxWidth }}
-          >
-            {children(() => setOpen(false))}
-          </div>
-        </Portal>
+        <FloatingPortal anchorRef={wrapRef} floatingRef={popRef} placement="bottom-start" offset={8}>
+          {(coords) => (
+            <div
+              ref={popRef}
+              role="dialog"
+              aria-label={ariaLabel ?? messages.popover}
+              className="ui-popover"
+              style={{ top: coords.top, left: coords.left, maxWidth: coords.maxWidth }}
+            >
+              {children(() => setOpen(false))}
+            </div>
+          )}
+        </FloatingPortal>
       )}
     </>
   );
@@ -223,7 +224,6 @@ export function HoverCard({ trigger, children, delayMs = 200 }: HoverCardProps) 
   const triggerRef = useRef<HTMLSpanElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const timerRef = useRef<number | null>(null);
-  const coords = useFloatingPosition(triggerRef, cardRef, open, 'bottom-start', 8);
 
   useOverlayEscape(open, () => setOpen(false));
 
@@ -254,19 +254,21 @@ export function HoverCard({ trigger, children, delayMs = 200 }: HoverCardProps) 
         {trigger}
       </span>
       {open && (
-        <Portal>
-          <div
-            ref={cardRef}
-            className="ui-hovercard"
-            style={{ top: coords.top, left: coords.left, maxWidth: coords.maxWidth }}
-            onMouseEnter={() => {
-              if (timerRef.current) window.clearTimeout(timerRef.current);
-            }}
-            onMouseLeave={scheduleClose}
-          >
-            {children}
-          </div>
-        </Portal>
+        <FloatingPortal anchorRef={triggerRef} floatingRef={cardRef} placement="bottom-start" offset={8}>
+          {(coords) => (
+            <div
+              ref={cardRef}
+              className="ui-hovercard"
+              style={{ top: coords.top, left: coords.left, maxWidth: coords.maxWidth }}
+              onMouseEnter={() => {
+                if (timerRef.current) window.clearTimeout(timerRef.current);
+              }}
+              onMouseLeave={scheduleClose}
+            >
+              {children}
+            </div>
+          )}
+        </FloatingPortal>
       )}
     </>
   );

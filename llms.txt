@@ -1,4 +1,4 @@
-# @mosaic/ui (v6.3.0)
+# @mosaic/ui (v7.0.0)
 
 > Agent-native, token-driven React 18/19 UI primitives and bilingual workbench with zero runtime CSS-in-JS.
 > Dual-distribution: NPM (@mosaic/ui) + Copy-own CLI (npx mosaic-ui add <component>) + Zero-Server IDE Preview + MCP Server (bin/mosaic-mcp.mjs).
@@ -7,8 +7,8 @@
 
 - CSS: `import "@mosaic/ui/styles.css";` (uses `@layer mosaic.base, mosaic.tokens, mosaic.components`)
 - Providers: Wrap root with `<TooltipProvider><ToastProvider><ConfirmProvider>{children}</ConfirmProvider></ToastProvider></TooltipProvider>`
-- Exports (103 runtime, 117 types): Button, ButtonGroup, CopyButton, FileTriggerButton, HoldToConfirmButton, IconButton, SplitButton, ToggleButton, ToggleGroup, SegmentedControl, Tabs, NumberField, Textarea, TextField, ColorPicker, EditableText, SearchInput, TagInput, Select, Combobox, Calendar, DatePicker, TimePicker, FileDropzone, PinInput, Checkbox, RadioGroup, Switch, Slider, Stepper, Dialog, ConfirmProvider, useConfirm, DropdownMenu, ContextMenu, Alert, Banner, ToastProvider, useToast, DataTable, sanitizeCsvCell, HoverCard, Popover, Tooltip, TooltipProvider, Accordion, Progress, ProgressRing, Skeleton, Spinner, Breadcrumbs, Pagination, Avatar, AvatarGroup, Tag, CommandPalette, TreeView, ResizableSplit, BarList, CodeBlock, DescriptionList, StatCard, Timeline, Divider, EmptyState, Grid, ScrollArea, Stack, Blockquote, Heading, Kbd, Text, DiffViewer, FilterBuilder, PromptComposer, StreamingMessage, ToolCallCard, Field, Fieldset, FormErrorSummary, Portal, Slot, MOSAIC_MESSAGES_EN, MOSAIC_MESSAGES_VI, MosaicI18nProvider, useMosaicLocale, useControllableState, useFormReset, isComposingEvent, useOverlayEscape, useDialog, useListbox, useSlider, useClipboard, useDisclosure, useHotkeys, useMediaQuery, McpAppHost, MosaicRenderer, PROTOCOL_COMPONENTS, isSafeProtocolHref, parseStreamingUiJson, validateUiProtocol
-- Subpaths: ., ./button, ./data-table, ./agent, ./actions, ./inputs, ./navigation, ./overlays, ./feedback, ./data, ./layout, ./primitives, ./protocol, ./styles.css, ./tokens.css, ./actions.css, ./inputs.css, ./navigation.css, ./overlays.css, ./feedback.css, ./data.css, ./agent.css, ./layout.css, ./styles/*.css, ./tokens.json
+- Exports (112 runtime, 121 types): Button, ButtonGroup, CopyButton, FileTriggerButton, HoldToConfirmButton, IconButton, SplitButton, ToggleButton, ToggleGroup, SegmentedControl, Tabs, NumberField, Textarea, TextField, ColorPicker, EditableText, SearchInput, TagInput, Select, Combobox, Calendar, DatePicker, TimePicker, FileDropzone, PinInput, Checkbox, RadioGroup, Switch, Slider, Stepper, Dialog, ConfirmProvider, useConfirm, DropdownMenu, ContextMenu, Alert, Banner, ToastProvider, useToast, DataTable, sanitizeCsvCell, HoverCard, Popover, Tooltip, TooltipProvider, Accordion, Progress, ProgressRing, Skeleton, Spinner, Breadcrumbs, Pagination, Avatar, AvatarGroup, Tag, CommandPalette, TreeView, ResizableSplit, BarList, CodeBlock, DescriptionList, StatCard, Timeline, Divider, EmptyState, Grid, ScrollArea, Stack, Blockquote, Heading, Kbd, Text, DiffViewer, FilterBuilder, PromptComposer, StreamingMessage, ToolCallCard, Field, Fieldset, FormErrorSummary, Portal, Slot, MOSAIC_MESSAGES_EN, MOSAIC_MESSAGES_VI, MosaicI18nProvider, useMosaicLocale, useControllableState, useFormReset, isComposingEvent, useOverlayEscape, useDialog, useListbox, useSlider, useClipboard, useDisclosure, useHotkeys, useMediaQuery, McpAppHost, MosaicCoreRenderer, MosaicRenderer, PROTOCOL_COMPONENTS, PROTOCOL_COMPONENT_SPECS, agentProtocolPlugin, coreProtocolPlugin, createMcpAppHost, createMosaicRenderer, dataProtocolPlugin, formProtocolPlugin, isSafeProtocolHref, isSafeRegexPattern, parseStreamingUiJson, validateUiProtocol
+- Subpaths: ., ./button, ./data-table, ./agent, ./actions, ./inputs, ./navigation, ./overlays, ./feedback, ./data, ./layout, ./primitives, ./protocol, ./protocol/core, ./protocol.schema.json, ./styles.css, ./tokens.css, ./actions.css, ./inputs.css, ./navigation.css, ./overlays.css, ./feedback.css, ./data.css, ./agent.css, ./layout.css, ./protocol.css, ./styles/*.css, ./tokens.json
 
 ## Components & When To Use
 
@@ -167,6 +167,18 @@
 - Use when: Use StreamingMessage and ToolCallCard for coding/agentic interfaces, DiffViewer for patch review, FilterBuilder for structured queries, and PromptComposer for AI chat.
 - Avoid when: For simple single-keyword filtering, use SearchInput.
 - A11y: StreamingMessage marks live updates with aria-live="polite", ToolCallCard buttons use explicit aria-labels, and PromptComposer ignores Enter during IME composition.
+
+### form (src/components/ui/Form.tsx)
+- Summary: Accessible Field wrapper (FieldContext), semantic Fieldset grouping, and role="alert" FormErrorSummary with one-click field focus.
+- Use when: Wrap native controls and Mosaic inputs inside Field to avoid duplicate labels; use Fieldset for related checkboxes/radios and FormErrorSummary on submit failures.
+- Avoid when: Do not wrap Checkbox rows with redundant Field labels when Checkbox already renders its own accessible label.
+- A11y: FieldContext wires controlId, aria-describedby, aria-invalid, and aria-required cleanly to single children; FormErrorSummary focuses the offending field on click.
+
+### protocol (src/components/ui/protocol/MosaicRenderer.tsx, McpAppHost.tsx, core.tsx)
+- Summary: Sandboxed Generative UI JSON protocol (MosaicRenderer, MosaicCoreRenderer, createMosaicRenderer plugins, streaming repair, and McpAppHost postMessage bridge).
+- Use when: Use MosaicCoreRenderer (@mosaic/ui/protocol/core) for ultra-light cards/alerts or MosaicRenderer (@mosaic/ui/protocol) when agent responses emit forms, DataTable, Tabs, DiffViewer, or ToolCallCard trees.
+- Avoid when: Do not use JSON protocol for fixed static app chrome where standard typed React TSX gives stronger compile-time ergonomics.
+- A11y: Rejects dangerous URLs, event-handler injection, and ReDoS regex patterns while rendering live FormErrorSummary and Skeleton fallbacks.
 
 ## Agent Contracts & Tools
 

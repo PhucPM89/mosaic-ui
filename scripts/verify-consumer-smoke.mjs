@@ -1,5 +1,5 @@
 import { execFileSync, execSync } from 'node:child_process';
-import { existsSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -297,21 +297,28 @@ createRoot(document.getElementById('root')!).render(<ConsumerApp />);
     { cwd: npmProj, stdio: 'pipe' },
   );
   writeFileSync(
+    join(npmProj, 'tailwind-interop.css'),
+    `@import "tailwindcss";\n@source "./tailwind-interop.tsx";\n@import "./dist-tailwind-theme.css";\n`,
+  );
+  writeFileSync(
     join(npmProj, 'tailwind-interop.tsx'),
-    `import '@mosaic/ui/actions.css';\nimport './dist-tailwind-theme.css';\nimport { Button } from '@mosaic/ui/actions';\nexport function TwInterop() { return <Button className="bg-mosaic-accent rounded-lg">TW4</Button>; }\n`,
+    `import '@mosaic/ui/actions.css';\nimport './tailwind-interop.css';\nimport { Button } from '@mosaic/ui/actions';\nimport { McpCoreAppHost } from '@mosaic/ui/protocol/core';\nexport function TwInterop() { return <><Button className="bg-mosaic-accent text-mosaic-text-on-accent rounded-mosaic-md">TW4</Button><McpCoreAppHost initialNode={{ type: 'Alert', props: { tone: 'success', title: 'Core' } }} /></>; }\n`,
   );
   writeFileSync(
     join(npmProj, 'tailwind-interop.html'),
     '<!doctype html><html><body><div id="root"></div><script type="module" src="/tailwind-interop.tsx"></script></body></html>',
   );
+  const tailwindcssVite = (await import('@tailwindcss/vite')).default;
   await viteMod.build({
     root: npmProj,
     logLevel: 'silent',
+    plugins: [tailwindcssVite()],
     resolve: {
       alias: {
         react: resolve(rootDir, 'node_modules/react'),
         'react-dom': resolve(rootDir, 'node_modules/react-dom'),
         'lucide-react': resolve(rootDir, 'node_modules/lucide-react'),
+        tailwindcss: resolve(rootDir, 'node_modules/tailwindcss'),
       },
     },
     build: {
@@ -320,7 +327,17 @@ createRoot(document.getElementById('root')!).render(<ConsumerApp />);
       rollupOptions: { input: join(npmProj, 'tailwind-interop.html') },
     },
   });
-  console.log('Packed tarball `mosaic-ui tokens check` + Tailwind v4 @theme interop Vite build PASSED.');
+  const twAssetsDir = join(npmProj, 'dist-tw/assets');
+  const twCssFiles = existsSync(twAssetsDir)
+    ? readdirSync(twAssetsDir).filter((f) => f.endsWith('.css'))
+    : [];
+  const twCompiledCss = twCssFiles
+    .map((f) => readFileSync(join(twAssetsDir, f), 'utf8'))
+    .join('\n');
+  if (!twCompiledCss.includes('.bg-mosaic-accent') || !twCompiledCss.includes('--color-mosaic-accent')) {
+    throw new Error('Real Tailwind CSS v4 @tailwindcss/vite compile did not emit .bg-mosaic-accent utility.');
+  }
+  console.log('Packed tarball `mosaic-ui tokens check` + REAL @tailwindcss/vite compiler build PASSED.');
 
   // 5. Verify `examples/vite-ai-workspace/src/App.tsx` compiles & Vite-bundles cleanly against packed tarball
   const starterAppSrc = resolve(rootDir, 'examples/vite-ai-workspace/src/App.tsx');
@@ -426,6 +443,7 @@ createRoot(document.getElementById('root')!).render(<ConsumerApp />);
         '@mosaic/ui/layout',
         '@mosaic/ui/primitives',
         '@mosaic/ui/protocol',
+        '@mosaic/ui/protocol/core',
       ];
       for (const spec of entries) {
         const mod = await import(spec);
@@ -436,7 +454,41 @@ createRoot(document.getElementById('root')!).render(<ConsumerApp />);
     ],
     { cwd: npmProj, stdio: 'pipe' },
   );
-  console.log('Pure Node/SSR evaluation across all 13 packed ESM subpaths (RSC-safe module load) PASSED.');
+  console.log('Pure Node/SSR evaluation across all 14 packed ESM subpaths (RSC-safe module load) PASSED.');
+
+  // 8. Verify MCP server runs cleanly in isolated consumer without hoisted typescript (reports degraded: true explicitly)
+  const mcpStdout = execFileSync(
+    process.execPath,
+    [join(installedPkg, 'bin/mosaic-mcp.mjs')],
+    {
+      cwd: npmProj,
+      encoding: 'utf8',
+      input: `${JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'tools/call',
+        params: {
+          name: 'audit_ui_code',
+          arguments: { filename: 'Sample.tsx', code: 'export function Ok() { return <Button>Hi</Button>; }' },
+        },
+      })}\n${JSON.stringify({
+        jsonrpc: '2.0',
+        id: 2,
+        method: 'resources/read',
+        params: { uri: 'mosaic://protocol-schema' },
+      })}\n`,
+    },
+  );
+  const mcpLines = mcpStdout.trim().split(/\r?\n/).map((l) => JSON.parse(l));
+  const auditPayload = JSON.parse(mcpLines[0].result.content[0].text);
+  if (!auditPayload.degraded || auditPayload.analyzer !== 'regex-fallback') {
+    throw new Error(`Expected degraded regex-fallback report without typescript, got: ${JSON.stringify(auditPayload)}`);
+  }
+  const protoSchemaPayload = JSON.parse(mcpLines[1].result.contents[0].text);
+  if (!Array.isArray(protoSchemaPayload['x-components']) || protoSchemaPayload['x-components'].length < 34) {
+    throw new Error('Packed mosaic://protocol-schema resource missing 34 component specs.');
+  }
+  console.log('Isolated consumer MCP degraded-audit + mosaic://protocol-schema check PASSED.');
 } finally {
   if (tarballPath && existsSync(tarballPath)) {
     rmSync(tarballPath, { force: true });

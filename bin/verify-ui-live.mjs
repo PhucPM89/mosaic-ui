@@ -58,6 +58,7 @@ export function buildMosaicAliasMap() {
     '@mosaic/ui/layout': resolvePackageEntry('layout.js', 'src/subpaths/layout.ts'),
     '@mosaic/ui/primitives': resolvePackageEntry('primitives.js', 'src/subpaths/primitives.ts'),
     '@mosaic/ui/protocol': resolvePackageEntry('protocol.js', 'src/subpaths/protocol.ts'),
+    '@mosaic/ui/protocol/core': resolvePackageEntry('protocol-core.js', 'src/subpaths/protocol-core.ts'),
   };
 }
 

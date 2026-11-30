@@ -1,0 +1,118 @@
+/* @mosaic/ui — layout.css */
+@layer mosaic.components {
+/* --- Layout, Typography, Divider, EmptyState, ScrollArea, Kbd, Blockquote --- */
+.ui-divider {
+  border: none;
+  border-top: 1px solid var(--border-hairline);
+  margin: 4px 0;
+  width: 100%;
+}
+
+.ui-divider-vertical {
+  display: inline-block;
+  width: 1px;
+  height: 20px;
+  background-color: var(--border-hairline);
+}
+
+.ui-divider-labeled {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+}
+
+.ui-divider-labeled__line {
+  flex: 1 1 auto;
+  height: 1px;
+  background-color: var(--border-hairline);
+}
+
+.ui-divider-labeled__text {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.ui-empty-state {
+  padding: 28px 20px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.ui-empty-state__icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: var(--bg-subtle);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ui-empty-state__title {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.ui-empty-state__desc {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.ui-scroll-area {
+  overflow: auto;
+  border: 1px solid var(--border-hairline);
+  border-radius: var(--radius-md);
+  padding: 12px;
+}
+
+.ui-heading {
+  margin: 0;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.ui-heading--1 { font-size: 1.75rem; font-weight: 700; }
+.ui-heading--2 { font-size: var(--text-heading); font-weight: 700; }
+.ui-heading--3 { font-size: var(--text-body); font-weight: 700; }
+
+.ui-text--primary { color: var(--text-primary); }
+.ui-text--muted { color: var(--text-muted); }
+.ui-text--accent { color: var(--accent-text); }
+.ui-text--danger { color: var(--danger); }
+.ui-text--sm { font-size: var(--text-sm); }
+.ui-text--body { font-size: var(--text-body); }
+.ui-text--heading { font-size: var(--text-heading); font-weight: 600; }
+
+.ui-kbd {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.ui-blockquote {
+  margin: 0;
+  padding: 8px 16px;
+  border-inline-start: 3px solid var(--accent);
+  background-color: var(--bg-subtle);
+  border-start-end-radius: var(--radius-sm);
+  border-end-end-radius: var(--radius-sm);
+}
+
+.ui-blockquote__cite {
+  margin-top: 6px;
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+}

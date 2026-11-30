@@ -11,10 +11,9 @@ import {
   type Ref,
 } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
-import { Portal } from './core/Portal';
+import { FloatingPortal } from './core/Portal';
 import { isComposingEvent, useOverlayEscape } from './core/overlayStack';
 import { useControllableState } from './core/useControllableState';
-import { useFloatingPosition } from './core/useFloatingPosition';
 import { useMosaicLocale } from './core/i18n';
 import { useFormReset } from './core/useFormReset';
 import { mergeRefs } from './core/mergeRefs';
@@ -29,6 +28,7 @@ export interface SelectOption<T extends string = string> {
 }
 
 export interface SelectProps<T extends string = string> {
+  id?: string;
   label?: string;
   name?: string;
   ariaLabel?: string;
@@ -48,6 +48,7 @@ export interface SelectProps<T extends string = string> {
 
 function SelectInner<T extends string = string>(
   {
+    id,
     label,
     name,
     ariaLabel,
@@ -90,8 +91,6 @@ function SelectInner<T extends string = string>(
     setQuery('');
   });
   const triggerId = useId();
-
-  const coords = useFloatingPosition(triggerRef, menuRef, open, 'bottom-start', 6);
 
   const selected = options.find((opt) => opt.value === currentValue);
   const filtered = useMemo(
@@ -200,7 +199,7 @@ function SelectInner<T extends string = string>(
     handleListboxKeyDown(event);
   };
 
-  const resolvedTriggerId = fieldCtx?.controlId ?? triggerId;
+  const resolvedTriggerId = id ?? fieldCtx?.controlId ?? triggerId;
 
   return (
     <div className="ui-field">
@@ -239,99 +238,106 @@ function SelectInner<T extends string = string>(
         </button>
 
         {open && (
-          <Portal>
-            <div
-              ref={menuRef}
-              className={`ui-floating-menu ${isVirtualized ? 'ui-floating-menu--virtual' : ''}`.trim()}
-              style={{
-                top: coords.top,
-                left: coords.left,
-                minWidth: coords.width,
-                maxWidth: coords.maxWidth,
-              }}
-              onKeyDown={handleKeyDown}
-            >
-              {searchable && (
-                <div className="ui-select__search">
-                  <input
-                    ref={searchRef}
-                    id={`${listboxId}-search`}
-                    name={`${listboxId}-search`}
-                    type="text"
-                    value={query}
-                    placeholder={messages.filterOptions}
-                    aria-label={`Filter ${label ?? ariaLabel ?? 'options'}`}
-                    onChange={(e) => setQuery(e.target.value)}
-                  />
-                </div>
-              )}
+          <FloatingPortal
+            anchorRef={triggerRef}
+            floatingRef={menuRef}
+            placement="bottom-start"
+            offset={6}
+          >
+            {(coords) => (
               <div
-                ref={listboxRef}
-                id={listboxId}
-                role="listbox"
-                aria-label={label ?? ariaLabel}
-                data-virtualized={isVirtualized ? 'true' : undefined}
-                className={isVirtualized ? 'ui-select__listbox--scroll' : undefined}
-                onScroll={isVirtualized ? handleScroll : undefined}
+                ref={menuRef}
+                className={`ui-floating-menu ${isVirtualized ? 'ui-floating-menu--virtual' : ''}`.trim()}
+                style={{
+                  top: coords.top,
+                  left: coords.left,
+                  minWidth: coords.width,
+                  maxWidth: coords.maxWidth,
+                }}
+                onKeyDown={handleKeyDown}
               >
-                {filtered.length === 0 ? (
-                  <div className="ui-select__empty" role="status">
-                    {messages.noMatchingOptions}
+                {searchable && (
+                  <div className="ui-select__search">
+                    <input
+                      ref={searchRef}
+                      id={`${listboxId}-search`}
+                      name={`${listboxId}-search`}
+                      type="text"
+                      value={query}
+                      placeholder={messages.filterOptions}
+                      aria-label={`Filter ${label ?? ariaLabel ?? 'options'}`}
+                      onChange={(e) => setQuery(e.target.value)}
+                    />
                   </div>
-                ) : (
-                  <>
-                    {topSpacerHeight > 0 && (
-                      <div
-                        role="presentation"
-                        aria-hidden="true"
-                        style={{ height: topSpacerHeight }}
-                      />
-                    )}
-                    {renderedOptions.map((opt, offset) => {
-                      const idx = startIdx + offset;
-                      const isSelected = opt.value === currentValue;
-                      const isActive = idx === activeIndex;
-                      const prevGroup = idx > 0 ? filtered[idx - 1].group : undefined;
-                      const showGroup = opt.group && opt.group !== prevGroup;
-                      return (
-                        <div key={opt.value} role="none">
-                          {showGroup && (
-                            <div role="presentation" className="ui-select__group-label">
-                              {opt.group}
-                            </div>
-                          )}
-                          <button
-                            ref={(el) => {
-                              optionRefs.current[idx] = el;
-                            }}
-                            type="button"
-                            role="option"
-                            aria-selected={isSelected}
-                            disabled={opt.disabled}
-                            className={`ui-select__option ${
-                              isActive ? 'ui-select__option--active' : ''
-                            }`.trim()}
-                            onMouseEnter={() => setActiveIndex(idx)}
-                            onClick={() => selectOption(opt)}
-                          >
-                            <span>{opt.label}</span>
-                            {isSelected && <Check size={15} aria-hidden="true" />}
-                          </button>
-                        </div>
-                      );
-                    })}
-                    {bottomSpacerHeight > 0 && (
-                      <div
-                        role="presentation"
-                        aria-hidden="true"
-                        style={{ height: bottomSpacerHeight }}
-                      />
-                    )}
-                  </>
                 )}
+                <div
+                  ref={listboxRef}
+                  id={listboxId}
+                  role="listbox"
+                  aria-label={label ?? ariaLabel}
+                  data-virtualized={isVirtualized ? 'true' : undefined}
+                  className={isVirtualized ? 'ui-select__listbox--scroll' : undefined}
+                  onScroll={isVirtualized ? handleScroll : undefined}
+                >
+                  {filtered.length === 0 ? (
+                    <div className="ui-select__empty" role="status">
+                      {messages.noMatchingOptions}
+                    </div>
+                  ) : (
+                    <>
+                      {topSpacerHeight > 0 && (
+                        <div
+                          role="presentation"
+                          aria-hidden="true"
+                          style={{ height: topSpacerHeight }}
+                        />
+                      )}
+                      {renderedOptions.map((opt, offset) => {
+                        const idx = startIdx + offset;
+                        const isSelected = opt.value === currentValue;
+                        const isActive = idx === activeIndex;
+                        const prevGroup = idx > 0 ? filtered[idx - 1].group : undefined;
+                        const showGroup = opt.group && opt.group !== prevGroup;
+                        return (
+                          <div key={opt.value} role="none">
+                            {showGroup && (
+                              <div role="presentation" className="ui-select__group-label">
+                                {opt.group}
+                              </div>
+                            )}
+                            <button
+                              ref={(el) => {
+                                optionRefs.current[idx] = el;
+                              }}
+                              type="button"
+                              role="option"
+                              aria-selected={isSelected}
+                              disabled={opt.disabled}
+                              className={`ui-select__option ${
+                                isActive ? 'ui-select__option--active' : ''
+                              }`.trim()}
+                              onMouseEnter={() => setActiveIndex(idx)}
+                              onClick={() => selectOption(opt)}
+                            >
+                              <span>{opt.label}</span>
+                              {isSelected && <Check size={15} aria-hidden="true" />}
+                            </button>
+                          </div>
+                        );
+                      })}
+                      {bottomSpacerHeight > 0 && (
+                        <div
+                          role="presentation"
+                          aria-hidden="true"
+                          style={{ height: bottomSpacerHeight }}
+                        />
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
-            </div>
-          </Portal>
+            )}
+          </FloatingPortal>
         )}
       </div>
       {error && <span className="ui-field__error">{error}</span>}

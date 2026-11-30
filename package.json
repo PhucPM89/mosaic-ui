@@ -1,6 +1,6 @@
 {
   "name": "@mosaic/ui",
-  "version": "6.3.0",
+  "version": "7.0.0",
   "description": "Agent-native, token-driven React 18/19 UI primitives and bilingual workbench with zero runtime CSS-in-JS.",
   "license": "Apache-2.0",
   "type": "module",
@@ -67,6 +67,11 @@
       "types": "./dist-lib/types/subpaths/protocol.d.ts",
       "import": "./dist-lib/protocol.js"
     },
+    "./protocol/core": {
+      "types": "./dist-lib/types/subpaths/protocol-core.d.ts",
+      "import": "./dist-lib/protocol-core.js"
+    },
+    "./protocol.schema.json": "./mosaic.protocol.schema.json",
     "./styles.css": "./dist-lib/styles.css",
     "./tokens.css": "./dist-lib/tokens.css",
     "./actions.css": "./dist-lib/actions.css",
@@ -77,6 +82,7 @@
     "./data.css": "./dist-lib/data.css",
     "./agent.css": "./dist-lib/agent.css",
     "./layout.css": "./dist-lib/layout.css",
+    "./protocol.css": "./dist-lib/protocol.css",
     "./styles/*.css": "./src/components/ui/styles/*.css",
     "./tokens.json": "./mosaic.tokens.json"
   },
@@ -89,6 +95,7 @@
     "llms.txt",
     "mosaic.registry.json",
     "mosaic.tokens.json",
+    "mosaic.protocol.schema.json",
     ".agents"
   ],
   "scripts": {
@@ -118,6 +125,7 @@
     "react-dom": "^18.0.0 || ^19.0.0"
   },
   "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.0",
     "@testing-library/user-event": "^14.6.0",
@@ -134,6 +142,7 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "sucrase": "^3.35.1",
+    "tailwindcss": "^4.3.5",
     "typescript": "~5.8.3",
     "vite": "^6.3.5",
     "vitest": "^3.2.4"

@@ -395,4 +395,34 @@ export const COMPONENT_GUIDES: Record<string, ComponentGuideEntry> = {
       a11y: 'StreamingMessage dùng aria-live="polite" khi đang stream, ToolCallCard gắn nhãn rõ ràng và PromptComposer không gửi nhầm khi đang gõ dấu tiếng Việt.',
     },
   },
+  form: {
+    sourcePath: 'src/components/ui/Form.tsx',
+    en: {
+      summary: 'Accessible Field wrapper (FieldContext), semantic Fieldset grouping, and role="alert" FormErrorSummary with one-click field focus.',
+      whenToUse: 'Wrap native controls and Mosaic inputs inside Field to avoid duplicate labels; use Fieldset for related checkboxes/radios and FormErrorSummary on submit failures.',
+      whenNotToUse: 'Do not wrap Checkbox rows with redundant Field labels when Checkbox already renders its own accessible label.',
+      a11y: 'FieldContext wires controlId, aria-describedby, aria-invalid, and aria-required cleanly to single children; FormErrorSummary focuses the offending field on click.',
+    },
+    vi: {
+      summary: 'Bộ vỏ Field tự nối FieldContext, Fieldset gom nhóm ngữ nghĩa và FormErrorSummary cảnh báo lỗi kèm nhảy focus tới trường bị lỗi.',
+      whenToUse: 'Bọc các ô nhập trong Field để không lặp nhãn label; dùng Fieldset cho nhóm radio/checkbox và FormErrorSummary khi submit có lỗi.',
+      whenNotToUse: 'Không bọc thêm nhãn Field trùng lặp bên ngoài Checkbox khi Checkbox đã có label riêng.',
+      a11y: 'FieldContext truyền controlId, aria-describedby, aria-invalid và aria-required tự động; FormErrorSummary dùng role="alert".',
+    },
+  },
+  protocol: {
+    sourcePath: 'src/components/ui/protocol/MosaicRenderer.tsx, McpAppHost.tsx, core.tsx',
+    en: {
+      summary: 'Sandboxed Generative UI JSON protocol (MosaicRenderer, MosaicCoreRenderer, createMosaicRenderer plugins, streaming repair, and McpAppHost postMessage bridge).',
+      whenToUse: 'Use MosaicCoreRenderer (@mosaic/ui/protocol/core) for ultra-light cards/alerts or MosaicRenderer (@mosaic/ui/protocol) when agent responses emit forms, DataTable, Tabs, DiffViewer, or ToolCallCard trees.',
+      whenNotToUse: 'Do not use JSON protocol for fixed static app chrome where standard typed React TSX gives stronger compile-time ergonomics.',
+      a11y: 'Rejects dangerous URLs, event-handler injection, and ReDoS regex patterns while rendering live FormErrorSummary and Skeleton fallbacks.',
+    },
+    vi: {
+      summary: 'Giao thức Generative UI JSON an toàn (MosaicRenderer, MosaicCoreRenderer nhẹ, plugin form/data/agent, vá JSON mid-stream và cầu nối McpAppHost).',
+      whenToUse: 'Dùng @mosaic/ui/protocol/core cho thẻ/cảnh báo siêu nhẹ hoặc @mosaic/ui/protocol cho biểu mẫu, bảng DataTable, Tabs và thẻ AI Agent từ JSON.',
+      whenNotToUse: 'Không dùng giao thức JSON cho khung giao diện tĩnh nơi React TSX thông thường cho kiểm tra kiểu tốt hơn.',
+      a11y: 'Chặn URL độc hại, tiêm event handler và regex ReDoS; giữ nguyên điều hướng focus, Skeleton loading và FormErrorSummary chuẩn WCAG.',
+    },
+  },
 };

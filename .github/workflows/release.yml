@@ -31,10 +31,11 @@ jobs:
       - run: npm run verify:size
       - run: npm run verify:smoke
 
-      - name: Install Chromium and run Browser A11y gate
+      - name: Install Chromium and run Browser A11y & Visual gate
         run: |
           npx playwright-core install chromium --with-deps
           npm run verify:browser
+          node scripts/verify-visual.mjs --require-baseline
 
       - name: Build Workbench, Offline Bundle & VS Code Extension VSIX
         env:
@@ -47,17 +48,27 @@ jobs:
           npm pack
 
       - name: Publish @mosaic/ui to NPM (when NPM_TOKEN is configured)
-        if: startsWith(github.ref, 'refs/tags/v') && env.NPM_TOKEN != ''
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: npm publish --provenance --access public
+        run: |
+          if [ -n "${NPM_TOKEN:-}" ]; then
+            npm publish --provenance --access public
+          else
+            echo "NPM_TOKEN secret is not configured; skipping NPM registry publish."
+          fi
 
       - name: Publish VS Code Preview Extension to Open VSX (when OVSX_PAT is configured)
-        if: startsWith(github.ref, 'refs/tags/v') && env.OVSX_PAT != ''
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           OVSX_PAT: ${{ secrets.OVSX_PAT }}
-        run: npx ovsx publish tools/vscode-mosaic/mosaic-ui-preview-*.vsix -p "$OVSX_PAT"
+        run: |
+          if [ -n "${OVSX_PAT:-}" ]; then
+            npx ovsx publish tools/vscode-mosaic/mosaic-ui-preview-*.vsix -p "$OVSX_PAT"
+          else
+            echo "OVSX_PAT secret is not configured; skipping Open VSX publish."
+          fi
 
       - name: Create GitHub Release with VSIX, NPM tarball, Offline Workbench & W3C Tokens
         if: startsWith(github.ref, 'refs/tags/v')
@@ -70,6 +81,7 @@ jobs:
             docs/workbench-offline.html
             mosaic.tokens.json
             mosaic.registry.json
+            mosaic.protocol.schema.json
 
       - name: Upload Workbench artifact for GitHub Pages
         uses: actions/upload-pages-artifact@v3

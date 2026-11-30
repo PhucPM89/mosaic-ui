@@ -136,8 +136,8 @@
 <body>
   <header>
     <div>
-      <div class="brand">@mosaic/ui v6.3.0 — Offline Visual Gallery</div>
-      <div class="sub">Zero-server standalone visual reference (26 component groups + 4 full interfaces)</div>
+      <div class="brand">@mosaic/ui v7.0.0 — Offline Visual Gallery</div>
+      <div class="sub">Zero-server standalone visual reference (28 component groups + 4 full interfaces)</div>
     </div>
     <div class="controls">
       <input id="search" type="search" placeholder="Search component, use case..." aria-label="Search components" />
@@ -639,6 +639,44 @@
           <div class="row" data-lang="en" hidden><strong>Use when:</strong> <span>Use StreamingMessage and ToolCallCard for coding/agentic interfaces, DiffViewer for patch review, FilterBuilder for structured queries, and PromptComposer for AI chat.</span></div>
           <div class="row" data-lang="en" hidden><strong>Avoid when:</strong> <span>For simple single-keyword filtering, use SearchInput.</span></div>
           <div class="row" data-lang="en" hidden><strong>A11y:</strong> <span>StreamingMessage marks live updates with aria-live=&quot;polite&quot;, ToolCallCard buttons use explicit aria-labels, and PromptComposer ignores Enter during IME composition.</span></div>
+        </div>
+      </article>
+      <article class="card" data-search="form src/components/ui/form.tsx accessible field wrapper (fieldcontext), semantic fieldset grouping, and role=&quot;alert&quot; formerrorsummary with one-click field focus. bộ vỏ field tự nối fieldcontext, fieldset gom nhóm ngữ nghĩa và formerrorsummary cảnh báo lỗi kèm nhảy focus tới trường bị lỗi. wrap native controls and mosaic inputs inside field to avoid duplicate labels; use fieldset for related checkboxes/radios and formerrorsummary on submit failures. bọc các ô nhập trong field để không lặp nhãn label; dùng fieldset cho nhóm radio/checkbox và formerrorsummary khi submit có lỗi.">
+        <div class="card-head">
+          <h2 class="card-title">form</h2>
+          <button class="cli" type="button" data-copy="npx mosaic-ui add Form" title="Copy CLI command">npx mosaic-ui add Form</button>
+        </div>
+        <div class="preview-box" data-zoom="previews/form.png" data-caption="form">
+          <img src="previews/form.png" alt="form visual preview" loading="lazy" />
+        </div>
+        <div class="card-body">
+          <div class="row" data-lang="vi"><strong>Tóm tắt:</strong> <span>Bộ vỏ Field tự nối FieldContext, Fieldset gom nhóm ngữ nghĩa và FormErrorSummary cảnh báo lỗi kèm nhảy focus tới trường bị lỗi.</span></div>
+          <div class="row" data-lang="vi"><strong>Khi nào dùng:</strong> <span>Bọc các ô nhập trong Field để không lặp nhãn label; dùng Fieldset cho nhóm radio/checkbox và FormErrorSummary khi submit có lỗi.</span></div>
+          <div class="row" data-lang="vi"><strong>Tránh khi:</strong> <span>Không bọc thêm nhãn Field trùng lặp bên ngoài Checkbox khi Checkbox đã có label riêng.</span></div>
+          <div class="row" data-lang="vi"><strong>Trợ năng:</strong> <span>FieldContext truyền controlId, aria-describedby, aria-invalid và aria-required tự động; FormErrorSummary dùng role=&quot;alert&quot;.</span></div>
+          <div class="row" data-lang="en" hidden><strong>Summary:</strong> <span>Accessible Field wrapper (FieldContext), semantic Fieldset grouping, and role=&quot;alert&quot; FormErrorSummary with one-click field focus.</span></div>
+          <div class="row" data-lang="en" hidden><strong>Use when:</strong> <span>Wrap native controls and Mosaic inputs inside Field to avoid duplicate labels; use Fieldset for related checkboxes/radios and FormErrorSummary on submit failures.</span></div>
+          <div class="row" data-lang="en" hidden><strong>Avoid when:</strong> <span>Do not wrap Checkbox rows with redundant Field labels when Checkbox already renders its own accessible label.</span></div>
+          <div class="row" data-lang="en" hidden><strong>A11y:</strong> <span>FieldContext wires controlId, aria-describedby, aria-invalid, and aria-required cleanly to single children; FormErrorSummary focuses the offending field on click.</span></div>
+        </div>
+      </article>
+      <article class="card" data-search="protocol src/components/ui/protocol/mosaicrenderer.tsx, mcpapphost.tsx, core.tsx sandboxed generative ui json protocol (mosaicrenderer, mosaiccorerenderer, createmosaicrenderer plugins, streaming repair, and mcpapphost postmessage bridge). giao thức generative ui json an toàn (mosaicrenderer, mosaiccorerenderer nhẹ, plugin form/data/agent, vá json mid-stream và cầu nối mcpapphost). use mosaiccorerenderer (@mosaic/ui/protocol/core) for ultra-light cards/alerts or mosaicrenderer (@mosaic/ui/protocol) when agent responses emit forms, datatable, tabs, diffviewer, or toolcallcard trees. dùng @mosaic/ui/protocol/core cho thẻ/cảnh báo siêu nhẹ hoặc @mosaic/ui/protocol cho biểu mẫu, bảng datatable, tabs và thẻ ai agent từ json.">
+        <div class="card-head">
+          <h2 class="card-title">protocol</h2>
+          <button class="cli" type="button" data-copy="npx mosaic-ui add MosaicRenderer McpAppHost core" title="Copy CLI command">npx mosaic-ui add MosaicRenderer McpAppHost core</button>
+        </div>
+        <div class="preview-box" data-zoom="previews/protocol.png" data-caption="protocol">
+          <img src="previews/protocol.png" alt="protocol visual preview" loading="lazy" />
+        </div>
+        <div class="card-body">
+          <div class="row" data-lang="vi"><strong>Tóm tắt:</strong> <span>Giao thức Generative UI JSON an toàn (MosaicRenderer, MosaicCoreRenderer nhẹ, plugin form/data/agent, vá JSON mid-stream và cầu nối McpAppHost).</span></div>
+          <div class="row" data-lang="vi"><strong>Khi nào dùng:</strong> <span>Dùng @mosaic/ui/protocol/core cho thẻ/cảnh báo siêu nhẹ hoặc @mosaic/ui/protocol cho biểu mẫu, bảng DataTable, Tabs và thẻ AI Agent từ JSON.</span></div>
+          <div class="row" data-lang="vi"><strong>Tránh khi:</strong> <span>Không dùng giao thức JSON cho khung giao diện tĩnh nơi React TSX thông thường cho kiểm tra kiểu tốt hơn.</span></div>
+          <div class="row" data-lang="vi"><strong>Trợ năng:</strong> <span>Chặn URL độc hại, tiêm event handler và regex ReDoS; giữ nguyên điều hướng focus, Skeleton loading và FormErrorSummary chuẩn WCAG.</span></div>
+          <div class="row" data-lang="en" hidden><strong>Summary:</strong> <span>Sandboxed Generative UI JSON protocol (MosaicRenderer, MosaicCoreRenderer, createMosaicRenderer plugins, streaming repair, and McpAppHost postMessage bridge).</span></div>
+          <div class="row" data-lang="en" hidden><strong>Use when:</strong> <span>Use MosaicCoreRenderer (@mosaic/ui/protocol/core) for ultra-light cards/alerts or MosaicRenderer (@mosaic/ui/protocol) when agent responses emit forms, DataTable, Tabs, DiffViewer, or ToolCallCard trees.</span></div>
+          <div class="row" data-lang="en" hidden><strong>Avoid when:</strong> <span>Do not use JSON protocol for fixed static app chrome where standard typed React TSX gives stronger compile-time ergonomics.</span></div>
+          <div class="row" data-lang="en" hidden><strong>A11y:</strong> <span>Rejects dangerous URLs, event-handler injection, and ReDoS regex patterns while rendering live FormErrorSummary and Skeleton fallbacks.</span></div>
         </div>
       </article>
     </div>

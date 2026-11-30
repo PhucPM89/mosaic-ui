@@ -88,6 +88,29 @@ export function isSafeProtocolHref(raw: unknown): boolean {
 }
 
 /**
+ * Guards against catastrophic backtracking (ReDoS) from untrusted JSON `pattern` rules
+ * by rejecting nested quantifiers, backreferences, lookbehinds, and oversized regexes.
+ */
+export function isSafeRegexPattern(pattern: unknown): boolean {
+  if (typeof pattern !== 'string' || pattern.length === 0 || pattern.length > 256) {
+    return false;
+  }
+  if (/\\[1-9]/.test(pattern) || /\(\?</.test(pattern)) {
+    return false;
+  }
+  // Reject adjacent/nested quantifiers such as `(a+)+`, `(a*)*`, `(\w+)+`, `(a|aa)+`
+  if (/\([^)]*[+*?]\)[+*?{]/.test(pattern) || /[+*]\s*[+*{]/.test(pattern)) {
+    return false;
+  }
+  try {
+    new RegExp(pattern);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Deterministically parses partial/incomplete JSON emitted mid-stream by LLMs
  * by balancing unclosed strings, objects, and arrays without throwing SyntaxError.
  */
@@ -197,6 +220,15 @@ function sanitizeProps(
         rule: 'non-serializable-prop',
         severity: 'error',
         message: `Function prop "${k}" is not permitted in JSON protocol.`,
+      });
+      continue;
+    }
+    if (k === 'pattern' && typeof v === 'string' && !isSafeRegexPattern(v)) {
+      issues.push({
+        path: `${path}.props.pattern`,
+        rule: 'unsafe-pattern',
+        severity: 'error',
+        message: 'Potentially unsafe or invalid regex pattern rejected by protocol sanitizer.',
       });
       continue;
     }

@@ -31,11 +31,14 @@ const budgets = [
   { file: 'data-table.js', maxGzipKB: 18 },
   { file: 'agent.js', maxGzipKB: 20 },
   { file: 'primitives.js', maxGzipKB: 10 },
+  { file: 'protocol-core.js', maxGzipKB: 19 },
   { file: 'protocol.js', maxGzipKB: 45 },
   { file: 'components/ui/Form.js', maxGzipKB: 6 },
   { file: 'styles.css', maxGzipKB: 25, singleFile: true },
   { file: 'actions.css', maxGzipKB: 4.5, singleFile: true },
+  { file: 'layout.css', maxGzipKB: 3.0, singleFile: true },
   { file: 'agent.css', maxGzipKB: 5.5, singleFile: true },
+  { file: 'protocol.css', maxGzipKB: 12, singleFile: true },
 ];
 
 let failed = false;

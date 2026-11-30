@@ -75,6 +75,7 @@ if (existsSync(distLibDir)) {
     'layout.js',
     'primitives.js',
     'protocol.js',
+    'protocol-core.js',
   ]) {
     const p = join(distLibDir, bundle);
     if (!existsSync(p)) {

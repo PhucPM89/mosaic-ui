@@ -119,15 +119,18 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
     defaultValue: defaultChecked,
     onChange,
   });
+  const fieldCtx = useFieldContext();
+  const effectiveDisabled = disabled || Boolean(fieldCtx?.disabled);
   const inputRef = useRef<HTMLInputElement>(null);
-  const id = useId();
+  const autoId = useId();
+  const id = fieldCtx?.controlId ?? autoId;
 
   useFormReset(inputRef, () => setIsChecked(initialRef.current));
 
   return (
     <label
       htmlFor={id}
-      className={`ui-check-row ${disabled ? 'ui-check-row--disabled' : ''}`.trim()}
+      className={`ui-check-row ${effectiveDisabled ? 'ui-check-row--disabled' : ''}`.trim()}
     >
       <input
         ref={mergeRefs(inputRef, ref)}
@@ -137,7 +140,9 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
         type="checkbox"
         role="switch"
         checked={isChecked}
-        disabled={disabled}
+        disabled={effectiveDisabled}
+        aria-invalid={fieldCtx?.invalid || undefined}
+        aria-describedby={fieldCtx?.describedBy}
         onChange={(e) => setIsChecked(e.target.checked)}
         className="ui-check-input"
       />

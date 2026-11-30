@@ -1,8 +1,7 @@
 'use client';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Portal } from './core/Portal';
+import { FloatingPortal } from './core/Portal';
 import { useOverlayEscape } from './core/overlayStack';
-import { useFloatingPosition } from './core/useFloatingPosition';
 
 export interface MenuItem {
   id: string;
@@ -38,14 +37,7 @@ export function DropdownMenu({
   const menuRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const menuId = useId();
-
-  const coords = useFloatingPosition(
-    wrapRef,
-    menuRef,
-    open,
-    align === 'end' ? 'bottom-end' : 'bottom-start',
-    6
-  );
+  const placement = align === 'end' ? 'bottom-end' : 'bottom-start';
 
   const enabledIndices = items
     .map((item, idx) => (!item.disabled ? idx : -1))
@@ -115,49 +107,51 @@ export function DropdownMenu({
         })}
       </span>
       {open && (
-        <Portal>
-          <div
-            ref={menuRef}
-            id={menuId}
-            role="menu"
-            aria-label={ariaLabel}
-            className="ui-floating-menu ui-menu"
-            style={{ top: coords.top, left: coords.left, maxWidth: coords.maxWidth }}
-            onKeyDown={handleMenuKeyDown}
-          >
-            {items.map((item, idx) => (
-              <div key={item.id} role="none">
-                {item.separatorBefore && <div role="separator" className="ui-menu__separator" />}
-                <button
-                  ref={(el) => {
-                    itemRefs.current[idx] = el;
-                  }}
-                  type="button"
-                  role="menuitem"
-                  disabled={item.disabled}
-                  tabIndex={idx === activeIndex ? 0 : -1}
-                  className={`ui-menu__item ${
-                    item.tone === 'danger' ? 'ui-menu__item--danger' : ''
-                  } ${idx === activeIndex ? 'ui-menu__item--active' : ''}`.trim()}
-                  onMouseEnter={() => setActiveIndex(idx)}
-                  onClick={() => {
-                    if (item.disabled) return;
-                    item.onSelect();
-                    setOpen(false);
-                    const btn = wrapRef.current?.querySelector('button');
-                    btn?.focus();
-                  }}
-                >
-                  <span className="ui-menu__left">
-                    {item.icon}
-                    <span>{item.label}</span>
-                  </span>
-                  {item.shortcut && <span className="ui-menu__shortcut">{item.shortcut}</span>}
-                </button>
-              </div>
-            ))}
-          </div>
-        </Portal>
+        <FloatingPortal anchorRef={wrapRef} floatingRef={menuRef} placement={placement} offset={6}>
+          {(coords) => (
+            <div
+              ref={menuRef}
+              id={menuId}
+              role="menu"
+              aria-label={ariaLabel}
+              className="ui-floating-menu ui-menu"
+              style={{ top: coords.top, left: coords.left, maxWidth: coords.maxWidth }}
+              onKeyDown={handleMenuKeyDown}
+            >
+              {items.map((item, idx) => (
+                <div key={item.id} role="none">
+                  {item.separatorBefore && <div role="separator" className="ui-menu__separator" />}
+                  <button
+                    ref={(el) => {
+                      itemRefs.current[idx] = el;
+                    }}
+                    type="button"
+                    role="menuitem"
+                    disabled={item.disabled}
+                    tabIndex={idx === activeIndex ? 0 : -1}
+                    className={`ui-menu__item ${
+                      item.tone === 'danger' ? 'ui-menu__item--danger' : ''
+                    } ${idx === activeIndex ? 'ui-menu__item--active' : ''}`.trim()}
+                    onMouseEnter={() => setActiveIndex(idx)}
+                    onClick={() => {
+                      if (item.disabled) return;
+                      item.onSelect();
+                      setOpen(false);
+                      const btn = wrapRef.current?.querySelector('button');
+                      btn?.focus();
+                    }}
+                  >
+                    <span className="ui-menu__left">
+                      {item.icon}
+                      <span>{item.label}</span>
+                    </span>
+                    {item.shortcut && <span className="ui-menu__shortcut">{item.shortcut}</span>}
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </FloatingPortal>
       )}
     </>
   );

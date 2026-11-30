@@ -65,6 +65,9 @@ const TARGETS = [
     waitSelector: '.ui-portal-root [role="menu"]',
     fullViewport: true,
   },
+  { key: 'segmented-tabs--light', id: 'segmented-tabs', surface: 'light', dir: 'ltr' },
+  { key: 'form-validation--light', id: 'form-validation', surface: 'light', dir: 'ltr' },
+  { key: 'protocol-host--dark', id: 'protocol-host', surface: 'dark', dir: 'ltr' },
 ];
 
 function resolveBrowserExecutable() {

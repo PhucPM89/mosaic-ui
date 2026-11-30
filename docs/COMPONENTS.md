@@ -33,6 +33,8 @@
 24. [`extra-inputs`](#extra-inputs) — `src/components/ui/ExtraInputs.tsx, TimePicker.tsx`
 25. [`layout-typography`](#layout-typography) — `src/components/ui/Layout.tsx, Typography.tsx`
 26. [`productivity-ai`](#productivity-ai) — `src/components/ui/Productivity.tsx, AgentUI.tsx`
+27. [`form`](#form) — `src/components/ui/Form.tsx`
+28. [`protocol`](#protocol) — `src/components/ui/protocol/MosaicRenderer.tsx, McpAppHost.tsx, core.tsx`
 
 ### Full-Screen Composed Interfaces / Giao diện hoàn chỉnh
 
@@ -484,6 +486,40 @@
 | **When to use:** Use StreamingMessage and ToolCallCard for coding/agentic interfaces, DiffViewer for patch review, FilterBuilder for structured queries, and PromptComposer for AI chat. | **Khi nào dùng:** Dùng StreamingMessage và ToolCallCard cho giao diện AI Agent, DiffViewer cho duyệt mã, FilterBuilder cho truy vấn nhiều điều kiện và PromptComposer cho nhập lệnh AI. |
 | **Avoid when:** For simple single-keyword filtering, use SearchInput. | **Tránh dùng khi:** Nếu chỉ lọc một từ khóa đơn giản, dùng SearchInput là đủ. |
 | **Accessibility:** StreamingMessage marks live updates with aria-live="polite", ToolCallCard buttons use explicit aria-labels, and PromptComposer ignores Enter during IME composition. | **Trợ năng:** StreamingMessage dùng aria-live="polite" khi đang stream, ToolCallCard gắn nhãn rõ ràng và PromptComposer không gửi nhầm khi đang gõ dấu tiếng Việt. |
+
+---
+
+<a id="form"></a>
+### `form`
+
+- **Source**: [`src/components/ui/Form.tsx`](../src/components/ui/Form.tsx)
+- **Copy-own CLI**: `npx mosaic-ui add Form`
+
+![form visual preview](previews/form.png)
+
+| English | Tiếng Việt |
+| --- | --- |
+| **Summary:** Accessible Field wrapper (FieldContext), semantic Fieldset grouping, and role="alert" FormErrorSummary with one-click field focus. | **Tóm tắt:** Bộ vỏ Field tự nối FieldContext, Fieldset gom nhóm ngữ nghĩa và FormErrorSummary cảnh báo lỗi kèm nhảy focus tới trường bị lỗi. |
+| **When to use:** Wrap native controls and Mosaic inputs inside Field to avoid duplicate labels; use Fieldset for related checkboxes/radios and FormErrorSummary on submit failures. | **Khi nào dùng:** Bọc các ô nhập trong Field để không lặp nhãn label; dùng Fieldset cho nhóm radio/checkbox và FormErrorSummary khi submit có lỗi. |
+| **Avoid when:** Do not wrap Checkbox rows with redundant Field labels when Checkbox already renders its own accessible label. | **Tránh dùng khi:** Không bọc thêm nhãn Field trùng lặp bên ngoài Checkbox khi Checkbox đã có label riêng. |
+| **Accessibility:** FieldContext wires controlId, aria-describedby, aria-invalid, and aria-required cleanly to single children; FormErrorSummary focuses the offending field on click. | **Trợ năng:** FieldContext truyền controlId, aria-describedby, aria-invalid và aria-required tự động; FormErrorSummary dùng role="alert". |
+
+---
+
+<a id="protocol"></a>
+### `protocol`
+
+- **Source**: [`src/components/ui/protocol/MosaicRenderer.tsx, McpAppHost.tsx, core.tsx`](../src/components/ui/protocol/MosaicRenderer.tsx)
+- **Copy-own CLI**: `npx mosaic-ui add MosaicRenderer McpAppHost core`
+
+![protocol visual preview](previews/protocol.png)
+
+| English | Tiếng Việt |
+| --- | --- |
+| **Summary:** Sandboxed Generative UI JSON protocol (MosaicRenderer, MosaicCoreRenderer, createMosaicRenderer plugins, streaming repair, and McpAppHost postMessage bridge). | **Tóm tắt:** Giao thức Generative UI JSON an toàn (MosaicRenderer, MosaicCoreRenderer nhẹ, plugin form/data/agent, vá JSON mid-stream và cầu nối McpAppHost). |
+| **When to use:** Use MosaicCoreRenderer (@mosaic/ui/protocol/core) for ultra-light cards/alerts or MosaicRenderer (@mosaic/ui/protocol) when agent responses emit forms, DataTable, Tabs, DiffViewer, or ToolCallCard trees. | **Khi nào dùng:** Dùng @mosaic/ui/protocol/core cho thẻ/cảnh báo siêu nhẹ hoặc @mosaic/ui/protocol cho biểu mẫu, bảng DataTable, Tabs và thẻ AI Agent từ JSON. |
+| **Avoid when:** Do not use JSON protocol for fixed static app chrome where standard typed React TSX gives stronger compile-time ergonomics. | **Tránh dùng khi:** Không dùng giao thức JSON cho khung giao diện tĩnh nơi React TSX thông thường cho kiểm tra kiểu tốt hơn. |
+| **Accessibility:** Rejects dangerous URLs, event-handler injection, and ReDoS regex patterns while rendering live FormErrorSummary and Skeleton fallbacks. | **Trợ năng:** Chặn URL độc hại, tiêm event handler và regex ReDoS; giữ nguyên điều hướng focus, Skeleton loading và FormErrorSummary chuẩn WCAG. |
 
 ---
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 7.0.0
+
+### Modular Protocol Core, ReDoS/Origin Hardening, Canonical Schema & Real Tailwind v4 Gate
+- **Modular Plugin Architecture & `@mosaic/ui/protocol/core`**: Split `MosaicRenderer` into `createMosaicRenderer(plugins)` with `coreProtocolPlugin`, `formProtocolPlugin`, `dataProtocolPlugin`, and `agentProtocolPlugin`, plus standalone `@mosaic/ui/protocol/core` (`MosaicCoreRenderer`, `McpCoreAppHost`, `17.91 KB` transitive-gzip — 57% lighter than full `@mosaic/ui/protocol`).
+- **Canonical Machine-Readable Protocol Schema (`mosaic.protocol.schema.json`)**: Auto-generated JSON Schema Draft-2020-12 (`@mosaic/ui/protocol.schema.json` + MCP resource `mosaic://protocol-schema`) documenting all 34 allowlisted components, text/children conventions, `DataTable` column formatters, `Form` validation constraints, and `validate_ui_protocol` `streaming` support.
+- **Zero-SSR Overlays, A11y & Security Hardening**:
+  - Unified all floating overlays (`Select`, `Combobox`, `TimePicker`, `DropdownMenu`, `Tooltip`, `Popover`, `HoverCard`, `DatePicker`) onto lazy `FloatingPortal` so closed/SSR renders execute zero `useLayoutEffect` hooks across React 18/19.
+  - Added `id` forwarding to `Select` (fixing `FormErrorSummary` click focus), wired `useFieldContext()` into `Switch`, added static nested-quantifier ReDoS regex validation (`isSafeRegexPattern`), and enforced same-origin/webview default origin filtering on `McpAppHost`.
+- **Clean CSS Separation, Guide Coverage & Zero-Illusion Verification**:
+  - Extracted true standalone `styles/layout.css` (`2.28 KB` gzip) from `productivity.css`, added `@mosaic/ui/protocol.css` (`8.41 KB` gzip), expanded `COMPONENT_GUIDES` (`28` entries including `form` and `protocol`), wired real `@tailwindcss/vite` compiler verification and `--omit=dev` isolated MCP degraded-audit checks into `verify:smoke`, and expanded `verify:visual` to `18` OS-partitioned surfaces (`win32` + `linux`).
+
 ## 6.3.0
 
 ### Interactive Protocol Forms, Two-Way VS Code Protocol Host & React 18 SSR Parity

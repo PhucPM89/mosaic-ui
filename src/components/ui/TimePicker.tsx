@@ -1,10 +1,9 @@
 'use client';
 import { forwardRef, useEffect, useId, useRef, useState } from 'react';
 import { Clock } from 'lucide-react';
-import { Portal } from './core/Portal';
+import { FloatingPortal } from './core/Portal';
 import { useOverlayEscape } from './core/overlayStack';
 import { useControllableState } from './core/useControllableState';
-import { useFloatingPosition } from './core/useFloatingPosition';
 import { useMosaicLocale } from './core/i18n';
 import { useFormReset } from './core/useFormReset';
 import { mergeRefs } from './core/mergeRefs';
@@ -62,7 +61,6 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(functio
   const activeMinRef = useRef<HTMLButtonElement | null>(null);
   const autoId = useId();
   const id = fieldCtx?.controlId ?? autoId;
-  const coords = useFloatingPosition(triggerRef, popRef, open, 'bottom-start', 6);
 
   useFormReset(triggerRef, () => setCurrent(initialRef.current));
 
@@ -127,58 +125,60 @@ export const TimePicker = forwardRef<HTMLButtonElement, TimePickerProps>(functio
         </button>
 
         {open && (
-          <Portal>
-            <div
-              ref={popRef}
-              role="dialog"
-              aria-label={label}
-              className="ui-floating-menu ui-timepicker"
-              style={{ top: coords.top, left: coords.left }}
-            >
-              <div className="ui-timepicker__cols">
-                <div className="ui-timepicker__col" role="listbox" aria-label={messages.hour}>
-                  {HOURS.map((h) => (
-                    <button
-                      key={h}
-                      ref={h === selHour ? activeHourRef : undefined}
-                      type="button"
-                      role="option"
-                      aria-selected={h === selHour}
-                      className={`ui-select__option tabular-nums ${
-                        h === selHour ? 'ui-select__option--active' : ''
-                      }`.trim()}
-                      onClick={() => setCurrent(`${h}:${selMin ?? '00'}`)}
-                    >
-                      {format === '12h'
-                        ? `${String(Number(h) % 12 === 0 ? 12 : Number(h) % 12).padStart(2, '0')} ${Number(h) >= 12 ? 'PM' : 'AM'}`
-                        : h}
-                    </button>
-                  ))}
-                </div>
-                <div className="ui-timepicker__col" role="listbox" aria-label={messages.minute}>
-                  {minutes.map((m) => (
-                    <button
-                      key={m}
-                      ref={m === selMin ? activeMinRef : undefined}
-                      type="button"
-                      role="option"
-                      aria-selected={m === selMin}
-                      className={`ui-select__option tabular-nums ${
-                        m === selMin ? 'ui-select__option--active' : ''
-                      }`.trim()}
-                      onClick={() => {
-                        setCurrent(`${selHour ?? '09'}:${m}`);
-                        setOpen(false);
-                        triggerRef.current?.focus();
-                      }}
-                    >
-                      {m}
-                    </button>
-                  ))}
+          <FloatingPortal anchorRef={triggerRef} floatingRef={popRef} placement="bottom-start" offset={6}>
+            {(coords) => (
+              <div
+                ref={popRef}
+                role="dialog"
+                aria-label={label}
+                className="ui-floating-menu ui-timepicker"
+                style={{ top: coords.top, left: coords.left }}
+              >
+                <div className="ui-timepicker__cols">
+                  <div className="ui-timepicker__col" role="listbox" aria-label={messages.hour}>
+                    {HOURS.map((h) => (
+                      <button
+                        key={h}
+                        ref={h === selHour ? activeHourRef : undefined}
+                        type="button"
+                        role="option"
+                        aria-selected={h === selHour}
+                        className={`ui-select__option tabular-nums ${
+                          h === selHour ? 'ui-select__option--active' : ''
+                        }`.trim()}
+                        onClick={() => setCurrent(`${h}:${selMin ?? '00'}`)}
+                      >
+                        {format === '12h'
+                          ? `${String(Number(h) % 12 === 0 ? 12 : Number(h) % 12).padStart(2, '0')} ${Number(h) >= 12 ? 'PM' : 'AM'}`
+                          : h}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="ui-timepicker__col" role="listbox" aria-label={messages.minute}>
+                    {minutes.map((m) => (
+                      <button
+                        key={m}
+                        ref={m === selMin ? activeMinRef : undefined}
+                        type="button"
+                        role="option"
+                        aria-selected={m === selMin}
+                        className={`ui-select__option tabular-nums ${
+                          m === selMin ? 'ui-select__option--active' : ''
+                        }`.trim()}
+                        onClick={() => {
+                          setCurrent(`${selHour ?? '09'}:${m}`);
+                          setOpen(false);
+                          triggerRef.current?.focus();
+                        }}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
-          </Portal>
+            )}
+          </FloatingPortal>
         )}
       </div>
     </div>

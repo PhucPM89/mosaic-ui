@@ -1,7 +1,12 @@
 'use client';
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useIsomorphicLayoutEffect } from './hooks';
+import {
+  useFloatingPosition,
+  type FloatingCoords,
+  type FloatingPlacement,
+} from './useFloatingPosition';
 
 export interface PortalProps {
   children: ReactNode;
@@ -94,4 +99,27 @@ export function Portal({ children }: PortalProps) {
       {container ? createPortal(children, container) : null}
     </>
   );
+}
+
+export interface FloatingPortalProps {
+  anchorRef: RefObject<HTMLElement | null>;
+  floatingRef: RefObject<HTMLElement | null>;
+  placement?: FloatingPlacement;
+  offset?: number;
+  children: (coords: FloatingCoords) => ReactNode;
+}
+
+/**
+ * Lazy floating Portal that only attaches `useFloatingPosition` layout observers when mounted/open,
+ * ensuring closed triggers emit zero SSR `useLayoutEffect` hooks.
+ */
+export function FloatingPortal({
+  anchorRef,
+  floatingRef,
+  placement = 'bottom-start',
+  offset = 6,
+  children,
+}: FloatingPortalProps) {
+  const coords = useFloatingPosition(anchorRef, floatingRef, true, placement, offset);
+  return <Portal>{children(coords)}</Portal>;
 }

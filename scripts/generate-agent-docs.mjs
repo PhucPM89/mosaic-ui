@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve, dirname, basename, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 import ts from 'typescript';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -36,8 +37,8 @@ const CSS_DOMAIN_MAP = {
   TreeView: 'styles/data.css',
   ResizableSplit: 'styles/data.css',
   DataVisualization: 'styles/data.css',
-  Layout: 'styles/productivity.css',
-  Typography: 'styles/productivity.css',
+  Layout: 'styles/layout.css',
+  Typography: 'styles/layout.css',
   Productivity: 'styles/productivity.css',
   AgentUI: 'styles/productivity.css',
 };
@@ -1001,6 +1002,52 @@ const galleryHtml = `<!doctype html>
 
 writeFileSync(resolve(rootDir, 'docs/visual-gallery.html'), galleryHtml, 'utf8');
 
+// Emit canonical machine-readable Generative UI Protocol schema (`mosaic.protocol.schema.json`)
+const protocolSpecsTs = readFileSync(resolve(rootDir, 'src/components/ui/protocol/specs.ts'), 'utf8');
+const transpiledProto = ts.transpileModule(protocolSpecsTs, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText;
+const protoMod = { exports: {} };
+vm.runInNewContext(transpiledProto, { exports: protoMod.exports, module: protoMod });
+const protoSpecs = protoMod.exports.PROTOCOL_COMPONENT_SPECS ?? [];
+const protocolJsonSchema = {
+  $schema: 'https://json-schema.org/draft/2020-12/schema',
+  $id: 'https://mosaic-ui.dev/schemas/protocol.v1.json',
+  title: 'MosaicUiNode',
+  description: 'Machine-readable Generative UI JSON schema for @mosaic/ui/protocol and @mosaic/ui/protocol/core.',
+  type: 'object',
+  required: ['type'],
+  additionalProperties: false,
+  properties: {
+    type: {
+      type: 'string',
+      enum: protoSpecs.map((s) => s.type),
+      description: 'Allowlisted Mosaic protocol component name.',
+    },
+    id: { type: 'string' },
+    text: { type: 'string', description: 'Primary text payload for text-bearing nodes (Heading, Text, Button, Alert, Tag, etc.).' },
+    props: { type: 'object', additionalProperties: true },
+    action: {
+      type: 'object',
+      required: ['name'],
+      properties: {
+        name: { type: 'string' },
+        payload: { type: 'object', additionalProperties: true },
+      },
+    },
+    children: {
+      type: 'array',
+      items: { $ref: '#' },
+    },
+  },
+  'x-components': protoSpecs,
+};
+writeFileSync(
+  resolve(rootDir, 'mosaic.protocol.schema.json'),
+  `${JSON.stringify(protocolJsonSchema, null, 2)}\n`,
+  'utf8',
+);
+
 console.log(
-  `Generated mosaic.registry.json v2 (${primitives.length} AST primitives, ${registry.components.length} guide entries, ${allExports.length} runtime exports), llms.txt, docs/COMPONENTS.md, and docs/visual-gallery.html`,
+  `Generated mosaic.registry.json v2 (${primitives.length} AST primitives, ${registry.components.length} guide entries, ${allExports.length} runtime exports), mosaic.protocol.schema.json (${protoSpecs.length} protocol nodes), llms.txt, docs/COMPONENTS.md, and docs/visual-gallery.html`,
 );

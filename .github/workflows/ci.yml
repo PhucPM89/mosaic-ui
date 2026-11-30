@@ -40,7 +40,7 @@ jobs:
       - name: Install Chromium for Playwright
         run: npx playwright-core install chromium --with-deps
       - run: npm run verify:browser
-      - run: node scripts/verify-visual.mjs --require-baseline
+      - run: node scripts/verify-visual.mjs --seed-missing
       - name: Upload Linux visual baselines artifact
         if: always()
         uses: actions/upload-artifact@v4

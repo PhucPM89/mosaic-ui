@@ -23,6 +23,7 @@ export default defineConfig({
         layout: resolve(__dirname, 'src/subpaths/layout.ts'),
         primitives: resolve(__dirname, 'src/subpaths/primitives.ts'),
         protocol: resolve(__dirname, 'src/subpaths/protocol.ts'),
+        'protocol-core': resolve(__dirname, 'src/subpaths/protocol-core.ts'),
       },
       formats: ['es'],
     },

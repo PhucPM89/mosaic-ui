@@ -44,14 +44,19 @@ if (existsSync(protocolDistPath)) {
   }
 }
 
-export function validateUiProtocolTool({ payload, maxDepth = 12, maxNodes = 250 } = {}) {
+export function validateUiProtocolTool({
+  payload,
+  maxDepth = 12,
+  maxNodes = 250,
+  streaming = false,
+} = {}) {
   if (payload === undefined || payload === null) {
     throw new Error('Parameter "payload" (MosaicUiNode object or JSON string) is required.');
   }
   if (!protocolSchema?.validateUiProtocol) {
     throw new Error('Protocol validator unavailable; run `npm run build:lib` first.');
   }
-  return protocolSchema.validateUiProtocol(payload, { maxDepth, maxNodes });
+  return protocolSchema.validateUiProtocol(payload, { maxDepth, maxNodes, streaming });
 }
 
 function loadRegistry() {
@@ -292,6 +297,12 @@ export function auditUiCode({ code, filename = 'Component.tsx' } = {}) {
       );
     }
   } else {
+    issues.push({
+      rule: 'tsc-unavailable',
+      severity: 'warning',
+      message:
+        'TypeScript AST compiler unavailable in this workspace; TSX/JSX check degraded to regex fallback (install typescript for full AST auditing).',
+    });
     if (/\b(?:window\.)?(?:confirm|alert)\s*\(/.test(code)) {
       issues.push({
         rule: 'use-mosaic-confirm',
@@ -308,8 +319,10 @@ export function auditUiCode({ code, filename = 'Component.tsx' } = {}) {
     }
   }
 
+  const degraded = !isCss && !tsCompiler;
   return {
-    ok: issues.length === 0,
+    ok: !degraded && issues.every((i) => i.severity !== 'error') && issues.length === 0,
+    degraded,
     filename,
     analyzer: isCss ? 'css-lint' : tsCompiler ? 'typescript-ast' : 'regex-fallback',
     issueCount: issues.length,
@@ -620,6 +633,7 @@ const TOOLS = [
         payload: { description: 'MosaicUiNode JSON object or raw/streaming JSON string.' },
         maxDepth: { type: 'number', default: 12 },
         maxNodes: { type: 'number', default: 250 },
+        streaming: { type: 'boolean', default: false },
       },
     },
   },
@@ -628,6 +642,7 @@ const TOOLS = [
 const RESOURCES = [
   { uri: 'mosaic://registry/index', name: 'Mosaic UI Compact Registry Index (~5KB)', mimeType: 'application/json' },
   { uri: 'mosaic://registry', name: 'Mosaic UI Full AST Registry v2', mimeType: 'application/json' },
+  { uri: 'mosaic://protocol-schema', name: 'Mosaic UI Generative UI Protocol JSON Schema (34 nodes)', mimeType: 'application/json' },
   { uri: 'mosaic://tokens', name: 'Mosaic UI W3C DTCG Design Tokens', mimeType: 'application/json' },
   { uri: 'mosaic://agents', name: 'AGENTS.md Rules & Constraints', mimeType: 'text/markdown' },
   { uri: 'mosaic://llms', name: 'llms.txt Concise Component Index', mimeType: 'text/plain' },
@@ -720,6 +735,9 @@ export function handleRpcRequest(req) {
         mimeType = 'application/json';
       } else if (uri === 'mosaic://registry') {
         text = readDocText('mosaic.registry.json');
+        mimeType = 'application/json';
+      } else if (uri === 'mosaic://protocol-schema') {
+        text = readDocText('mosaic.protocol.schema.json');
         mimeType = 'application/json';
       } else if (uri === 'mosaic://tokens') {
         text = readDocText('mosaic.tokens.json');

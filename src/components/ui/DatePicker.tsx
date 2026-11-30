@@ -7,13 +7,11 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
-  type RefObject,
 } from 'react';
 import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { Portal } from './core/Portal';
+import { FloatingPortal } from './core/Portal';
 import { useOverlayEscape } from './core/overlayStack';
 import { useControllableState } from './core/useControllableState';
-import { useFloatingPosition } from './core/useFloatingPosition';
 import { useMosaicLocale } from './core/i18n';
 import { useFormReset } from './core/useFormReset';
 import { mergeRefs } from './core/mergeRefs';
@@ -401,55 +399,6 @@ export interface DatePickerProps {
   referenceDate?: Date;
 }
 
-interface DatePickerPopoverProps {
-  wrapRef: RefObject<HTMLDivElement | null>;
-  popRef: RefObject<HTMLDivElement | null>;
-  ariaLabel: string;
-  mode: 'single' | 'range';
-  locale: string;
-  referenceDate?: Date;
-  single: Date | null;
-  range: DateRange;
-  onSelectSingle: (date: Date | null) => void;
-  onSelectRange: (next: DateRange) => void;
-}
-
-function DatePickerPopover({
-  wrapRef,
-  popRef,
-  ariaLabel,
-  mode,
-  locale,
-  referenceDate,
-  single,
-  range,
-  onSelectSingle,
-  onSelectRange,
-}: DatePickerPopoverProps) {
-  const coords = useFloatingPosition(wrapRef, popRef, true, 'bottom-start', 6);
-  return (
-    <Portal>
-      <div
-        ref={popRef}
-        role="dialog"
-        aria-label={ariaLabel}
-        className="ui-floating-menu ui-datepicker-pop"
-        style={{ top: coords.top, left: coords.left }}
-      >
-        <Calendar
-          mode={mode}
-          locale={locale}
-          referenceDate={referenceDate}
-          value={single}
-          onChange={onSelectSingle}
-          rangeValue={range}
-          onRangeChange={onSelectRange}
-        />
-      </div>
-    </Portal>
-  );
-}
-
 export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(function DatePicker(
   {
     label,
@@ -593,28 +542,37 @@ export const DatePicker = forwardRef<HTMLButtonElement, DatePickerProps>(functio
       </div>
 
       {open && (
-        <DatePickerPopover
-          wrapRef={wrapRef}
-          popRef={popRef}
-          ariaLabel={label ?? messages.calendar}
-          mode={mode}
-          locale={locale}
-          referenceDate={referenceDate}
-          single={single}
-          range={range}
-          onSelectSingle={(d) => {
-            setSingle(d);
-            setOpen(false);
-            triggerRef.current?.focus();
-          }}
-          onSelectRange={(next) => {
-            setRange(next);
-            if (next.start && next.end) {
-              setOpen(false);
-              triggerRef.current?.focus();
-            }
-          }}
-        />
+        <FloatingPortal anchorRef={wrapRef} floatingRef={popRef} placement="bottom-start" offset={6}>
+          {(coords) => (
+            <div
+              ref={popRef}
+              role="dialog"
+              aria-label={label ?? messages.calendar}
+              className="ui-floating-menu ui-datepicker-pop"
+              style={{ top: coords.top, left: coords.left }}
+            >
+              <Calendar
+                mode={mode}
+                locale={locale}
+                referenceDate={referenceDate}
+                value={single}
+                onChange={(d) => {
+                  setSingle(d);
+                  setOpen(false);
+                  triggerRef.current?.focus();
+                }}
+                rangeValue={range}
+                onRangeChange={(next) => {
+                  setRange(next);
+                  if (next.start && next.end) {
+                    setOpen(false);
+                    triggerRef.current?.focus();
+                  }
+                }}
+              />
+            </div>
+          )}
+        </FloatingPortal>
       )}
     </div>
   );
