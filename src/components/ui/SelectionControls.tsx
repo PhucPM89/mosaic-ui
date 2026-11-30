@@ -7,6 +7,7 @@ import { useFormReset } from './core/useFormReset';
 import { useFieldContext } from './core/fieldContext';
 
 export interface CheckboxProps {
+  id?: string;
   label: string;
   name?: string;
   value?: string;
@@ -21,6 +22,7 @@ export interface CheckboxProps {
 
 export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Checkbox(
   {
+    id: idProp,
     label,
     name,
     value,
@@ -44,7 +46,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
   });
   const inputRef = useRef<HTMLInputElement>(null);
   const autoId = useId();
-  const id = fieldCtx?.controlId ?? autoId;
+  const id = idProp ?? fieldCtx?.controlId ?? autoId;
 
   useFormReset(inputRef, () => setIsChecked(initialRef.current));
 
@@ -90,6 +92,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
 });
 
 export interface SwitchProps {
+  id?: string;
   label: string;
   name?: string;
   value?: string;
@@ -102,6 +105,7 @@ export interface SwitchProps {
 
 export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
   {
+    id: idProp,
     label,
     name,
     value,
@@ -123,7 +127,7 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
   const effectiveDisabled = disabled || Boolean(fieldCtx?.disabled);
   const inputRef = useRef<HTMLInputElement>(null);
   const autoId = useId();
-  const id = fieldCtx?.controlId ?? autoId;
+  const id = idProp ?? fieldCtx?.controlId ?? autoId;
 
   useFormReset(inputRef, () => setIsChecked(initialRef.current));
 

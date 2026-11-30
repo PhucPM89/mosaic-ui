@@ -3,6 +3,7 @@ dist/
 dist-lib/
 demolab/
 .vite/
+.mosaic/
 *.local
 *.tsbuildinfo
 .DS_Store

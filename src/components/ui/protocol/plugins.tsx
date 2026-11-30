@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type FormEvent,
   type ReactNode,
@@ -24,6 +25,8 @@ import {
   type ToolCallStatus,
 } from '../AgentUI';
 import type { ProtocolPlugin, ProtocolRenderCtx } from './core';
+import { getProtocolStatePath } from './expressions';
+import { useProtocolTreeState } from './stateContext';
 import {
   isSafeRegexPattern,
   type MosaicActionEvent,
@@ -95,6 +98,9 @@ function ProtocolTabs({
   ctx: ProtocolRenderCtx;
 }) {
   const [activeId, setActiveId] = useState<string>(defaultActiveId ?? items[0]?.id ?? '');
+  useEffect(() => {
+    if (typeof defaultActiveId === 'string') setActiveId(defaultActiveId);
+  }, [defaultActiveId]);
   const mapped = items.map((item, idx) => ({
     id: String(item.id ?? `tab-${idx}`),
     label: String(item.label ?? `Tab ${idx + 1}`),
@@ -321,19 +327,41 @@ function useProtocolControlBinding<T>(
   node?: MosaicUiNode,
 ): [T, (next: T) => void, string | undefined] {
   const formCtx = useContext(ProtocolFormContext);
+  const treeStateCtx = useProtocolTreeState();
+  const bindPath =
+    typeof node?.bind === 'string'
+      ? node.bind.trim()
+      : typeof node?.props?.bind === 'string'
+        ? node.props.bind.trim()
+        : undefined;
   const [localVal, setLocalVal] = useState<T>(fallbackDefault);
+  const prevFallbackRef = useRef<T>(fallbackDefault);
+
+  useEffect(() => {
+    if (!formCtx && !bindPath && !Object.is(prevFallbackRef.current, fallbackDefault)) {
+      prevFallbackRef.current = fallbackDefault;
+      setLocalVal(fallbackDefault);
+    }
+  }, [bindPath, fallbackDefault, formCtx]);
 
   const bound = Boolean(formCtx && name);
+  const boundStateVal =
+    bindPath && treeStateCtx ? getProtocolStatePath(treeStateCtx.state, bindPath) : undefined;
   const value =
-    bound && name && Object.prototype.hasOwnProperty.call(formCtx!.values, name)
-      ? (formCtx!.values[name] as T)
-      : localVal;
+    bindPath && treeStateCtx && boundStateVal !== undefined
+      ? (boundStateVal as T)
+      : bound && name && Object.prototype.hasOwnProperty.call(formCtx!.values, name)
+        ? (formCtx!.values[name] as T)
+        : localVal;
   const error = bound && name ? formCtx!.errors[name] : undefined;
 
   const setValue = (next: T) => {
+    if (bindPath && treeStateCtx) {
+      treeStateCtx.setStateValue(bindPath, next);
+    }
     if (bound && name) {
       formCtx!.setFieldValue(name, next);
-    } else {
+    } else if (!bindPath) {
       setLocalVal(next);
     }
     if (node?.action?.name && onAction) {
@@ -466,6 +494,7 @@ function ProtocolBoundControl({
     case 'Checkbox':
       return (
         <Checkbox
+          id={controlId}
           name={name}
           label={String(p.label ?? node.text ?? 'Option')}
           description={typeof p.description === 'string' ? p.description : undefined}
@@ -477,6 +506,7 @@ function ProtocolBoundControl({
     case 'Switch':
       return (
         <Switch
+          id={controlId}
           name={name}
           label={String(p.label ?? node.text ?? 'Toggle')}
           description={typeof p.description === 'string' ? p.description : undefined}
@@ -648,11 +678,20 @@ export const agentProtocolPlugin: ProtocolPlugin = {
   },
   ToolCallCard: (node, key, ctx) => {
     const p = node.props ?? {};
+    const statusRaw = typeof p.status === 'string' ? p.status : 'queued';
+    const normalizedStatus: ToolCallStatus =
+      statusRaw === 'running' ||
+      statusRaw === 'completed' ||
+      statusRaw === 'failed' ||
+      statusRaw === 'success' ||
+      statusRaw === 'error'
+        ? statusRaw
+        : 'queued';
     return (
       <ToolCallCard
         key={key}
         toolName={String(p.toolName ?? 'tool')}
-        status={(p.status as ToolCallStatus) ?? 'queued'}
+        status={normalizedStatus}
         durationMs={typeof p.durationMs === 'number' ? p.durationMs : undefined}
         argsJson={typeof p.argsJson === 'string' ? p.argsJson : undefined}
         outputText={typeof p.outputText === 'string' ? p.outputText : undefined}

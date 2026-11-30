@@ -1,9 +1,13 @@
 /* @mosaic/ui — base.css */
 @layer mosaic.components {
-[class^='ui-'],
+  [class^='ui-'],
+  [class*=' ui-'],
   [class^='ui-'] *,
+  [class*=' ui-'] *,
   [class^='ui-'] *::before,
-  [class^='ui-'] *::after {
+  [class*=' ui-'] *::before,
+  [class^='ui-'] *::after,
+  [class*=' ui-'] *::after {
     box-sizing: border-box;
   }
 
@@ -13,9 +17,13 @@
 
   @media (prefers-reduced-motion: reduce) {
     [class^='ui-'],
+    [class*=' ui-'],
     [class^='ui-'] *,
+    [class*=' ui-'] *,
     [class^='ui-'] *::before,
-    [class^='ui-'] *::after {
+    [class*=' ui-'] *::before,
+    [class^='ui-'] *::after,
+    [class*=' ui-'] *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;

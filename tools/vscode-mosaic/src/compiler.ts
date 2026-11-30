@@ -28,6 +28,7 @@ export interface LivePreviewPayload {
 
 const FILE_TO_CATALOG_ID: Record<string, string> = {
   'Button.tsx': 'button',
+  'ActionControls.tsx': 'button',
   'SplitButton.tsx': 'button',
   'SegmentedControl.tsx': 'segmented-tabs',
   'Tabs.tsx': 'segmented-tabs',
@@ -39,6 +40,7 @@ const FILE_TO_CATALOG_ID: Record<string, string> = {
   'Dialog.tsx': 'dialog',
   'CommandPalette.tsx': 'command-palette',
   'Overlay.tsx': 'overlay',
+  'Alert.tsx': 'feedback',
   'Feedback.tsx': 'feedback',
   'DataTable.tsx': 'data-table',
   'Pagination.tsx': 'pagination',
@@ -63,6 +65,43 @@ const FILE_TO_CATALOG_ID: Record<string, string> = {
   'Productivity.tsx': 'productivity-ai',
   'AgentUI.tsx': 'productivity-ai',
 };
+
+const MOSAIC_SUBPATH_DIST: Record<string, string> = {
+  '@mosaic/ui': 'mosaic-ui.js',
+  '@mosaic/ui/button': 'button.js',
+  '@mosaic/ui/data-table': 'data-table.js',
+  '@mosaic/ui/agent': 'agent.js',
+  '@mosaic/ui/actions': 'actions.js',
+  '@mosaic/ui/inputs': 'inputs.js',
+  '@mosaic/ui/navigation': 'navigation.js',
+  '@mosaic/ui/overlays': 'overlays.js',
+  '@mosaic/ui/feedback': 'feedback.js',
+  '@mosaic/ui/data': 'data.js',
+  '@mosaic/ui/layout': 'layout.js',
+  '@mosaic/ui/primitives': 'primitives.js',
+  '@mosaic/ui/protocol': 'protocol.js',
+  '@mosaic/ui/protocol/core': 'protocol-core.js',
+};
+
+function findMosaicDistLib(startDir: string): string | undefined {
+  let cur = resolve(startDir);
+  for (let i = 0; i < 8; i++) {
+    const pkgDist = resolve(cur, 'node_modules/@mosaic/ui/dist-lib');
+    if (existsSync(resolve(pkgDist, 'mosaic-ui.js'))) return pkgDist;
+    const localDist = resolve(cur, 'dist-lib');
+    if (
+      existsSync(resolve(cur, 'package.json')) &&
+      existsSync(resolve(localDist, 'mosaic-ui.js'))
+    ) {
+      const rawPkg = readFileSync(resolve(cur, 'package.json'), 'utf8');
+      if (rawPkg.includes('"@mosaic/ui"')) return localDist;
+    }
+    const parent = dirname(cur);
+    if (parent === cur) break;
+    cur = parent;
+  }
+  return undefined;
+}
 
 const transpileCache = new Map<string, { source: string; compiled: string }>();
 
@@ -112,13 +151,14 @@ function resolveLocalTsFile(fromAbs: string, spec: string): string | undefined {
   const base = resolve(dirname(fromAbs), spec);
   const candidates = [
     base,
+    `${base}.js`,
     `${base}.tsx`,
     `${base}.ts`,
     join(base, 'index.tsx'),
     join(base, 'index.ts'),
   ];
   for (const c of candidates) {
-    if (existsSync(c) && (c.endsWith('.ts') || c.endsWith('.tsx'))) {
+    if (existsSync(c) && (c.endsWith('.js') || c.endsWith('.ts') || c.endsWith('.tsx'))) {
       return c;
     }
   }
@@ -130,6 +170,8 @@ function collectRelativeGraph(
   workspaceRoot: string,
   overrides: Map<string, string> | undefined,
   visited = new Set<string>(),
+  npmDistLib?: string,
+  npmSpecsNeeded = new Set<string>(),
 ): Set<string> {
   const norm = resolve(entryAbs);
   if (visited.has(norm)) return visited;
@@ -139,12 +181,24 @@ function collectRelativeGraph(
   visited.add(norm);
 
   const source = readWithOverride(norm, overrides);
-  const importRe = /(?:from|import)\s+['"](\.[^'"]+)['"]/g;
+  const relImportRe = /(?:from|import)\s+['"](\.[^'"]+)['"]/g;
   let match: RegExpExecArray | null;
-  while ((match = importRe.exec(source)) !== null) {
+  while ((match = relImportRe.exec(source)) !== null) {
     const target = resolveLocalTsFile(norm, match[1]);
     if (target) {
-      collectRelativeGraph(target, workspaceRoot, overrides, visited);
+      collectRelativeGraph(target, workspaceRoot, overrides, visited, npmDistLib, npmSpecsNeeded);
+    }
+  }
+  if (npmDistLib) {
+    const pkgImportRe = /(?:from|import)\s+['"](@mosaic\/ui(?:\/[^'"\s]+)?)['"]/g;
+    while ((match = pkgImportRe.exec(source)) !== null) {
+      const spec = match[1];
+      const distFile = MOSAIC_SUBPATH_DIST[spec];
+      if (distFile) {
+        npmSpecsNeeded.add(spec);
+        const target = resolve(npmDistLib, distFile);
+        collectRelativeGraph(target, workspaceRoot, overrides, visited, npmDistLib, npmSpecsNeeded);
+      }
     }
   }
   return visited;
@@ -421,7 +475,7 @@ export function compileTsxModule(relPath: string, source: string): string {
     return cached.compiled;
   }
   const result = transform(source, {
-    transforms: ['typescript', 'jsx', 'imports'],
+    transforms: relPath.endsWith('.js') ? ['imports'] : ['typescript', 'jsx', 'imports'],
     jsxRuntime: 'automatic',
     production: true,
     filePath: relPath,
@@ -453,14 +507,17 @@ export function buildLivePreviewPayload(
   const hasSiblingStory = Boolean(siblingStoryAbs && existsSync(siblingStoryAbs));
   const matchedCatalogId = FILE_TO_CATALOG_ID[posix.basename(relActive)];
 
+  const npmDistLib = findMosaicDistLib(dirname(absActive)) ?? findMosaicDistLib(workspaceRoot);
   const uiCssPath = findFirstExisting(workspaceRoot, [
     'src/components/ui/ui.css',
     resolve(dirname(absActive), 'ui.css'),
+    ...(npmDistLib ? [resolve(npmDistLib, 'styles.css')] : []),
   ]);
   const protocolEntryAbs = findFirstExisting(workspaceRoot, [
     'src/components/ui/protocol/index.ts',
     'src/ui/protocol/index.ts',
     ...(uiCssPath ? [resolve(dirname(uiCssPath), 'protocol/index.ts')] : []),
+    ...(npmDistLib ? [resolve(npmDistLib, 'protocol.js')] : []),
   ]);
 
   let mode: PreviewMode;
@@ -500,15 +557,20 @@ export function buildLivePreviewPayload(
   }
 
   const visited = new Set<string>();
+  const npmSpecsNeeded = new Set<string>();
   if (mode === 'catalog') {
-    collectRelativeGraph(catalogAbs, workspaceRoot, overrides, visited);
+    collectRelativeGraph(catalogAbs, workspaceRoot, overrides, visited, npmDistLib, npmSpecsNeeded);
     for (const extra of ['src/components/ui/index.ts', 'src/workbench/guides.ts', 'src/workbench/i18n.ts']) {
       const p = resolve(workspaceRoot, extra);
-      if (existsSync(p)) collectRelativeGraph(p, workspaceRoot, overrides, visited);
+      if (existsSync(p)) collectRelativeGraph(p, workspaceRoot, overrides, visited, npmDistLib, npmSpecsNeeded);
     }
   } else if (mode === 'protocol') {
     if (protocolEntryAbs) {
-      collectRelativeGraph(protocolEntryAbs, workspaceRoot, overrides, visited);
+      collectRelativeGraph(protocolEntryAbs, workspaceRoot, overrides, visited, npmDistLib, npmSpecsNeeded);
+      if (npmDistLib && resolve(protocolEntryAbs).startsWith(resolve(npmDistLib))) {
+        npmSpecsNeeded.add('@mosaic/ui');
+        collectRelativeGraph(resolve(npmDistLib, 'mosaic-ui.js'), workspaceRoot, overrides, visited, npmDistLib, npmSpecsNeeded);
+      }
     }
     for (const optProvider of [
       'src/components/ui/core/i18n.tsx',
@@ -517,10 +579,10 @@ export function buildLivePreviewPayload(
       'src/components/ui/ConfirmDialog.tsx',
     ]) {
       const p = resolve(workspaceRoot, optProvider);
-      if (existsSync(p)) collectRelativeGraph(p, workspaceRoot, overrides, visited);
+      if (existsSync(p)) collectRelativeGraph(p, workspaceRoot, overrides, visited, npmDistLib, npmSpecsNeeded);
     }
   } else {
-    collectRelativeGraph(entryAbs, workspaceRoot, overrides, visited);
+    collectRelativeGraph(entryAbs, workspaceRoot, overrides, visited, npmDistLib, npmSpecsNeeded);
     // Include optional providers if present in consumer/workspace so Portals/Tooltips/Toasts work seamlessly
     for (const optProvider of [
       'src/components/ui/core/i18n.tsx',
@@ -529,27 +591,49 @@ export function buildLivePreviewPayload(
       'src/components/ui/ConfirmDialog.tsx',
     ]) {
       const p = resolve(workspaceRoot, optProvider);
-      if (existsSync(p)) collectRelativeGraph(p, workspaceRoot, overrides, visited);
+      if (existsSync(p)) collectRelativeGraph(p, workspaceRoot, overrides, visited, npmDistLib, npmSpecsNeeded);
+    }
+    if (npmSpecsNeeded.size > 0 && npmDistLib && existsSync(resolve(npmDistLib, 'mosaic-ui.js'))) {
+      npmSpecsNeeded.add('@mosaic/ui');
+      collectRelativeGraph(resolve(npmDistLib, 'mosaic-ui.js'), workspaceRoot, overrides, visited, npmDistLib, npmSpecsNeeded);
     }
   }
+
+  const toModuleId = (absFile: string): string => {
+    const normAbs = resolve(absFile);
+    if (npmDistLib) {
+      const normDist = resolve(npmDistLib);
+      if (normAbs.startsWith(normDist)) {
+        return `__mosaic_pkg__/${toPosix(relative(normDist, normAbs))}`;
+      }
+    }
+    return toPosix(relative(workspaceRoot, normAbs));
+  };
 
   const modules: Record<string, string> = {};
   let compileError: string | null =
     mode === 'protocol' && !protocolEntryAbs
-      ? 'Protocol runtime not found (run "npx mosaic-ui add protocol" to preview .mosaic.json files).'
+      ? 'Protocol runtime not found (install @mosaic/ui or run "npx mosaic-ui add protocol").'
       : null;
 
   for (const absFile of visited) {
-    const relPath = toPosix(relative(workspaceRoot, absFile));
+    const modId = toModuleId(absFile);
     const source = readWithOverride(absFile, overrides);
     try {
-      modules[relPath] = compileTsxModule(relPath, source);
+      modules[modId] = compileTsxModule(modId, source);
     } catch (err) {
-      compileError = `${relPath}: ${err instanceof Error ? err.message : String(err)}`;
-      const lastGood = transpileCache.get(relPath);
+      compileError = `${modId}: ${err instanceof Error ? err.message : String(err)}`;
+      const lastGood = transpileCache.get(modId);
       if (lastGood) {
-        modules[relPath] = lastGood.compiled;
+        modules[modId] = lastGood.compiled;
       }
+    }
+  }
+
+  for (const spec of npmSpecsNeeded) {
+    const distFile = MOSAIC_SUBPATH_DIST[spec];
+    if (distFile) {
+      modules[spec] = `module.exports = require(${JSON.stringify(`__mosaic_pkg__/${distFile}`)});`;
     }
   }
 
@@ -558,6 +642,7 @@ export function buildLivePreviewPayload(
     'styles/tokens.css',
     resolve(dirname(absActive), 'styles/tokens.css'),
     resolve(dirname(absActive), '../../styles/tokens.css'),
+    ...(npmDistLib ? [resolve(npmDistLib, 'tokens.css')] : []),
   ]);
 
   const activeSource = absActive.endsWith('.tsx') ? readWithOverride(absActive, overrides) : '';
@@ -568,7 +653,7 @@ export function buildLivePreviewPayload(
   return {
     mode,
     hasCatalog,
-    entryModule: toPosix(relative(workspaceRoot, entryAbs)),
+    entryModule: toModuleId(entryAbs),
     tokensCss: tokensPath ? readWithOverride(tokensPath, overrides) : '',
     globalCss: readWithOverride(resolve(workspaceRoot, 'src/styles/global.css'), overrides),
     uiCss: uiCssPath ? resolveCssImports(uiCssPath, overrides) : '',

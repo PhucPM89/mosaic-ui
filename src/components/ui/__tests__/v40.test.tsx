@@ -176,5 +176,41 @@ export default function CoreWidget() {
     expect(coreReport.ok).toBe(true);
     expect(coreReport.violationCount).toBe(0);
     expect(coreReport.runtimeErrors).toEqual([]);
+
+    // 5. Behavioural verify_ui_live assertions (focus restoration + console error detection)
+    const behResp = await handleRpcRequestAsync({
+      jsonrpc: '2.0',
+      id: 405,
+      method: 'tools/call',
+      params: {
+        name: 'verify_ui_live',
+        arguments: {
+          interactions: [
+            { focus: '#open-btn' },
+            { click: '#open-btn' },
+            { press: 'Escape' },
+            { waitMs: 240 },
+          ],
+          assertions: [
+            { focusedSelector: '#open-btn' },
+            { hiddenSelector: '[role="dialog"]' },
+          ],
+          code: `import { useState } from 'react';
+import { Button, Dialog } from '@mosaic/ui';
+export default function FocusRestoreCheck() {
+  const [open, setOpen] = useState(false);
+  return (
+    <div>
+      <Button id="open-btn" onClick={() => setOpen(true)}>Open Dialog</Button>
+      <Dialog open={open} title="Confirm" onClose={() => setOpen(false)}>Body</Dialog>
+    </div>
+  );
+}`,
+        },
+      },
+    });
+    const behReport = JSON.parse(behResp.result.content[0].text);
+    expect(behReport.ok).toBe(true);
+    expect(behReport.assertionFailures).toEqual([]);
   }, 30000);
 });

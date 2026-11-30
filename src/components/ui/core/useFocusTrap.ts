@@ -76,6 +76,9 @@ export function useFocusTrap(
       document.removeEventListener('keydown', handleKeyDown);
       if (previousFocus && typeof previousFocus.focus === 'function') {
         previousFocus.focus();
+        if (typeof document !== 'undefined' && document.activeElement !== previousFocus) {
+          queueMicrotask(() => previousFocus.focus());
+        }
       }
     };
   }, [active, containerRef]);

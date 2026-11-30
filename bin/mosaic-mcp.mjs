@@ -29,16 +29,28 @@ if (existsSync(protocolDistPath)) {
   }
 } else if (existsSync(protocolSrcPath) && tsCompiler) {
   try {
-    const rawTs = readFileSync(protocolSrcPath, 'utf8');
-    const cjsOut = tsCompiler.transpileModule(rawTs, {
-      compilerOptions: {
-        module: tsCompiler.ModuleKind.CommonJS,
-        target: tsCompiler.ScriptTarget.ES2022,
+    const loadTsCjs = (tsPath, extraGlobals = {}) => {
+      const cjsOut = tsCompiler.transpileModule(readFileSync(tsPath, 'utf8'), {
+        compilerOptions: {
+          module: tsCompiler.ModuleKind.CommonJS,
+          target: tsCompiler.ScriptTarget.ES2022,
+        },
+      }).outputText;
+      const mod = { exports: {} };
+      vm.runInNewContext(cjsOut, { exports: mod.exports, module: mod, ...extraGlobals });
+      return mod.exports;
+    };
+    const constraintsPath = resolve(rootDir, 'src/components/ui/protocol/constraints.ts');
+    const expressionsPath = resolve(rootDir, 'src/components/ui/protocol/expressions.ts');
+    const constraintsExports = existsSync(constraintsPath) ? loadTsCjs(constraintsPath) : {};
+    const expressionsExports = existsSync(expressionsPath) ? loadTsCjs(expressionsPath) : {};
+    protocolSchema = loadTsCjs(protocolSrcPath, {
+      require: (spec) => {
+        if (spec === './constraints') return constraintsExports;
+        if (spec === './expressions') return expressionsExports;
+        throw new Error(`Unexpected require inside schema fallback: ${spec}`);
       },
-    }).outputText;
-    const mod = { exports: {} };
-    vm.runInNewContext(cjsOut, { exports: mod.exports, module: mod });
-    protocolSchema = mod.exports;
+    });
   } catch {
     protocolSchema = null;
   }
@@ -467,12 +479,15 @@ export function composeScreen({ intent = '', locale = 'en' } = {}) {
     add('@mosaic/ui/agent', ['StreamingMessage', 'ToolCallCard', 'PromptComposer', 'DiffViewer'], ['AgentUI', 'Productivity']);
     sections.push('Agent conversation thread with StreamingMessage, ToolCallCard approval gates, DiffViewer review, and IME-safe PromptComposer.');
   }
-  if (/(protocol|generative|schema|json-ui|mcp app)/.test(q)) {
-    add('@mosaic/ui/protocol', ['MosaicRenderer', 'McpAppHost', 'validateUiProtocol'], ['protocol']);
+  if (/(core widget|micro|lightweight|protocol core)/.test(q)) {
+    add('@mosaic/ui/protocol/core', ['MosaicCoreRenderer', 'McpCoreAppHost', 'applyProtocolPatch'], ['protocol']);
+    sections.push('Lightweight sandboxed Generative UI core runtime (@mosaic/ui/protocol/core) + RFC-6902 mosaic:patch host.');
+  } else if (/(protocol|generative|schema|json-ui|mcp app)/.test(q)) {
+    add('@mosaic/ui/protocol', ['MosaicRenderer', 'McpAppHost', 'validateUiProtocol', 'applyProtocolPatch'], ['protocol']);
     sections.push('Sandboxed Generative UI schema renderer (MosaicRenderer + streaming partial JSON repair) and postMessage McpAppHost bridge.');
   }
   if (/(table|grid|crud|list|billing|invoice|user|log|audit|csv|analytics|dashboard|kpi|metric)/.test(q)) {
-    add('@mosaic/ui/data', ['DataTable', 'StatCard', 'BarList'], ['DataTable', 'DataVisualization']);
+    add('@mosaic/ui/data', ['DataTable', 'StatCard', 'BarList'], ['DataTable', 'StatCard', 'DataVisualization']);
     sections.push('KPI header using StatCard + virtualized DataTable with search, column toggle, and formula-safe CSV export.');
   }
   if (/(form|setting|profile|onboarding|login|signup|validation|checkout|filter)/.test(q)) {
@@ -490,14 +505,14 @@ export function composeScreen({ intent = '', locale = 'en' } = {}) {
     sections.push('Keyboard-navigable Breadcrumbs, Tabs/Stepper navigation with full RTL support.');
   }
   if (/(toast|alert|notify|banner|progress|status|loading)/.test(q)) {
-    add('@mosaic/ui/feedback', ['Alert', 'ToastProvider', 'useToast', 'Progress', 'Skeleton'], ['Feedback', 'Disclosure']);
+    add('@mosaic/ui/feedback', ['Alert', 'ToastProvider', 'useToast', 'Progress', 'Skeleton'], ['Alert', 'Feedback', 'Progress']);
     providers.add('ToastProvider');
     sections.push('Accessible Alert/ToastProvider status feedback and loading Skeletons.');
   }
 
   if (sections.length === 0) {
-    add('@mosaic/ui/data', ['StatCard'], ['DataVisualization']);
-    add('@mosaic/ui/feedback', ['Alert'], ['Feedback']);
+    add('@mosaic/ui/data', ['StatCard'], ['StatCard']);
+    add('@mosaic/ui/feedback', ['Alert'], ['Alert']);
     sections.push('General responsive workspace composed with Stack, Grid, Heading, StatCard, Alert, and Button.');
   }
 
@@ -609,14 +624,30 @@ const TOOLS = [
         viewportWidth: { type: 'number', default: 1280 },
         interactions: {
           type: 'array',
-          description: 'Optional interactions executed before axe-core check (e.g. [{"click": ".ui-select__trigger"}]).',
+          description: 'Optional interactions executed before axe-core check (e.g. [{"focus": "#open"}, {"click": "#open"}, {"press": "Escape"}]).',
           items: {
             type: 'object',
             properties: {
+              focus: { type: 'string' },
               click: { type: 'string' },
               fill: { type: 'string' },
               value: { type: 'string' },
               press: { type: 'string' },
+              waitMs: { type: 'number' },
+            },
+          },
+        },
+        assertions: {
+          type: 'array',
+          description: 'Optional DOM/behavioural assertions checked after interactions (e.g. [{"focusedSelector": "#open"}, {"hiddenSelector": "[role=dialog]"}]).',
+          items: {
+            type: 'object',
+            properties: {
+              selector: { type: 'string' },
+              textContains: { type: 'string' },
+              countEquals: { type: 'number' },
+              focusedSelector: { type: 'string' },
+              hiddenSelector: { type: 'string' },
             },
           },
         },

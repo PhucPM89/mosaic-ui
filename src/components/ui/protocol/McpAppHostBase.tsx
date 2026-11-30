@@ -1,5 +1,6 @@
 'use client';
-import { useCallback, useEffect, useState, type ComponentType } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentType } from 'react';
+import { formatMcpAppsActionNotification, normalizeBridgeMessage } from './adapters';
 import type { MosaicRendererProps } from './core';
 import { applyProtocolPatch, type ProtocolPatchOp } from './patch';
 import type { MosaicActionEvent, MosaicUiNode } from './schema';
@@ -71,6 +72,7 @@ export function createMcpAppHost(RendererComponent: ComponentType<MosaicRenderer
     const [streaming, setStreaming] = useState<boolean>(initialStreaming);
     const [surface, setSurface] = useState<'light' | 'dark'>(initialSurface);
     const [dir, setDir] = useState<'ltr' | 'rtl'>(initialDir);
+    const mcpAppsActiveRef = useRef(false);
 
     useEffect(() => {
       setNode(initialNode);
@@ -127,24 +129,31 @@ export function createMcpAppHost(RendererComponent: ComponentType<MosaicRenderer
             origin.startsWith('vscode-webview://');
           if (!trusted) return;
         }
-        const msg = event.data;
-        if (!msg || typeof msg !== 'object') return;
-        if (msg.type === 'mosaic:render') {
-          if (typeof msg.partialJson === 'string') {
-            setPartialJson(msg.partialJson);
+        const cmd = normalizeBridgeMessage(event.data);
+        if (!cmd) return;
+        if (cmd.kind === 'mcp_initialize_ack') {
+          mcpAppsActiveRef.current = true;
+          if (cmd.surface) setSurface(cmd.surface);
+          if (cmd.dir) setDir(cmd.dir);
+          postToHost(cmd.reply);
+          return;
+        }
+        if (cmd.kind === 'render') {
+          if (typeof cmd.partialJson === 'string') {
+            setPartialJson(cmd.partialJson);
             setNode(null);
-          } else if (msg.node && typeof msg.node === 'object') {
-            setNode(msg.node as MosaicUiNode);
+          } else if (cmd.node && typeof cmd.node === 'object') {
+            setNode(cmd.node);
             setPartialJson(undefined);
           }
-          if (typeof msg.streaming === 'boolean') {
-            setStreaming(msg.streaming);
+          if (typeof cmd.streaming === 'boolean') {
+            setStreaming(cmd.streaming);
           }
-        } else if (msg.type === 'mosaic:patch' && Array.isArray(msg.ops)) {
+        } else if (cmd.kind === 'patch') {
           setNode((prev) => {
             if (!prev) return prev;
             try {
-              return applyProtocolPatch(prev, msg.ops as ProtocolPatchOp[]);
+              return applyProtocolPatch(prev, cmd.ops as ProtocolPatchOp[]);
             } catch (err) {
               const detail = {
                 code: 'invalid_patch',
@@ -156,9 +165,9 @@ export function createMcpAppHost(RendererComponent: ComponentType<MosaicRenderer
             }
           });
           setPartialJson(undefined);
-        } else if (msg.type === 'mosaic:theme') {
-          if (msg.surface === 'light' || msg.surface === 'dark') setSurface(msg.surface);
-          if (msg.dir === 'ltr' || msg.dir === 'rtl') setDir(msg.dir);
+        } else if (cmd.kind === 'theme') {
+          if (cmd.surface) setSurface(cmd.surface);
+          if (cmd.dir) setDir(cmd.dir);
         }
       };
       window.addEventListener('message', onMessage);
@@ -169,6 +178,9 @@ export function createMcpAppHost(RendererComponent: ComponentType<MosaicRenderer
       (actionEvent: MosaicActionEvent) => {
         onAction?.(actionEvent);
         postToHost({ type: 'mosaic:action', detail: actionEvent });
+        if (mcpAppsActiveRef.current) {
+          postToHost(formatMcpAppsActionNotification(actionEvent));
+        }
       },
       [onAction, postToHost],
     );

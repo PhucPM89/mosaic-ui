@@ -52,9 +52,9 @@ export function useDialog({
   const descriptionId = useId();
   const { mounted, state } = usePresence(open, exitDurationMs);
 
+  useBackgroundInert(panelRef, mounted && open);
   useFocusTrap(panelRef, mounted && open, onClose);
   useScrollLock(mounted);
-  useBackgroundInert(panelRef, mounted && open);
 
   return {
     mounted,

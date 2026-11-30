@@ -277,6 +277,7 @@ export function buildWebviewHtml(
           const base = normalizePosix((dirnamePosix(fromId) ? dirnamePosix(fromId) + '/' : '') + spec);
           const candidates = [
             base,
+            base + '.js',
             base + '.tsx',
             base + '.ts',
             base + '/index.tsx',
@@ -304,6 +305,9 @@ export function buildWebviewHtml(
             if (req.startsWith('.')) {
               return runModule(resolveRelative(id, req));
             }
+            if (Object.prototype.hasOwnProperty.call(factories, req)) {
+              return runModule(req);
+            }
             throw new Error('External dependency "' + req + '" is unavailable in zero-server preview (' + id + ')');
           }
 
@@ -319,10 +323,11 @@ export function buildWebviewHtml(
         const entryExports = Object.prototype.hasOwnProperty.call(factories, payload.entryModule)
           ? runModule(payload.entryModule)
           : {};
-        const overlayMod = safeTry('src/components/ui/Overlay.tsx');
-        const feedbackMod = safeTry('src/components/ui/Feedback.tsx');
-        const confirmMod = safeTry('src/components/ui/ConfirmDialog.tsx');
-        const i18nMod = safeTry('src/components/ui/core/i18n.tsx');
+        const npmRootMod = safeTry('@mosaic/ui');
+        const overlayMod = safeTry('src/components/ui/Overlay.tsx') || npmRootMod;
+        const feedbackMod = safeTry('src/components/ui/Feedback.tsx') || npmRootMod;
+        const confirmMod = safeTry('src/components/ui/ConfirmDialog.tsx') || npmRootMod;
+        const i18nMod = safeTry('src/components/ui/core/i18n.tsx') || npmRootMod;
         const guidesMod = payload.mode === 'catalog' ? safeTry('src/workbench/guides.ts') : null;
 
         return {

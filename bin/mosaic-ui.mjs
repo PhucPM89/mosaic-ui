@@ -14,6 +14,7 @@ import { compileDtcgFile } from './token-compiler.mjs';
 
 const CSS_DOMAIN_MAP = {
   Button: 'actions.css',
+  ActionControls: 'actions.css',
   SplitButton: 'overlays.css',
   SegmentedControl: 'navigation.css',
   Tabs: 'navigation.css',
@@ -36,6 +37,7 @@ const CSS_DOMAIN_MAP = {
   Overlay: 'overlays.css',
   ContextMenu: 'overlays.css',
   ConfirmDialog: 'overlays.css',
+  Alert: 'feedback.css',
   Feedback: 'feedback.css',
   Disclosure: 'feedback.css',
   Progress: 'feedback.css',
@@ -198,9 +200,9 @@ function printUsage() {
 Usage:
   mosaic-ui init [--dest DIR] [--tokens-dir DIR]    Initialize mosaic.json, tokens.css, base CSS & verify peer deps
   mosaic-ui list                                    List all copy-ownable primitive modules
-  mosaic-ui add <name...> [--dest DIR]              Copy component source, core/primitives hooks, CSS slices & tokens.css
-  mosaic-ui diff [name...] [--dest DIR] [--check]   Compare local copy-owned files against upstream @mosaic/ui
-  mosaic-ui update [name...] [--dest DIR]           Update already-copied local modules to v${pkgMeta.version}
+  mosaic-ui add <name...> [--dest DIR] [--force]    Copy component source, core/primitives hooks, CSS slices & tokens.css
+  mosaic-ui diff [name...] [--dest DIR] [--check]   Compare local copy-owned files & tokens.css against upstream @mosaic/ui
+  mosaic-ui update [name...] [--dest DIR] [--merge] Update local modules (or 3-way merge upstream with --merge)
   mosaic-ui doctor [--dest DIR]                     Diagnose setup issues (peer deps, CSS imports, root providers, confirm/alert)
   mosaic-ui tokens build <file.json> [--out-css F] [--out-tailwind F]
                                                     Compile W3C DTCG tokens to @layer mosaic.tokens CSS + Tailwind v4 @theme
@@ -208,7 +210,142 @@ Usage:
 `);
 }
 
-function copyModules({ cwd, names, available, destUiDir, destTokensDir }) {
+function lcsDiffOps(baseLines, targetLines) {
+  const m = baseLines.length;
+  const n = targetLines.length;
+  const dp = Array.from({ length: m + 1 }, () => new Uint32Array(n + 1));
+  for (let i = m - 1; i >= 0; i--) {
+    for (let j = n - 1; j >= 0; j--) {
+      dp[i][j] =
+        baseLines[i] === targetLines[j]
+          ? dp[i + 1][j + 1] + 1
+          : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  const hunks = [];
+  let i = 0;
+  let j = 0;
+  while (i < m || j < n) {
+    if (i < m && j < n && baseLines[i] === targetLines[j]) {
+      i++;
+      j++;
+      continue;
+    }
+    const baseStart = i;
+    const targetStart = j;
+    while (i < m || j < n) {
+      if (i < m && j < n && baseLines[i] === targetLines[j]) break;
+      if (i < m && (j === n || dp[i + 1][j] >= dp[i][j + 1])) i++;
+      else j++;
+    }
+    hunks.push({
+      baseStart,
+      baseEnd: i,
+      insert: targetLines.slice(targetStart, j),
+    });
+  }
+  return hunks;
+}
+
+function merge3Way(baseText, localText, upstreamText) {
+  const norm = (s) => s.replace(/\r\n/g, '\n');
+  const bStr = norm(baseText);
+  const lStr = norm(localText);
+  const uStr = norm(upstreamText);
+  if (lStr === bStr || lStr === uStr) return { merged: uStr, status: lStr === uStr ? 'unchanged' : 'updated', conflicts: 0 };
+  if (uStr === bStr) return { merged: lStr, status: 'kept-local', conflicts: 0 };
+
+  const bLines = bStr.split('\n');
+  const lHunks = lcsDiffOps(bLines, lStr.split('\n'));
+  const uHunks = lcsDiffOps(bLines, uStr.split('\n'));
+
+  const out = [];
+  let cursor = 0;
+  let li = 0;
+  let ui = 0;
+  let conflicts = 0;
+
+  while (li < lHunks.length || ui < uHunks.length) {
+    const lh = lHunks[li];
+    const uh = uHunks[ui];
+    if (lh && (!uh || lh.baseEnd <= uh.baseStart)) {
+      if (lh.baseStart > cursor) out.push(...bLines.slice(cursor, lh.baseStart));
+      out.push(...lh.insert);
+      cursor = lh.baseEnd;
+      li++;
+    } else if (uh && (!lh || uh.baseEnd <= lh.baseStart)) {
+      if (uh.baseStart > cursor) out.push(...bLines.slice(cursor, uh.baseStart));
+      out.push(...uh.insert);
+      cursor = uh.baseEnd;
+      ui++;
+    } else if (lh && uh) {
+      const start = Math.min(lh.baseStart, uh.baseStart);
+      if (start > cursor) out.push(...bLines.slice(cursor, start));
+      if (lh.baseStart === uh.baseStart && lh.baseEnd === uh.baseEnd && lh.insert.join('\n') === uh.insert.join('\n')) {
+        out.push(...lh.insert);
+      } else {
+        conflicts++;
+        out.push('<<<<<<< local', ...lh.insert, '=======', ...uh.insert, '>>>>>>> upstream');
+      }
+      cursor = Math.max(lh.baseEnd, uh.baseEnd);
+      li++;
+      ui++;
+    }
+  }
+  if (cursor < bLines.length) out.push(...bLines.slice(cursor));
+  return { merged: out.join('\n'), status: conflicts > 0 ? 'conflict' : 'merged-3way', conflicts };
+}
+
+function writeWithSnapshot({ targetPath, snapshotPath, upstreamText, label, merge, stats }) {
+  const dir = dirname(targetPath);
+  mkdirSync(dir, { recursive: true });
+  mkdirSync(dirname(snapshotPath), { recursive: true });
+
+  if (!existsSync(targetPath) || !merge) {
+    writeFileSync(targetPath, upstreamText, 'utf8');
+    writeFileSync(snapshotPath, upstreamText, 'utf8');
+    console.log(`copied -> ${label}`);
+    stats.written++;
+    return;
+  }
+
+  const localText = readFileSync(targetPath, 'utf8');
+  if (!existsSync(snapshotPath)) {
+    writeFileSync(targetPath, upstreamText, 'utf8');
+    writeFileSync(snapshotPath, upstreamText, 'utf8');
+    console.log(`copied -> ${label}`);
+    stats.written++;
+    return;
+  }
+
+  const baseText = readFileSync(snapshotPath, 'utf8');
+  const res = merge3Way(baseText, localText, upstreamText);
+  if (res.status === 'unchanged') {
+    writeFileSync(snapshotPath, upstreamText, 'utf8');
+    stats.unchanged++;
+  } else if (res.status === 'kept-local') {
+    writeFileSync(snapshotPath, upstreamText, 'utf8');
+    console.log(`kept   -> ${label} (local override preserved)`);
+    stats.kept++;
+  } else if (res.status === 'merged-3way') {
+    writeFileSync(targetPath, res.merged, 'utf8');
+    writeFileSync(snapshotPath, upstreamText, 'utf8');
+    console.log(`merged -> ${label} (clean 3-way merge)`);
+    stats.merged++;
+  } else if (res.status === 'conflict') {
+    writeFileSync(targetPath, res.merged, 'utf8');
+    writeFileSync(snapshotPath, upstreamText, 'utf8');
+    console.warn(`CONFLICT -> ${label} (${res.conflicts} conflict block(s) written)`);
+    stats.conflicts += res.conflicts;
+  } else {
+    writeFileSync(targetPath, res.merged, 'utf8');
+    writeFileSync(snapshotPath, upstreamText, 'utf8');
+    console.log(`copied -> ${label}`);
+    stats.written++;
+  }
+}
+
+function copyModules({ cwd, names, available, destUiDir, destTokensDir, merge = false }) {
   const allFiles = new Set();
   for (const rawName of names) {
     const normalized = available.find((m) => m.toLowerCase() === rawName.toLowerCase());
@@ -221,23 +358,29 @@ function copyModules({ cwd, names, available, destUiDir, destTokensDir }) {
   }
 
   mkdirSync(destUiDir, { recursive: true });
-  let copiedCount = 0;
+  const baseDir = resolve(cwd, '.mosaic/base');
+  const stats = { written: 0, merged: 0, kept: 0, unchanged: 0, conflicts: 0 };
 
   const copiedDomains = new Set(['base.css']);
   for (const srcFile of allFiles) {
-    const relFromUi = srcFile.slice(sourceUiDir.length + 1);
+    const relFromUi = srcFile.slice(sourceUiDir.length + 1).replace(/\\/g, '/');
     const modName = basename(srcFile).replace(/\.(tsx|ts)$/, '');
-    const topDir = relFromUi.split(/[\\/]/)[0];
+    const topDir = relFromUi.split('/')[0];
     if (CSS_DOMAIN_MAP[modName]) {
       copiedDomains.add(CSS_DOMAIN_MAP[modName]);
     } else if (CSS_DOMAIN_MAP[topDir]) {
       copiedDomains.add(CSS_DOMAIN_MAP[topDir]);
     }
     const outPath = resolve(destUiDir, relFromUi);
-    mkdirSync(dirname(outPath), { recursive: true });
-    copyFileSync(srcFile, outPath);
-    copiedCount++;
-    console.log(`copied -> ${relFromUi.replace(/\\/g, '/')}`);
+    const snapPath = resolve(baseDir, 'ui', relFromUi);
+    writeWithSnapshot({
+      targetPath: outPath,
+      snapshotPath: snapPath,
+      upstreamText: readFileSync(srcFile, 'utf8'),
+      label: relFromUi,
+      merge,
+      stats,
+    });
   }
 
   const destStylesDirUi = resolve(destUiDir, 'styles');
@@ -245,9 +388,14 @@ function copyModules({ cwd, names, available, destUiDir, destTokensDir }) {
   for (const domainCss of copiedDomains) {
     const srcSlice = resolve(sourceUiDir, 'styles', domainCss);
     if (existsSync(srcSlice)) {
-      copyFileSync(srcSlice, resolve(destStylesDirUi, domainCss));
-      copiedCount++;
-      console.log(`copied -> styles/${domainCss}`);
+      writeWithSnapshot({
+        targetPath: resolve(destStylesDirUi, domainCss),
+        snapshotPath: resolve(baseDir, 'ui/styles', domainCss),
+        upstreamText: readFileSync(srcSlice, 'utf8'),
+        label: `styles/${domainCss}`,
+        merge,
+        stats,
+      });
     }
   }
 
@@ -260,20 +408,28 @@ function copyModules({ cwd, names, available, destUiDir, destTokensDir }) {
     .map((s) => `@import './styles/${s}';`)
     .join('\n')}\n`;
   writeFileSync(destUiCss, aggregator, 'utf8');
-  copiedCount++;
+  stats.written++;
   console.log(`updated -> ui.css (${mergedSlices.length} modular slices)`);
 
   if (existsSync(sourceTokens)) {
     mkdirSync(destTokensDir, { recursive: true });
     const tokensOut = resolve(destTokensDir, basename(sourceTokens));
-    copyFileSync(sourceTokens, tokensOut);
-    copiedCount++;
-    console.log(`copied -> ${relative(cwd, tokensOut).replace(/\\/g, '/')}`);
+    writeWithSnapshot({
+      targetPath: tokensOut,
+      snapshotPath: resolve(baseDir, 'tokens.css'),
+      upstreamText: readFileSync(sourceTokens, 'utf8'),
+      label: relative(cwd, tokensOut).replace(/\\/g, '/'),
+      merge,
+      stats,
+    });
   }
 
   const tokensImportRel = relative(cwd, resolve(destTokensDir, 'tokens.css')).replace(/\\/g, '/');
   const uiCssImportRel = relative(cwd, destUiCss).replace(/\\/g, '/');
-  console.log(`\nDone (${copiedCount} files written). Import ${tokensImportRel} and ${uiCssImportRel} in your app root.`);
+  console.log(
+    `\nDone (${stats.written} written, ${stats.merged} 3-way merged, ${stats.kept} local kept, ${stats.conflicts} conflict(s)). Import ${tokensImportRel} and ${uiCssImportRel} in your app root.`,
+  );
+  if (stats.conflicts > 0) process.exitCode = 1;
 }
 
 const args = process.argv.slice(2);
@@ -310,8 +466,13 @@ if (cmd === 'init') {
   mkdirSync(destTokensDir, { recursive: true });
 
   const tokensOut = resolve(destTokensDir, 'tokens.css');
+  const tokensText = readFileSync(sourceTokens, 'utf8');
+  const baseCssText = readFileSync(resolve(sourceUiDir, 'styles/base.css'), 'utf8');
   copyFileSync(sourceTokens, tokensOut);
   copyFileSync(resolve(sourceUiDir, 'styles/base.css'), resolve(destUiDir, 'styles/base.css'));
+  mkdirSync(resolve(cwd, '.mosaic/base/ui/styles'), { recursive: true });
+  writeFileSync(resolve(cwd, '.mosaic/base/tokens.css'), tokensText, 'utf8');
+  writeFileSync(resolve(cwd, '.mosaic/base/ui/styles/base.css'), baseCssText, 'utf8');
 
   const destUiCss = resolve(destUiDir, 'ui.css');
   if (!existsSync(destUiCss)) {
@@ -345,17 +506,17 @@ if (cmd === 'init') {
 }
 
 if (cmd === 'add') {
-  const { destUiDir, destTokensDir, positional } = resolvePaths(cwd, args);
+  const { destUiDir, destTokensDir, positional, flags } = resolvePaths(cwd, args);
   if (positional.length === 0) {
     console.error('Error: Specify at least one module name, or run `mosaic-ui list`.');
     process.exit(1);
   }
-  copyModules({ cwd, names: positional, available, destUiDir, destTokensDir });
-  process.exit(0);
+  copyModules({ cwd, names: positional, available, destUiDir, destTokensDir, merge: flags.has('--merge') });
+  process.exit(process.exitCode ?? 0);
 }
 
 if (cmd === 'diff') {
-  const { destUiDir, positional, flags } = resolvePaths(cwd, args);
+  const { destUiDir, destTokensDir, positional, flags } = resolvePaths(cwd, args);
   if (!existsSync(destUiDir)) {
     console.error(`No copy-owned UI directory found at ${relative(cwd, destUiDir) || destUiDir}.`);
     process.exit(1);
@@ -414,6 +575,26 @@ if (cmd === 'diff') {
     }
   }
 
+  if (existsSync(sourceTokens)) {
+    const localTokens = resolve(destTokensDir, 'tokens.css');
+    const tokensLabel = relative(cwd, localTokens).replace(/\\/g, '/') || 'tokens.css';
+    if (!existsSync(localTokens)) {
+      if (positional.length === 0) {
+        console.log(`MISSING   ${tokensLabel}`);
+        missingCount++;
+      }
+    } else {
+      const localTokText = readFileSync(localTokens, 'utf8');
+      const upTokText = readFileSync(sourceTokens, 'utf8');
+      if (sha256(localTokText) === sha256(upTokText)) {
+        unchangedCount++;
+      } else {
+        console.log(`MODIFIED  ${tokensLabel} (local=${sha256(localTokText)} vs upstream=${sha256(upTokText)})`);
+        modifiedCount++;
+      }
+    }
+  }
+
   console.log(`\nDiff summary: ${unchangedCount} unchanged, ${modifiedCount} modified, ${missingCount} missing.`);
   if (flags.has('--check') && (modifiedCount > 0 || missingCount > 0)) {
     process.exit(1);
@@ -422,7 +603,7 @@ if (cmd === 'diff') {
 }
 
 if (cmd === 'update') {
-  const { destUiDir, destTokensDir, positional } = resolvePaths(cwd, args);
+  const { destUiDir, destTokensDir, positional, flags } = resolvePaths(cwd, args);
   let targets = positional;
   if (targets.length === 0) {
     if (!existsSync(destUiDir)) {
@@ -442,8 +623,8 @@ if (cmd === 'update') {
     }
   }
   console.log(`Updating ${targets.length} module(s) to @mosaic/ui v${pkgMeta.version}: ${targets.join(', ')}`);
-  copyModules({ cwd, names: targets, available, destUiDir, destTokensDir });
-  process.exit(0);
+  copyModules({ cwd, names: targets, available, destUiDir, destTokensDir, merge: flags.has('--merge') });
+  process.exit(process.exitCode ?? 0);
 }
 
 if (cmd === 'doctor') {

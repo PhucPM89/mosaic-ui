@@ -181,6 +181,7 @@ export async function verifyUiLive({
   viewportHeight = 800,
   timeoutMs = 8000,
   interactions = [],
+  assertions = [],
 } = {}) {
   if (typeof code !== 'string' || !code.trim()) {
     throw new Error('Parameter "code" (non-empty TSX/JSX string) is required.');
@@ -304,6 +305,15 @@ try {
   });
 
   page.on('pageerror', (err) => runtimeErrors.push(err.message));
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') {
+      const txt = msg.text();
+      // Network aborts explicitly requested by our offline firewall are tracked in blockedNetworkRequests
+      if (!txt.includes('ERR_FAILED')) {
+        runtimeErrors.push(txt);
+      }
+    }
+  });
 
   const runVerification = async () => {
     const html = `<!doctype html>
@@ -335,15 +345,56 @@ try {
     if (Array.isArray(interactions)) {
       for (const step of interactions) {
         if (!step || typeof step !== 'object') continue;
-        if (typeof step.click === 'string') {
+        if (typeof step.focus === 'string') {
+          await page.locator(step.focus).first().focus({ timeout: 2000 });
+        } else if (typeof step.click === 'string') {
           await page.locator(step.click).first().click({ timeout: 2000 });
         } else if (typeof step.fill === 'string' && typeof step.value === 'string') {
           await page.locator(step.fill).first().fill(step.value, { timeout: 2000 });
         } else if (typeof step.press === 'string') {
           await page.keyboard.press(step.press);
+        } else if (typeof step.waitMs === 'number' && Number.isFinite(step.waitMs)) {
+          await page.waitForTimeout(Math.min(2000, Math.max(0, step.waitMs)));
         }
         await page.waitForTimeout(50);
       }
+    }
+
+    const assertionFailures = [];
+    if (Array.isArray(assertions) && assertions.length > 0) {
+      const evalResults = await page.evaluate((checks) => {
+        const errors = [];
+        for (const c of checks) {
+          if (!c || typeof c !== 'object') continue;
+          if (typeof c.focusedSelector === 'string') {
+            const expected = document.querySelector(c.focusedSelector);
+            if (!expected || document.activeElement !== expected) {
+              errors.push(`Expected active focus on "${c.focusedSelector}", got ${document.activeElement?.tagName ?? 'none'}`);
+            }
+          }
+          if (typeof c.selector === 'string') {
+            const matches = document.querySelectorAll(c.selector);
+            if (typeof c.countEquals === 'number' && matches.length !== c.countEquals) {
+              errors.push(`Selector "${c.selector}" expected count ${c.countEquals}, got ${matches.length}`);
+            } else if (matches.length === 0) {
+              errors.push(`Expected selector "${c.selector}" to match in DOM`);
+            } else if (typeof c.textContains === 'string') {
+              const txt = matches[0].textContent ?? '';
+              if (!txt.includes(c.textContains)) {
+                errors.push(`Selector "${c.selector}" text "${txt.trim()}" did not contain "${c.textContains}"`);
+              }
+            }
+          }
+          if (typeof c.hiddenSelector === 'string') {
+            const el = document.querySelector(c.hiddenSelector);
+            if (el) {
+              errors.push(`Expected "${c.hiddenSelector}" to be hidden/unmounted`);
+            }
+          }
+        }
+        return errors;
+      }, assertions);
+      assertionFailures.push(...evalResults);
     }
 
     const mountError = await page.evaluate(() => window.__MOSAIC_MOUNT_ERROR__ || null);
@@ -376,7 +427,8 @@ try {
       runtimeErrors.length === 0 &&
       metrics.violations.length === 0 &&
       metrics.overflowPx <= 2 &&
-      metrics.renderedHtmlLength > 0;
+      metrics.renderedHtmlLength > 0 &&
+      assertionFailures.length === 0;
 
     return {
       ok,
@@ -387,6 +439,7 @@ try {
       viewportWidth,
       portalCount: metrics.portalCount,
       runtimeErrors,
+      assertionFailures,
       blockedNetworkRequests,
       overflowPx: metrics.overflowPx,
       violationCount: metrics.violations.length,

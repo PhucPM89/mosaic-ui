@@ -134,6 +134,7 @@ export const PROTOCOL_PROP_CONSTRAINTS: Record<
   TextField: {
     id: { type: 'string' },
     name: { type: 'string' },
+    bind: { type: 'string' },
     label: { type: 'string' },
     placeholder: { type: 'string' },
     helperText: { type: 'string' },
@@ -151,6 +152,7 @@ export const PROTOCOL_PROP_CONSTRAINTS: Record<
   Textarea: {
     id: { type: 'string' },
     name: { type: 'string' },
+    bind: { type: 'string' },
     label: { type: 'string' },
     placeholder: { type: 'string' },
     helperText: { type: 'string' },
@@ -167,6 +169,7 @@ export const PROTOCOL_PROP_CONSTRAINTS: Record<
   NumberField: {
     id: { type: 'string' },
     name: { type: 'string' },
+    bind: { type: 'string' },
     label: { type: 'string' },
     helperText: { type: 'string' },
     error: { type: 'string' },
@@ -181,6 +184,7 @@ export const PROTOCOL_PROP_CONSTRAINTS: Record<
   Select: {
     id: { type: 'string' },
     name: { type: 'string' },
+    bind: { type: 'string' },
     label: { type: 'string' },
     ariaLabel: { type: 'string' },
     placeholder: { type: 'string' },
@@ -193,7 +197,9 @@ export const PROTOCOL_PROP_CONSTRAINTS: Record<
     defaultValue: { type: 'string' },
   },
   Checkbox: {
+    id: { type: 'string' },
     name: { type: 'string' },
+    bind: { type: 'string' },
     label: { type: 'string' },
     description: { type: 'string' },
     disabled: { type: 'boolean' },
@@ -202,7 +208,9 @@ export const PROTOCOL_PROP_CONSTRAINTS: Record<
     defaultChecked: { type: 'boolean' },
   },
   Switch: {
+    id: { type: 'string' },
     name: { type: 'string' },
+    bind: { type: 'string' },
     label: { type: 'string' },
     description: { type: 'string' },
     disabled: { type: 'boolean' },
@@ -220,7 +228,10 @@ export const PROTOCOL_PROP_CONSTRAINTS: Record<
   },
   ToolCallCard: {
     toolName: { type: 'string' },
-    status: { type: 'string', enum: ['queued', 'running', 'success', 'error'] },
+    status: {
+      type: 'string',
+      enum: ['queued', 'running', 'completed', 'failed', 'success', 'error'],
+    },
     durationMs: { type: 'number', minimum: 0 },
     argsJson: { type: 'string' },
     outputText: { type: 'string' },

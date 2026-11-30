@@ -46,28 +46,39 @@ export function Portal({ children }: PortalProps) {
         }
       }
 
-      // Propagate inline CSS variable overrides (e.g. from Token Studio)
-      const styledHost = anchor.closest('[style]') as HTMLElement | null;
-      if (styledHost) {
-        for (const prop of [
-          '--accent',
-          '--accent-hover',
-          '--accent-soft',
-          '--accent-text',
-          '--text-on-accent',
-          '--focus-ring',
-          '--bg-surface',
-          '--text-primary',
-          '--text-muted',
-          '--border-hairline',
-          '--radius-sm',
-          '--radius-md',
-          '--radius-lg',
-        ]) {
-          const val = styledHost.style.getPropertyValue(prop);
-          if (val) container.style.setProperty(prop, val);
-          else container.style.removeProperty(prop);
+      // Propagate inline CSS variable overrides across ALL ancestors (closest ancestor wins per token)
+      const TOKEN_PROPS = [
+        '--accent',
+        '--accent-hover',
+        '--accent-soft',
+        '--accent-text',
+        '--text-on-accent',
+        '--focus-ring',
+        '--bg-surface',
+        '--text-primary',
+        '--text-muted',
+        '--border-hairline',
+        '--radius-sm',
+        '--radius-md',
+        '--radius-lg',
+      ] as const;
+      const resolvedVars = new Map<string, string>();
+      let walkEl: HTMLElement | null = anchor.parentElement;
+      while (walkEl) {
+        if (walkEl.hasAttribute('style')) {
+          for (const prop of TOKEN_PROPS) {
+            if (!resolvedVars.has(prop)) {
+              const val = walkEl.style.getPropertyValue(prop).trim();
+              if (val) resolvedVars.set(prop, val);
+            }
+          }
         }
+        walkEl = walkEl.parentElement;
+      }
+      for (const prop of TOKEN_PROPS) {
+        const val = resolvedVars.get(prop);
+        if (val) container.style.setProperty(prop, val);
+        else container.style.removeProperty(prop);
       }
     };
 

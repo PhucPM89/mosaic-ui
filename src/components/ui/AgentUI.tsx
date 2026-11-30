@@ -23,7 +23,7 @@ export interface StreamingMessageProps {
 
 function isSafeHref(url: string): boolean {
   const clean = url.trim();
-  return /^(https?:\/\/|\/|#)/i.test(clean);
+  return /^(https?:\/\/|\/(?!\/)|#)/i.test(clean);
 }
 
 function renderInlineMarkdown(text: string): ReactNode[] {
@@ -120,11 +120,12 @@ function renderTextBlocks(segment: string, keyPrefix: string): ReactNode[] {
       continue;
     }
 
-    if (
-      line.includes('|') &&
-      i + 1 < lines.length &&
-      /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1])
-    ) {
+    const isTableStart = (idx: number) =>
+      idx + 1 < lines.length &&
+      lines[idx].includes('|') &&
+      /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[idx + 1]);
+
+    if (isTableStart(i)) {
       const splitRow = (row: string) =>
         row
           .trim()
@@ -168,7 +169,8 @@ function renderTextBlocks(segment: string, keyPrefix: string): ReactNode[] {
     while (
       i < lines.length &&
       lines[i].trim() !== '' &&
-      !/^(#{2,3}\s+|[-*]\s+|\d+\.\s+)/.test(lines[i])
+      !/^(#{2,3}\s+|[-*]\s+|\d+\.\s+)/.test(lines[i]) &&
+      !isTableStart(i)
     ) {
       paraLines.push(lines[i]);
       i++;
@@ -275,13 +277,13 @@ export function StreamingMessage({
 
       {citations && citations.length > 0 && (
         <div className="ui-agent-msg__citations">
-          {citations.map((c) =>
+          {citations.map((c, idx) =>
             c.href && isSafeHref(c.href) ? (
-              <a key={c.label} href={c.href} className="ui-agent-citation" target="_blank" rel="noreferrer">
+              <a key={`${c.label}-${idx}`} href={c.href} className="ui-agent-citation" target="_blank" rel="noreferrer noopener">
                 {c.label}
               </a>
             ) : (
-              <span key={c.label} className="ui-agent-citation">
+              <span key={`${c.label}-${idx}`} className="ui-agent-citation">
                 {c.label}
               </span>
             )
@@ -292,7 +294,13 @@ export function StreamingMessage({
   );
 }
 
-export type ToolCallStatus = 'queued' | 'running' | 'completed' | 'failed';
+export type ToolCallStatus =
+  | 'queued'
+  | 'running'
+  | 'completed'
+  | 'failed'
+  | 'success'
+  | 'error';
 
 export interface ToolCallCardProps {
   toolName: string;
@@ -323,12 +331,9 @@ export function ToolCallCard({
   const [expanded, setExpanded] = useState(true);
   const { messages } = useMosaicLocale();
 
-  const statusTone =
-    status === 'completed'
-      ? 'success'
-      : status === 'failed'
-      ? 'error'
-      : 'warning';
+  const isSucceeded = status === 'completed' || status === 'success';
+  const isFailed = status === 'failed' || status === 'error';
+  const statusTone = isSucceeded ? 'success' : isFailed ? 'error' : 'warning';
 
   return (
     <div className="ui-tool-card">
@@ -336,9 +341,9 @@ export function ToolCallCard({
         <span className="ui-tool-card__title">
           {status === 'running' ? (
             <Spinner size="sm" label={`${toolName} running`} />
-          ) : status === 'completed' ? (
+          ) : isSucceeded ? (
             <Check size={14} style={{ color: 'var(--success)' }} aria-hidden="true" />
-          ) : status === 'failed' ? (
+          ) : isFailed ? (
             <XCircle size={14} style={{ color: 'var(--danger)' }} aria-hidden="true" />
           ) : (
             <Clock size={14} style={{ color: 'var(--warning)' }} aria-hidden="true" />

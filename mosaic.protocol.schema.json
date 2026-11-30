@@ -52,6 +52,23 @@
     "id": {
       "type": "string"
     },
+    "bind": {
+      "type": "string",
+      "description": "Two-way state path binding (e.g. \"/acceptedTerms\") for interactive controls."
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": true,
+      "description": "Initial tree-scoped reactive JSON state dictionary."
+    },
+    "visibleWhen": {
+      "type": "object",
+      "description": "Zero-eval AST condition expression controlling node visibility."
+    },
+    "disabledWhen": {
+      "type": "object",
+      "description": "Zero-eval AST condition expression controlling disabled state."
+    },
     "text": {
       "type": "string",
       "description": "Primary text payload for text-bearing nodes (Heading, Text, Button, Alert, Tag, etc.)."
@@ -70,6 +87,10 @@
           "type": "string"
         },
         "payload": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "setState": {
           "type": "object",
           "additionalProperties": true
         }
@@ -1011,6 +1032,9 @@
               "name": {
                 "type": "string"
               },
+              "bind": {
+                "type": "string"
+              },
               "label": {
                 "type": "string"
               },
@@ -1091,6 +1115,9 @@
               "name": {
                 "type": "string"
               },
+              "bind": {
+                "type": "string"
+              },
               "label": {
                 "type": "string"
               },
@@ -1161,6 +1188,9 @@
               "name": {
                 "type": "string"
               },
+              "bind": {
+                "type": "string"
+              },
               "label": {
                 "type": "string"
               },
@@ -1223,6 +1253,9 @@
               "name": {
                 "type": "string"
               },
+              "bind": {
+                "type": "string"
+              },
               "label": {
                 "type": "string"
               },
@@ -1281,7 +1314,13 @@
             "type": "object",
             "additionalProperties": false,
             "properties": {
+              "id": {
+                "type": "string"
+              },
               "name": {
+                "type": "string"
+              },
+              "bind": {
                 "type": "string"
               },
               "label": {
@@ -1327,7 +1366,13 @@
             "type": "object",
             "additionalProperties": false,
             "properties": {
+              "id": {
+                "type": "string"
+              },
               "name": {
+                "type": "string"
+              },
+              "bind": {
                 "type": "string"
               },
               "label": {
@@ -1431,6 +1476,8 @@
                 "enum": [
                   "queued",
                   "running",
+                  "completed",
+                  "failed",
                   "success",
                   "error"
                 ]
@@ -1906,7 +1953,7 @@
       "acceptsChildren": false,
       "props": {
         "toolName": "string",
-        "status": "\"queued\"|\"running\"|\"success\"|\"error\"",
+        "status": "\"queued\"|\"running\"|\"completed\"|\"failed\"|\"success\"|\"error\"",
         "durationMs": "number",
         "argsJson": "string",
         "outputText": "string",

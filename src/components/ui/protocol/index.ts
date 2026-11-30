@@ -25,7 +25,18 @@ export {
   type ProtocolPlugin,
   type ProtocolRenderCtx,
 } from './core';
+export {
+  formatMcpAppsActionNotification,
+  normalizeBridgeMessage,
+  type NormalizedBridgeCommand,
+} from './adapters';
 export { applyProtocolPatch, type ProtocolPatchOp } from './patch';
+export {
+  evaluateProtocolCondition,
+  getProtocolStatePath,
+  setProtocolStatePath,
+  type ProtocolCondition,
+} from './expressions';
 export { agentProtocolPlugin, dataProtocolPlugin, formProtocolPlugin } from './plugins';
 export { MosaicRenderer } from './MosaicRenderer';
 export { createMcpAppHost, type McpAppHostProps } from './McpAppHostBase';

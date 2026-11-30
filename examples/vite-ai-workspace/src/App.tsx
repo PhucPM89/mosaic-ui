@@ -98,21 +98,40 @@ function WorkspaceShell() {
             dir={dir}
             initialNode={{
               type: 'Stack',
+              state: { acknowledged: false, badge: 'v8.0 Reactive' },
               props: { gap: 10 },
               children: [
                 {
                   type: 'Alert',
                   props: {
                     tone: 'info',
-                    title: 'Sandboxed @mosaic/ui/protocol/core Widget',
-                    description: 'Rendered without DataTable/Form/Agent chunks inside any React workspace.',
+                    title: 'Reactive @mosaic/ui/protocol/core Widget',
+                    description: 'Zero-eval visibleWhen, disabledWhen & $bind state updates at 60fps.',
                   },
                 },
                 {
-                  id: 'core-action-btn',
+                  type: 'Tag',
+                  props: { label: { $bind: '/badge' } },
+                },
+                {
+                  id: 'core-toggle-btn',
                   type: 'Button',
-                  text: 'Run Core Protocol Action',
-                  action: { name: 'run_core_probe', payload: { source: 'vite-ai-workspace' } },
+                  text: 'Toggle Diagnostics',
+                  action: {
+                    name: 'toggle_diagnostics',
+                    setState: {
+                      acknowledged: { $toggle: '/acknowledged' },
+                      badge: 'Verified Local State',
+                    },
+                  },
+                },
+                {
+                  type: 'Alert',
+                  visibleWhen: { op: 'truthy', path: '/acknowledged' },
+                  props: {
+                    tone: 'success',
+                    title: 'Diagnostics Visible (Zero Server Round-Trip)',
+                  },
                 },
               ],
             }}

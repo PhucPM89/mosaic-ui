@@ -28,7 +28,7 @@ const DOMAIN_BUNDLES = {
   'overlays.css': [tokensCss, baseCss, overlaysCss],
   'feedback.css': [tokensCss, baseCss, feedbackCss],
   'data.css': [tokensCss, baseCss, dataCss],
-  'agent.css': [tokensCss, baseCss, layoutCss, productivityCss],
+  'agent.css': [tokensCss, baseCss, actionsCss, feedbackCss, dataCss, layoutCss, productivityCss],
   'layout.css': [tokensCss, baseCss, layoutCss],
   'protocol.css': [
     tokensCss,

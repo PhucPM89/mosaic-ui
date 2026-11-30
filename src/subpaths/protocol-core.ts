@@ -25,6 +25,12 @@ export {
   applyProtocolPatch,
   type ProtocolPatchOp,
 } from '../components/ui/protocol/patch';
+export {
+  evaluateProtocolCondition,
+  getProtocolStatePath,
+  setProtocolStatePath,
+  type ProtocolCondition,
+} from '../components/ui/protocol/expressions';
 import { MosaicCoreRenderer } from '../components/ui/protocol/core';
 import { createMcpAppHost, type McpAppHostProps } from '../components/ui/protocol/McpAppHostBase';
 

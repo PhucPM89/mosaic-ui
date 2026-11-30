@@ -1,19 +1,27 @@
 'use client';
 import {
   Component,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
+  useState,
   type ErrorInfo,
   type ReactNode,
 } from 'react';
 import { Button, CopyButton, type ButtonProps } from '../Button';
-import { Alert, Banner, type FeedbackTone } from '../Feedback';
+import { Alert, Banner, type FeedbackTone } from '../Alert';
 import { Progress, Skeleton } from '../Progress';
 import { Tag } from '../Avatar';
 import { StatCard } from '../StatCard';
 import { Divider, EmptyState, Grid, Stack } from '../Layout';
 import { Blockquote, Heading, Kbd, Text } from '../Typography';
+import {
+  applyProtocolSetState,
+  evaluateProtocolCondition,
+  resolveBoundProps,
+} from './expressions';
+import { ProtocolTreeStateContext } from './stateContext';
 import {
   parseStreamingUiJson,
   validateUiProtocol,
@@ -299,6 +307,25 @@ export function createMosaicRenderer(registry: ProtocolPlugin) {
       };
     }, [maxDepth, maxNodes, node, partialJson, streaming]);
 
+    const initialRootState = evaluation.validation?.sanitizedNode?.state;
+    const [treeState, setTreeStateMap] = useState<Record<string, unknown>>(
+      () => initialRootState ?? {},
+    );
+    const prevRootStateRef = useRef<Record<string, unknown> | undefined>(initialRootState);
+
+    useEffect(() => {
+      if (!Object.is(prevRootStateRef.current, initialRootState)) {
+        prevRootStateRef.current = initialRootState;
+        if (initialRootState) {
+          setTreeStateMap((prev) => ({ ...prev, ...initialRootState }));
+        }
+      }
+    }, [initialRootState]);
+
+    const setStateValue = useCallback((path: string, nextVal: unknown) => {
+      setTreeStateMap((prev) => applyProtocolSetState(prev, { [path]: nextVal }));
+    }, []);
+
     const firstError = evaluation.validation?.issues.find((i) => i.severity === 'error');
     const parseFailure =
       !evaluation.validation && (partialJson !== undefined || node != null)
@@ -316,6 +343,9 @@ export function createMosaicRenderer(registry: ProtocolPlugin) {
 
     const ctx = useMemo<ProtocolRenderCtx>(() => {
       const renderNode = (target: MosaicUiNode, key: string): ReactNode => {
+        if (target.visibleWhen && !evaluateProtocolCondition(target.visibleWhen, treeState)) {
+          return null;
+        }
         const adapter = registry[target.type];
         if (!adapter) {
           return (
@@ -327,12 +357,22 @@ export function createMosaicRenderer(registry: ProtocolPlugin) {
             />
           );
         }
-        return adapter(target, key, ctxObj);
+        const forceDisabled = target.disabledWhen
+          ? evaluateProtocolCondition(target.disabledWhen, treeState)
+          : false;
+        const resolvedProps = resolveBoundProps(target.props, treeState, forceDisabled);
+        const effectiveNode =
+          resolvedProps !== target.props ? { ...target, props: resolvedProps } : target;
+        return adapter(effectiveNode, key, ctxObj);
       };
       const ctxObj: ProtocolRenderCtx = {
         onAction,
         renderNode,
         emit: (target, actionName, extraPayload) => {
+          if (target.action?.setState) {
+            const setSpec = target.action.setState;
+            setTreeStateMap((prev) => applyProtocolSetState(prev, setSpec));
+          }
           onAction?.({
             action: actionName,
             component: target.type,
@@ -348,7 +388,7 @@ export function createMosaicRenderer(registry: ProtocolPlugin) {
         },
       };
       return ctxObj;
-    }, [onAction]);
+    }, [onAction, treeState]);
 
     if (!evaluation.validation || !evaluation.validation.sanitizedNode) {
       if (streaming) return <Skeleton height={72} />;
@@ -367,10 +407,12 @@ export function createMosaicRenderer(registry: ProtocolPlugin) {
 
     return (
       <ProtocolErrorBoundary onError={onError}>
-        {ctx.renderNode(
-          evaluation.validation.sanitizedNode,
-          evaluation.validation.sanitizedNode.id ?? 'mosaic-root',
-        )}
+        <ProtocolTreeStateContext.Provider value={{ state: treeState, setStateValue }}>
+          {ctx.renderNode(
+            evaluation.validation.sanitizedNode,
+            evaluation.validation.sanitizedNode.id ?? 'mosaic-root',
+          )}
+        </ProtocolTreeStateContext.Provider>
       </ProtocolErrorBoundary>
     );
   };

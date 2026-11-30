@@ -1,8 +1,14 @@
 import { PROTOCOL_PROP_CONSTRAINTS, type ProtocolPropRule } from './constraints';
+import {
+  isProtocolBindRef,
+  isValidProtocolCondition,
+  type ProtocolCondition,
+} from './expressions';
 
 export interface MosaicActionSpec {
   name: string;
   payload?: Record<string, unknown>;
+  setState?: Record<string, unknown>;
 }
 
 export interface MosaicActionEvent {
@@ -15,6 +21,10 @@ export interface MosaicActionEvent {
 export interface MosaicUiNode {
   type: string;
   id?: string;
+  bind?: string;
+  state?: Record<string, unknown>;
+  visibleWhen?: ProtocolCondition;
+  disabledWhen?: ProtocolCondition;
   props?: Record<string, unknown>;
   text?: string;
   children?: MosaicUiNode[];
@@ -86,7 +96,7 @@ const BLOCKED_PROP_KEYS = new Set(['dangerouslySetInnerHTML', 'innerHTML', 'oute
 export function isSafeProtocolHref(raw: unknown): boolean {
   if (typeof raw !== 'string') return false;
   const clean = raw.trim();
-  return /^(https?:\/\/|mailto:|\/|#)/i.test(clean);
+  return /^(https?:\/\/|mailto:|\/(?!\/)|#)/i.test(clean);
 }
 
 /**
@@ -197,8 +207,29 @@ export function parseStreamingUiJson(rawText: string): StreamingJsonResult {
   }
 }
 
+function stripPoisonDeep(raw: unknown, depth = 0): unknown {
+  if (depth > 16) return undefined;
+  if (Array.isArray(raw)) return raw.map((item) => stripPoisonDeep(item, depth + 1));
+  if (raw && typeof raw === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+      if (POISON_KEYS.has(k) || typeof v === 'function') continue;
+      out[k] = stripPoisonDeep(v, depth + 1);
+    }
+    return out;
+  }
+  return raw;
+}
+
 function validatePropRule(rule: ProtocolPropRule, value: unknown): string | null {
   if (value === undefined) return null;
+  if (isProtocolBindRef(value)) {
+    const segs = value.$bind.split('/');
+    if (segs.some((s) => POISON_KEYS.has(s))) {
+      return 'blocked prototype key in $bind reference';
+    }
+    return null;
+  }
   if (rule.type === 'string') {
     if (typeof value !== 'string') return `expected string, got ${typeof value}`;
     if (rule.enum && !rule.enum.includes(value)) {
@@ -436,9 +467,45 @@ export function validateUiProtocol(
         ? {
             name: actionRaw.name,
             ...(actionRaw.payload && typeof actionRaw.payload === 'object' && !Array.isArray(actionRaw.payload)
-              ? { payload: actionRaw.payload as Record<string, unknown> }
+              ? { payload: stripPoisonDeep(actionRaw.payload) as Record<string, unknown> }
+              : {}),
+            ...(actionRaw.setState && typeof actionRaw.setState === 'object' && !Array.isArray(actionRaw.setState)
+              ? { setState: stripPoisonDeep(actionRaw.setState) as Record<string, unknown> }
               : {}),
           }
+        : undefined;
+
+    let visibleWhen: ProtocolCondition | undefined;
+    if (rec.visibleWhen !== undefined) {
+      if (isValidProtocolCondition(rec.visibleWhen)) {
+        visibleWhen = rec.visibleWhen;
+      } else {
+        issues.push({
+          path: `${path}.visibleWhen`,
+          rule: 'invalid-prop',
+          severity: 'error',
+          message: 'Invalid visibleWhen condition expression.',
+        });
+      }
+    }
+
+    let disabledWhen: ProtocolCondition | undefined;
+    if (rec.disabledWhen !== undefined) {
+      if (isValidProtocolCondition(rec.disabledWhen)) {
+        disabledWhen = rec.disabledWhen;
+      } else {
+        issues.push({
+          path: `${path}.disabledWhen`,
+          rule: 'invalid-prop',
+          severity: 'error',
+          message: 'Invalid disabledWhen condition expression.',
+        });
+      }
+    }
+
+    const sanitizedState =
+      rec.state && typeof rec.state === 'object' && !Array.isArray(rec.state)
+        ? (stripPoisonDeep(rec.state) as Record<string, unknown>)
         : undefined;
 
     let sanitizedChildren: MosaicUiNode[] | undefined;
@@ -454,6 +521,10 @@ export function validateUiProtocol(
     return {
       type: typeName,
       ...(typeof rec.id === 'string' ? { id: rec.id } : {}),
+      ...(typeof rec.bind === 'string' ? { bind: rec.bind } : {}),
+      ...(sanitizedState ? { state: sanitizedState } : {}),
+      ...(visibleWhen ? { visibleWhen } : {}),
+      ...(disabledWhen ? { disabledWhen } : {}),
       ...(sanitizedProps ? { props: sanitizedProps } : {}),
       ...(typeof rec.text === 'string' ? { text: rec.text } : {}),
       ...(action ? { action } : {}),

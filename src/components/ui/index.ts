@@ -2,22 +2,24 @@ export {
   Button,
   ButtonGroup,
   CopyButton,
-  FileTriggerButton,
-  HoldToConfirmButton,
   IconButton,
-  ToggleButton,
-  ToggleGroup,
   type ButtonProps,
   type ButtonSize,
   type ButtonVariant,
   type CopyButtonProps,
+  type IconButtonProps,
+} from './Button';
+export {
+  FileTriggerButton,
+  HoldToConfirmButton,
+  ToggleButton,
+  ToggleGroup,
   type FileTriggerButtonProps,
   type HoldToConfirmButtonProps,
-  type IconButtonProps,
   type ToggleButtonProps,
   type ToggleGroupOption,
   type ToggleGroupProps,
-} from './Button';
+} from './ActionControls';
 export { SplitButton, type SplitButtonProps } from './SplitButton';
 export {
   SegmentedControl,
@@ -88,11 +90,13 @@ export { ContextMenu, type ContextMenuProps } from './ContextMenu';
 export {
   Alert,
   Banner,
-  ToastProvider,
-  useToast,
   type AlertProps,
   type BannerProps,
   type FeedbackTone,
+} from './Alert';
+export {
+  ToastProvider,
+  useToast,
   type ToastAction,
   type ToastItem,
   type ToastPosition,
@@ -228,10 +232,13 @@ export {
   createMcpAppHost,
   createMosaicRenderer,
   dataProtocolPlugin,
+  evaluateProtocolCondition,
   formProtocolPlugin,
+  getProtocolStatePath,
   isSafeProtocolHref,
   isSafeRegexPattern,
   parseStreamingUiJson,
+  setProtocolStatePath,
   validateUiProtocol,
   type McpAppHostProps,
   type MosaicActionEvent,
@@ -240,6 +247,7 @@ export {
   type MosaicUiNode,
   type ProtocolComponentAdapter,
   type ProtocolComponentSpec,
+  type ProtocolCondition,
   type ProtocolIssue,
   type ProtocolPatchOp,
   type ProtocolPlugin,

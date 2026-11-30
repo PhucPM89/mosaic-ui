@@ -1,5 +1,16 @@
 # Changelog
 
+## 8.0.0
+
+### Zero-Eval Reactive Protocol, MCP Apps / AG-UI Adapters, Behavioural `verify_ui_live`, VS Code NPM Consumer Support & CLI 3-Way Merge
+- **Zero-Eval Reactive Protocol State Store**: Added `expressions.ts` + `ProtocolTreeStateContext` supporting root `state`, two-way control `bind`, prop `{ $bind }` pointers, declarative `visibleWhen` / `disabledWhen` AST predicates (`eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `in`, `truthy`, `not`, `and`, `or`), and `action.setState` (`$toggle` / literal updates) at 60fps without server round-trips.
+- **MCP Apps JSON-RPC 2.0 & AG-UI Delta Adapters**: Added `normalizeBridgeMessage` (`adapters.ts`) inside `McpAppHostBase` to speak MCP Apps (`ui/initialize`, `ui/notifications/tool-result`, `ui/notifications/host-context-changed`, outbound `ui/message`) and AG-UI (`STATE_SNAPSHOT`, `STATE_DELTA`, `CUSTOM`) alongside native `mosaic:*` messages.
+- **Behavioural `verify_ui_live` & VS Code NPM Consumer Preview**:
+  - Upgraded `bin/verify-ui-live.mjs` & `bin/mosaic-mcp.mjs` with `focus`/`waitMs` steps, runtime `console.error` capture, and DOM/focus-restoration `assertions` (`focusedSelector`, `hiddenSelector`, `selector`, `textContains`, `countEquals`).
+  - Upgraded `tools/vscode-mosaic` compiler & webview `localRequire` to resolve `@mosaic/ui/*` NPM package subpaths (`dist-lib/`) and styles directly in NPM consumer projects.
+- **Copy-Own CLI 3-Way Merge & Bug Fixes (P0/P1)**:
+  - Fixed `ToolCallCard` schema-vs-runtime status split (`completed`/`failed` + `success`/`error`), `bin/mosaic-mcp.mjs` source-only `vm.runInNewContext` loader (`./constraints` & `./expressions`), protocol-relative `//` URL blocking, `agent.css` complete style bundle (`5.78 KB` gzip), `base.css` multi-class `[class*=' ui-']` selectors, `Portal` multi-ancestor CSS variable inheritance, `Checkbox`/`Switch` `id` focus-jump in `ProtocolForm`, atomic splits (`Alert.tsx` & `ActionControls.tsx`), `tokens.css` diff checking, and `.mosaic/base/` 3-way merge on `mosaic-ui update`.
+
 ## 7.1.0
 
 ### Atomic Splits, Strict Draft-2020-12 Protocol Schema, `mosaic:patch`, Sandbox Trust & Webview Runtime Fix

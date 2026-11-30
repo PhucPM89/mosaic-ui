@@ -9,6 +9,7 @@ const rootDir = resolve(__dirname, '..');
 
 const CSS_DOMAIN_MAP = {
   Button: 'styles/actions.css',
+  ActionControls: 'styles/actions.css',
   SplitButton: 'styles/overlays.css',
   SegmentedControl: 'styles/navigation.css',
   Tabs: 'styles/navigation.css',
@@ -31,6 +32,7 @@ const CSS_DOMAIN_MAP = {
   Overlay: 'styles/overlays.css',
   ContextMenu: 'styles/overlays.css',
   ConfirmDialog: 'styles/overlays.css',
+  Alert: 'styles/feedback.css',
   Feedback: 'styles/feedback.css',
   Disclosure: 'styles/feedback.css',
   Progress: 'styles/feedback.css',
@@ -1090,6 +1092,10 @@ const protocolJsonSchema = {
       description: 'Allowlisted Mosaic protocol component name.',
     },
     id: { type: 'string' },
+    bind: { type: 'string', description: 'Two-way state path binding (e.g. "/acceptedTerms") for interactive controls.' },
+    state: { type: 'object', additionalProperties: true, description: 'Initial tree-scoped reactive JSON state dictionary.' },
+    visibleWhen: { type: 'object', description: 'Zero-eval AST condition expression controlling node visibility.' },
+    disabledWhen: { type: 'object', description: 'Zero-eval AST condition expression controlling disabled state.' },
     text: { type: 'string', description: 'Primary text payload for text-bearing nodes (Heading, Text, Button, Alert, Tag, etc.).' },
     props: { type: 'object', additionalProperties: true },
     action: {
@@ -1098,6 +1104,7 @@ const protocolJsonSchema = {
       properties: {
         name: { type: 'string' },
         payload: { type: 'object', additionalProperties: true },
+        setState: { type: 'object', additionalProperties: true },
       },
     },
     children: {
