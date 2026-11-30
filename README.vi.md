@@ -37,13 +37,13 @@
 </p>
 
 <p>
-  <code>npx mosaic-ui add button</code> &nbsp;·&nbsp; <code>npx mosaic-ui-mcp</code>
+  <code>npx -p @mosaic/ui mosaic-ui add button</code> &nbsp;·&nbsp; <code>npx -p @mosaic/ui mosaic-ui-mcp</code>
 </p>
 
 <br />
 
 <a href="https://phucpm89.github.io/mosaic-ui/">
-  <img src="docs/assets/hero-workbench.png" alt="Mosaic UI Protocol & Agent Sandbox — stream JSON từ LLM ra giao diện React tương tác thật ở Dark Mode" width="100%" />
+  <img src="docs/assets/demo-protocol.gif" alt="Demo trực tiếp Mosaic UI Protocol & Agent Sandbox — sửa JSON đang stream, AG-UI STATE_DELTA reactive và biên dịch schema Gemini" width="100%" />
 </a>
 
 </div>
@@ -64,7 +64,7 @@ Khi xây ứng dụng web thời AI, hầu hết đội ngũ đều đụng đú
 |---|---|---|
 | **UI do AI tạo lúc chạy** | Chỉ trả text Markdown, hoặc sinh HTML/`eval()` rủi ro | Stream JSON thuần -> **35 React component tương tác thật**, tự nối JSON đang stream dở, **0 dùng `eval()`** |
 | **Coding Agent viết UI bị "mù"** | AI đoán props, không nhìn thấy giao diện sau khi render | Tích hợp sẵn **MCP Server** tự mở **Chromium thật** kiểm tra WCAG AA, tương phản, RTL, mobile 375px trước khi trả bài |
-| **NPM hay Copy-Own?** | Hoặc gói NPM khó tùy biến, hoặc copy code xong "đứt liên lạc" | Dùng **16 subpath NPM siêu gọn** *hoặc* copy về repo bằng `npx mosaic-ui add` kèm **merge 3 chiều `update --merge`** giống Git |
+| **NPM hay Copy-Own?** | Hoặc gói NPM khó tùy biến, hoặc copy code xong "đứt liên lạc" | Dùng **16 subpath NPM siêu gọn** *hoặc* copy về repo bằng `npx -p @mosaic/ui mosaic-ui add` kèm **merge 3 chiều `update --merge`** giống Git |
 | **Xung đột Tailwind v4** | Đánh nhau CSS specificity, phải nhét `!important` | Bọc chuẩn CSS `@layer` — utility của Tailwind v4 luôn thắng sạch sẽ |
 | **Component cho app AI** | Tự code lại khung chat stream, thẻ duyệt tool, ô nhập prompt | Có sẵn `StreamingMessage`, `ToolCallCard`, `PromptComposer` (không lỗi bộ gõ Telex/VNI), `DataTable` ảo hóa & `BarList` |
 
@@ -115,7 +115,7 @@ Thêm đúng một khối vào `.vscode/mcp.json`, Cursor, Claude Code hoặc An
   "mcpServers": {
     "mosaic-ui": {
       "command": "npx",
-      "args": ["-y", "mosaic-ui-mcp"]
+      "args": ["-y", "-p", "@mosaic/ui", "mosaic-ui-mcp"]
     }
   }
 }
@@ -127,9 +127,9 @@ Từ đây Agent có thể tra chính xác props thật (`get_component_spec`), 
 
 ```sh
 # Cách A: Copy mã nguồn thẳng vào repo (nâng cấp an toàn bằng merge 3 chiều)
-npx mosaic-ui init
-npx mosaic-ui add button field select dialog agent-ui
-npx mosaic-ui update --merge
+npx -p @mosaic/ui mosaic-ui init
+npx -p @mosaic/ui mosaic-ui add button field select dialog agent-ui
+npx -p @mosaic/ui mosaic-ui update --merge
 ```
 
 ```tsx
@@ -208,7 +208,7 @@ const geminiSchema = compileLlmProtocolSchema({ mode: 'gemini' });
 
 ### Gắn "mắt" cho Coding Agent (MCP Server)
 
-`npx mosaic-ui-mcp` cung cấp **9 công cụ** và **6 tài nguyên** ([.vscode/mcp.json](.vscode/mcp.json)):
+`npx -p @mosaic/ui mosaic-ui-mcp` cung cấp **9 công cụ** và **6 tài nguyên** ([.vscode/mcp.json](.vscode/mcp.json)):
 
 - **Tra cứu**: `list_components`, `get_component_spec`, `search_tokens`
 - **Kiểm toán & Schema**: `audit_ui_code` (AST TypeScript), `validate_theme_contrast`, `validate_ui_protocol`, `get_llm_schema`, `compose_screen`
@@ -242,7 +242,7 @@ Mọi bản phát hành đều vượt qua toàn bộ cổng kiểm định tự
 <summary><strong>Mosaic UI khác gì với shadcn/ui?</strong></summary>
 
 Khác ở 2 điểm lớn:
-1. **Nâng cấp không mất code đã sửa:** Các component copy về được theo dõi bằng `mosaic.lock.json`, nên `npx mosaic-ui update --merge` thực hiện merge 3 chiều như Git (hoặc bạn có thể cài thẳng qua 16 NPM subpath).
+1. **Nâng cấp không mất code đã sửa:** Các component copy về được theo dõi bằng `mosaic.lock.json`, nên `npx -p @mosaic/ui mosaic-ui update --merge` thực hiện merge 3 chiều như Git (hoặc bạn có thể cài thẳng qua 16 NPM subpath).
 2. **Thiết kế sẵn cho AI Agent từ đầu đến cuối:** Có giao thức Generative UI bằng JSON (35 node, trình biên dịch schema cho OpenAI/Gemini, SSE/AG-UI/SEP-1865/A2UI, không `eval()`) và MCP Server kiểm chứng UI trên Chromium thật (`verify_ui_live`).
 
 </details>
@@ -250,7 +250,7 @@ Khác ở 2 điểm lớn:
 <details>
 <summary><strong>Có bị xung đột với Tailwind CSS v4 không?</strong></summary>
 
-Không. Toàn bộ CSS thư viện nằm trong `@layer mosaic.base, mosaic.tokens, mosaic.components`, nên `@layer utilities` của Tailwind v4 luôn ghi đè sạch sẽ không cần `!important`. Bạn cũng có thể xuất thẳng W3C tokens ra `@theme` bằng `npx mosaic-ui tokens build`.
+Không. Toàn bộ CSS thư viện nằm trong `@layer mosaic.base, mosaic.tokens, mosaic.components`, nên `@layer utilities` của Tailwind v4 luôn ghi đè sạch sẽ không cần `!important`. Bạn cũng có thể xuất thẳng W3C tokens ra `@theme` bằng `npx -p @mosaic/ui mosaic-ui tokens build`.
 
 </details>
 

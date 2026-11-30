@@ -37,13 +37,13 @@
 </p>
 
 <p>
-  <code>npx mosaic-ui add button</code> &nbsp;·&nbsp; <code>npx mosaic-ui-mcp</code>
+  <code>npx -p @mosaic/ui mosaic-ui add button</code> &nbsp;·&nbsp; <code>npx -p @mosaic/ui mosaic-ui-mcp</code>
 </p>
 
 <br />
 
 <a href="https://phucpm89.github.io/mosaic-ui/">
-  <img src="docs/assets/hero-workbench.png" alt="Mosaic UI Protocol & Agent Sandbox — stream JSON from any LLM into live interactive dark-mode React UI" width="100%" />
+  <img src="docs/assets/demo-protocol.gif" alt="Mosaic UI Protocol & Agent Sandbox live demo — streaming JSON repair, AG-UI STATE_DELTA reactive approval, and bounded Gemini schema compilation" width="100%" />
 </a>
 
 </div>
@@ -64,7 +64,7 @@ Building modern AI web apps runs into **three painful walls**:
 |---|---|---|
 | **LLM-Generated UI** | Walls of Markdown text, or unsafe HTML/`eval()` | Stream pure JSON -> **35 interactive React components** with live partial-JSON repair and zero `eval()` |
 | **Coding Agent Blindness** | Agent guesses props & never checks the rendered screen | Built-in **MCP Server** compiles & audits generated UI in **real Headless Chromium** (`axe-core`, contrast, RTL, 375px mobile) before replying |
-| **NPM vs. Copy-Own** | Rigid black-box package *or* un-upgradeable copy-paste | Use **16 tree-shaken NPM subpaths** *or* copy source via `npx mosaic-ui add` with **Git-style 3-way `update --merge`** |
+| **NPM vs. Copy-Own** | Rigid black-box package *or* un-upgradeable copy-paste | Use **16 tree-shaken NPM subpaths** *or* copy source via `npx -p @mosaic/ui mosaic-ui add` with **Git-style 3-way `update --merge`** |
 | **Tailwind v4 Conflicts** | `!important` CSS specificity battles | Native CSS `@layer` — Tailwind v4 utilities always win cleanly |
 | **AI App Components** | Build chat streams, tool approvals & IME inputs from scratch | Ships production `StreamingMessage`, `ToolCallCard`, `PromptComposer` (IME-safe), virtualized `DataTable` & `BarList` |
 
@@ -115,7 +115,7 @@ Add one entry to `.vscode/mcp.json`, Cursor, Claude Code, or Antigravity:
   "mcpServers": {
     "mosaic-ui": {
       "command": "npx",
-      "args": ["-y", "mosaic-ui-mcp"]
+      "args": ["-y", "-p", "@mosaic/ui", "mosaic-ui-mcp"]
     }
   }
 }
@@ -127,9 +127,9 @@ Now your agent can inspect real component specs (`get_component_spec`), compile 
 
 ```sh
 # Option A: Copy source directly into your repo (with safe 3-way merge upgrades)
-npx mosaic-ui init
-npx mosaic-ui add button field select dialog agent-ui
-npx mosaic-ui update --merge
+npx -p @mosaic/ui mosaic-ui init
+npx -p @mosaic/ui mosaic-ui add button field select dialog agent-ui
+npx -p @mosaic/ui mosaic-ui update --merge
 ```
 
 ```tsx
@@ -208,7 +208,7 @@ const geminiSchema = compileLlmProtocolSchema({ mode: 'gemini' });
 
 ### Give Your Coding Agent Eyes (MCP Server)
 
-`npx mosaic-ui-mcp` exposes **9 tools** and **6 resources** ([.vscode/mcp.json](.vscode/mcp.json)):
+`npx -p @mosaic/ui mosaic-ui-mcp` exposes **9 tools** and **6 resources** ([.vscode/mcp.json](.vscode/mcp.json)):
 
 - **Discovery**: `list_components`, `get_component_spec`, `search_tokens`
 - **Audit & Schema**: `audit_ui_code` (TypeScript AST), `validate_theme_contrast`, `validate_ui_protocol`, `get_llm_schema`, `compose_screen`
@@ -242,7 +242,7 @@ Every release is empirically verified before tagging ([docs/BENCHMARKS.md](docs/
 <summary><strong>How is Mosaic UI different from shadcn/ui?</strong></summary>
 
 Two big ways:
-1. **Upgrades don't break your edits:** Copy-owned components are tracked in `mosaic.lock.json`, so `npx mosaic-ui update --merge` runs a Git-style 3-way merge (or you can install via 16 tree-shaken NPM subpaths instead).
+1. **Upgrades don't break your edits:** Copy-owned components are tracked in `mosaic.lock.json`, so `npx -p @mosaic/ui mosaic-ui update --merge` runs a Git-style 3-way merge (or you can install via 16 tree-shaken NPM subpaths instead).
 2. **Built for AI Agents end-to-end:** Ships a zero-`eval()` Generative UI JSON protocol (35 nodes + OpenAI/Gemini schema compiler + SSE/AG-UI/SEP-1865/A2UI) and a real Chromium MCP verifier (`verify_ui_live`).
 
 </details>
@@ -250,7 +250,7 @@ Two big ways:
 <details>
 <summary><strong>Does it conflict with Tailwind CSS v4?</strong></summary>
 
-No. All CSS lives inside `@layer mosaic.base, mosaic.tokens, mosaic.components`, so Tailwind v4 `@layer utilities` always wins with zero `!important` hacks. You can also compile W3C tokens directly to Tailwind v4 `@theme` with `npx mosaic-ui tokens build`.
+No. All CSS lives inside `@layer mosaic.base, mosaic.tokens, mosaic.components`, so Tailwind v4 `@layer utilities` always wins with zero `!important` hacks. You can also compile W3C tokens directly to Tailwind v4 `@theme` with `npx -p @mosaic/ui mosaic-ui tokens build`.
 
 </details>
 

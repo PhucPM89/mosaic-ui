@@ -1,0 +1,40 @@
+name: Bug Report
+description: Report a bug in a React component, Generative UI protocol, CLI, MCP server, or VS Code preview
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected Area
+      options:
+        - UI Component (@mosaic/ui)
+        - Generative UI Protocol (@mosaic/ui/protocol)
+        - MCP Server / verify_ui_live (mosaic-ui-mcp)
+        - Copy-Own CLI (mosaic-ui)
+        - VS Code Live Preview Extension
+        - Documentation / Workbench
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version & Environment
+      placeholder: "@mosaic/ui 9.0.0 · React 19.1.0 · Node 24 · Chrome 134"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug clearly, including expected vs. actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal Reproduction
+      description: Paste minimal TSX, protocol JSON, or CLI command to reproduce.
+      render: tsx
+    validations:
+      required: true

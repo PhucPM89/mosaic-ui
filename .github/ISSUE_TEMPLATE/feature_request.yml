@@ -1,0 +1,24 @@
+name: Feature Request
+description: Propose a new component, protocol node, MCP tool, or developer experience improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What real-world workflow or pain point does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution / API
+      description: Share an example API, protocol JSON node, or CLI UX.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Any existing components, primitives, or workarounds you tried.
